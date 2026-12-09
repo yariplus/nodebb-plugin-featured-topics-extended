@@ -1,6 +1,8 @@
 # Featured Topics Extended
 Featured Topics Extended is a plugin for creating lists of topics and featuring them on different areas of the forum.
 
+Requires NodeBB 4.0.0 or greater.
+
 There are two types of lists: *User Lists* and *Global Lists*.
 
 #### User Lists
@@ -25,7 +27,7 @@ Lists are managed on the `/featured` page.
 
 The topics featured in the default `News` list are automatically displayed on the `/news` page.
 
-The style of the news page is very customisable from within the ACP settings page. You can also select from a list of styles that mimic popular blogging sites.
+The news page is set up on the plugin's ACP settings page: its title, a character limit for posts, whether guests can see it, and its style. The styles are `Porta`, `Scout` (which can also be shown as a carousel) and `Custom`, which renders a template you write on the settings page.
 
 #### Widgets
 
