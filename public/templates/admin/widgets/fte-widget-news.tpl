@@ -1,8 +1,8 @@
 <!-- IMPORT admin/widgets/fte-widget.tpl -->
 
-<div class="form-group">
-  <label>Template</label>
-  <select class="form-control" name="template">
+<div class="mb-3">
+  <label class="form-label">Template</label>
+  <select class="form-select" name="template">
     <option value="porta">Porta</option>
     <option value="Scout">Scout</option>
     <option value="custom">Custom</option>

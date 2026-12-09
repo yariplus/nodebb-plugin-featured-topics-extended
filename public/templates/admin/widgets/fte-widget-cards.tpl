@@ -1,20 +1,20 @@
 <!-- IMPORT admin/widgets/fte-widget.tpl -->
 
-<div class="form-group">
-  <label>Background Opacity:</label>
+<div class="mb-3">
+  <label class="form-label">Background Opacity:</label>
   <input class="form-control" name="backgroundOpacity" placeholder="1.0" type="text">
 </div>
 
-<div class="form-group">
-  <label>Background Sizing:</label>
-  <select class="form-control" name="backgroundSize">
+<div class="mb-3">
+  <label class="form-label">Background Sizing:</label>
+  <select class="form-select" name="backgroundSize">
     <option value="cover">cover</option>
   </select>
 </div>
 
-<div class="form-group">
-  <label>Background Positioning:</label>
-  <select class="form-control" name="backgroundPosition">
+<div class="mb-3">
+  <label class="form-label">Background Positioning:</label>
+  <select class="form-select" name="backgroundPosition">
     <option value="center">center</option>
     <option value="top">top</option>
     <option value="left">left</option>
@@ -23,7 +23,7 @@
   </select>
 </div>
 
-<div class="form-group">
-  <label>Text Shadow:</label>
+<div class="mb-3">
+  <label class="form-label">Text Shadow:</label>
   <input class="form-control" name="textShadow" placeholder="none" type="text">
 </div>

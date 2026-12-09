@@ -20,7 +20,7 @@
 			<br>
       <span>by <a href="<!-- IF topics.user.userslug -->{config.relative_path}/user/{topics.user.userslug}<!-- ELSE -->#<!-- ENDIF topics.user.userslug -->">{topics.user.username}</a></span>
       <br>
-			<span class="pull-right">posted <a href="{config.relative_path}/topic/{topics.slug}"><span class="timeago" title="{topics.timestampISO}"></span></a></span>
+			<span class="float-end">posted <a href="{config.relative_path}/topic/{topics.slug}"><span class="timeago" title="{topics.timestampISO}"></span></a></span>
 		</li>
 		<!-- END topics -->
 	</ul>

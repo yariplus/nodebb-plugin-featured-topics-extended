@@ -36,7 +36,7 @@
     "topics"
   ],
   "nbbpm": {
-    "compatibility": "^3.0.0"
+    "compatibility": "^4.0.0"
   },
   "devDependencies": {
     "chai": "^3.5.0",

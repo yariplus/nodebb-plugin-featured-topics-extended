@@ -31,7 +31,7 @@
 
     app.loadJQueryUI(() => {
       socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {uid: app.user.uid, theirid: 0, slug}, (err, data) => {
-        if (err) return app.alertError(err.message)
+        if (err) return app.require('alerts').then(alerts => alerts.error(err.message))
 
         app.parseAndTranslate('modals/fte-topics-sort', { topics: data.topics }, function (html) {
           const box = bootbox.confirm({
@@ -51,10 +51,10 @@
             }
           }).on("shown.bs.modal", function () {
             $('span.timeago').timeago()
-            $('.fte-sort-featured').sortable().disableSelection()
+            $('.fte-sort-featured').sortable().css('user-select', 'none')
 
             $('.delete-featured').on('click', function () {
-              $(this).parents('.panel').remove()
+              $(this).closest('li').remove()
             })
           })
         })
@@ -67,10 +67,10 @@
       // Populate the list select.
       app.parseAndTranslate('partials/fte-list-select', { lists: ajaxify.data.lists }, html => $ListSelect = $(html))
 
-      $('.widget-area').on('mouseup', '> .panel > .panel-heading', function () { init($(this).parent()) })
+      $('.widget-area').on('mouseup', '> .card > .card-header', function () { init($(this).parent()) })
 
       $('.widget-area').on('click', '.fte-topics-sort', function () {
-        const panel = $(this).closest('.panel')
+        const panel = $(this).closest('.widget-panel')
 
         resort(panel)
       })
