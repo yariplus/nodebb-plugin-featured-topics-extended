@@ -1,0 +1,46 @@
+name: Publish
+
+# Pushing a tag like v1.2.3 publishes that version to npm, then asks the
+# NodeBB package manager to pick it up. npm access comes from trusted
+# publishing (OIDC), so the repository holds no npm token.
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Check the tag
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/master; then
+            echo "::error::Tag $GITHUB_REF_NAME is not on master"
+            exit 1
+          fi
+
+      - name: Publish to npm
+        run: npm publish --tag latest
+
+      - name: Refresh nbbpm
+        continue-on-error: true
+        run: curl --fail --silent --show-error --request PUT "https://packages.nodebb.org/api/v1/plugins/nodebb-plugin-featured-topics-extended"
