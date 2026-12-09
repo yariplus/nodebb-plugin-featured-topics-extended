@@ -1,8 +1,8 @@
 <div id="fte-editor">
   <!-- IF isSelf -->
   <div class="clearfix">
-    <button id="fte-editor-list-add" class="btn btn-primary pull-right">New List</button>
-    <button id="fte-editor-list-delete" class="btn btn-danger pull-right">Delete List</button>
+    <button id="fte-editor-list-add" class="btn btn-primary float-end ms-1">New List</button>
+    <button id="fte-editor-list-delete" class="btn btn-danger float-end">Delete List</button>
   </div>
   <!-- ENDIF isSelf -->
 
@@ -11,18 +11,16 @@
       <!-- IMPORT partials/fte-list-select.tpl -->
 
       <!-- IF isSelf -->
-      <div class="form-group">
-        <label for="fte-editor-list-autofeature">Automatically feature new topics in these categories.</label>
+      <div class="mb-3">
+        <label class="form-label" for="fte-editor-list-autofeature">Automatically feature new topics in these categories.</label>
         <div class="input-group">
           <input id="fte-editor-list-autofeature" class="form-control" type="text" value="{list.autoFeature}"/>
-          <span class="input-group-btn">
-            <button id="fte-editor-list-autofeature-save" class="btn btn-success" type="button">Save</button>
-          </span>
+          <button id="fte-editor-list-autofeature-save" class="btn btn-success" type="button">Save</button>
         </div>
       </div>
       <!-- ENDIF isSelf -->
 
-      <label>List Topics</label>
+      <label class="form-label">List Topics</label>
       <table class="table table-bordered table-striped">
         <thead>
           <tr>
@@ -38,8 +36,8 @@
         <tfoot>
           <tr>
             <td colspan="4">
-              <button class="btn btn-default fte-topics-list-prev" type="button" style="float:left;">&lt;</button>
-              <button class="btn btn-default fte-topics-list-next" type="button" style="float:right;">&gt;</button>
+              <button class="btn btn-light border fte-topics-list-prev" type="button" style="float:left;">&lt;</button>
+              <button class="btn btn-light border fte-topics-list-next" type="button" style="float:right;">&gt;</button>
             </td>
           </tr>
         </tfoot>

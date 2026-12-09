@@ -1,56 +1,57 @@
-<form id="fte-admin-page">
-  <a href="{config.relative_path}/featured" class="btn btn-default" target="_blank">Edit Featured Topic Lists</a>
+<div class="acp-page-container">
+	<!-- IMPORT admin/partials/settings/header.tpl -->
 
-  <br><br>
+	<div class="row m-0">
+		<div id="spy-container" class="col-12 col-md-8 px-0 mb-4" tabindex="0">
+			<form role="form" id="fte-admin-page">
+				<div class="mb-4">
+					<h5 class="fw-bold tracking-tight settings-header">Featured Topic Lists</h5>
 
-  <div class="panel panel-primary">
-    <div class="panel-heading"><span class="panel-title">News Page Settings</span></div>
-    <div class="panel-body">
-      <div class="checkbox">
-        <label for="newsHideAnon" class="mdl-switch mdl-js-switch mdl-js-ripple-effect">
-          <input id="newsHideAnon" class="mdl-switch__input" type="checkbox" data-key="newsHideAnon">
-          <span class="mdl-switch__label"><strong>Hide news from guests.</strong></span>
-        </label>
-      </div>
+					<p class="form-text">Topics are added to a list from the topic tools menu of a topic. Lists are created, emptied and deleted on the lists page.</p>
+					<a href="{config.relative_path}/featured" class="btn btn-light border" target="_blank">Edit Featured Topic Lists</a>
+				</div>
 
-      <div class="form-group">
-        <label for="newsPageTitle">Page Title</label>
-        <input data-key="newsPageTitle" type="text" name="newsPageTitle" class="form-control">
-      </div>
+				<div class="mb-4">
+					<h5 class="fw-bold tracking-tight settings-header">News Page Settings</h5>
 
-      <div class="form-group">
-        <label for="newsPostCharLimit">Post Character Display Limit</label>
-        <input data-key="newsPostCharLimit" type="number" name="newsPostCharLimit" class="form-control" placeholder="unlimited">
-      </div>
+					<div class="form-check mb-3">
+						<input id="newsHideAnon" class="form-check-input" type="checkbox" data-key="newsHideAnon">
+						<label for="newsHideAnon" class="form-check-label">Hide news from guests.</label>
+					</div>
 
-      <div class="form-group">
-        <label for="newsTemplate">Style</label>
-        <select data-key="newsTemplate" name="newsTemplate" class="form-control">
-          <option value="porta" selected="selected">Porta</option>
-          <option value="Scout">Scout</option>
-          <option value="custom">Custom</option>
-        </select>
-      </div>
+					<div class="mb-3">
+						<label class="form-label" for="newsPageTitle">Page Title</label>
+						<input data-key="newsPageTitle" type="text" id="newsPageTitle" class="form-control" placeholder="News">
+					</div>
 
-      <div class="checkbox">
-        <label for="carousel" class="mdl-switch mdl-js-switch mdl-js-ripple-effect">
-          <input id="carousel" class="mdl-switch__input" type="checkbox" data-key="carousel">
-          <span class="mdl-switch__label"><strong>Carsousel Mode</strong> <small>(Not supported by all styles.)</small></span>
-        </label>
-      </div>
+					<div class="mb-3">
+						<label class="form-label" for="newsPostCharLimit">Post Character Display Limit</label>
+						<input data-key="newsPostCharLimit" type="number" id="newsPostCharLimit" class="form-control" placeholder="unlimited">
+					</div>
 
-      <div class="panel panel-warning">
-        <div class="panel-heading btn-warning pointer" data-toggle="collapse" data-target=".themes">
-          <h3 class="panel-title"><i class="fa fa-caret-down pull-right"></i>Custom Template</h3>
-        </div>
-        <div class="panel-body collapse themes">
-          <div id="template-editor" class="fte-ace"></div>
-        </div>
-      </div>
-    </div>
-  </div>
+					<div class="mb-3">
+						<label class="form-label" for="newsTemplate">Style</label>
+						<select data-key="newsTemplate" id="newsTemplate" class="form-select">
+							<option value="porta" selected="selected">Porta</option>
+							<option value="Scout">Scout</option>
+							<option value="custom">Custom</option>
+						</select>
+					</div>
 
-  <textarea data-key="customTemplate" style="display:none;"></textarea>
+					<div class="form-check mb-3">
+						<input id="carousel" class="form-check-input" type="checkbox" data-key="carousel">
+						<label for="carousel" class="form-check-label">Carousel Mode <small>(Not supported by all styles.)</small></label>
+					</div>
+				</div>
 
-  <button type="button" id="save" class="floating-button mdl-button mdl-js-button mdl-button--fab mdl-js-ripple-effect mdl-button--colored"><i class="material-icons">save</i></button>
-</form>
+				<div class="mb-4">
+					<h5 class="fw-bold tracking-tight settings-header">Custom Template</h5>
+
+					<p class="form-text">Used when the style above is set to Custom.</p>
+					<div id="template-editor" class="fte-ace"></div>
+					<textarea data-key="customTemplate" class="hidden"></textarea>
+				</div>
+			</form>
+		</div>
+	</div>
+</div>

@@ -10,7 +10,7 @@
         <!-- IF carousel -->
         <li class="glide__slide" tid="{topics.tid}">
         <!-- ELSE -->
-        <div class="col-xs-6 col-sm-4 tid="{topics.tid}">
+        <div class="col-6 col-sm-4" tid="{topics.tid}">
         <!-- END carousel -->
 
           <a href="{config.relative_path}/topic/{topics.slug}" class="scout-container">

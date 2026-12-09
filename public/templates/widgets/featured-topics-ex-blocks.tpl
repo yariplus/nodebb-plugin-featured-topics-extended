@@ -20,13 +20,12 @@
           </a>
           <div class="ftx-block-card-inner">
             <div class="topic-info" style="color: {topics.category.color};">
-              <!-- IF topics.thumbs.id -->22222<!-- ENDIF topics.thumbs.id -->
               <!-- IF topics.category.icon --><i class="fa {topics.category.icon} fa-4x"></i><!-- ENDIF topics.category.icon -->
             </div>
             <span class="badge" style="display:none;">
-              <i class="fa fa-chevron-up" data-toggle="tooltip" title="Upvotes"></i> <span class="human-readable-number" title="{topics.votes}"></span>&nbsp;
-              <i class="fa fa-pencil" data-toggle="tooltip" title="Posts"></i> <span class="human-readable-number" title=""></span>&nbsp;
-              <i class="fa fa-eye" data-toggle="tooltip" title="Views"></i> <span class="human-readable-number" title=""></span>
+              <i class="fa fa-chevron-up" data-bs-toggle="tooltip" title="Upvotes"></i> <span class="human-readable-number" title="{topics.votes}"></span>&nbsp;
+              <i class="fa fa-pencil" data-bs-toggle="tooltip" title="Posts"></i> <span class="human-readable-number" title=""></span>&nbsp;
+              <i class="fa fa-eye" data-bs-toggle="tooltip" title="Views"></i> <span class="human-readable-number" title=""></span>
             </span>
           </div>
         </div>
@@ -36,7 +35,7 @@
           </a>
         </div>
         <div class="ftx-block-content">
-          {topics.post.content}
+          {{topics.post.content}}
         </div>
       </div>
     </div>

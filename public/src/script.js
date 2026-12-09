@@ -60,12 +60,12 @@ $(window).on('action:ajaxify.end', async () => {
         buttons: {
           'cancel': {
             label: 'Cancel',
-            className: 'btn-primary',
+            className: 'btn-link',
             callback: () => {}
           },
           'accept': {
             label: 'Add Topic',
-            className: 'btn-default',
+            className: 'btn-primary',
             callback: () => {
               socket.emit('plugins.FeaturedTopicsExtended.featureTopic', {
                 tid,
