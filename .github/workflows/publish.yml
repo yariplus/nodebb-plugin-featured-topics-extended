@@ -1,7 +1,9 @@
 name: Publish
 
-# Pushing a tag like v1.2.3 publishes that version to npm, then asks the
-# NodeBB package manager to pick it up. npm access comes from trusted
+# Pushing a tag like v1.2.3 stages that version on npm. Nothing is public
+# until a maintainer approves it with 2FA, on npmjs.com (Staged Packages) or
+# with `npm stage approve <stage-id>`. Once the version is live, the job asks
+# the NodeBB package manager to pick it up. npm access comes from trusted
 # publishing (OIDC), so the repository holds no npm token.
 
 on:
@@ -25,6 +27,11 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      # npm stage needs npm 11.15 or later.
+      - name: Update npm
+        run: npm install -g npm@latest
 
       - name: Check the tag
         run: |
@@ -38,9 +45,20 @@ jobs:
             exit 1
           fi
 
-      - name: Publish to npm
-        run: npm publish --tag latest
+      - name: Stage on npm
+        run: npm stage publish --tag latest
 
-      - name: Refresh nbbpm
+      # Waits up to 30 minutes for the approval, then refreshes nbbpm. If the
+      # approval comes later, send the same request by hand.
+      - name: Refresh nbbpm once approved
         continue-on-error: true
-        run: curl --fail --silent --show-error --request PUT "https://packages.nodebb.org/api/v1/plugins/nodebb-plugin-featured-topics-extended"
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          for i in $(seq 60); do
+            if [ "$(npm view "nodebb-plugin-featured-topics-extended@$version" version 2>/dev/null)" = "$version" ]; then
+              curl --fail --silent --show-error --request PUT "https://packages.nodebb.org/api/v1/plugins/nodebb-plugin-featured-topics-extended"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::warning::nodebb-plugin-featured-topics-extended@$version was not approved within 30 minutes, nbbpm was not refreshed"
