@@ -1,6 +1,5 @@
-<div class="account">
-  <!-- IMPORT partials/account_menu.tpl -->
-  <!-- IMPORT partials/account/header.tpl -->
+<!-- IMPORT partials/account/header.tpl -->
 
-  <!-- IMPORT partials/fte-editor.tpl -->
-</div>
+<!-- IMPORT partials/fte-editor.tpl -->
+
+<!-- IMPORT partials/account/footer.tpl -->
