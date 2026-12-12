@@ -53,6 +53,8 @@ The are an extensive amount of widgets for `Featured Topics Extended`. With widg
 
 The news page itself is also available in widget form. In this way, you can have any page display blog-like topics using their own list and their own style.
 
+The `Featured Topics Columns` widget shows several Global Lists side by side, one list per column, such as News next to Announcements. Its lists are entered by slug, in column order; it can also set how many topics each list shows and how many columns make a row. On small screens the columns stack.
+
 #### Voting Buttons
 
-Upvote and downvote buttons for each topic's first post can be turned on for each place topics are shown: the news page's Porta, Scout and Custom styles, and the Blocks, Cards, List and Sidebar widgets. They are set on the plugin's ACP settings page, are off by default, and follow the forum's own settings for reputation and downvotes. Custom templates place the buttons with `{{topics.fteVotes}}`.
+Upvote and downvote buttons for each topic's first post can be turned on for each place topics are shown: the news page's Porta, Scout and Custom styles, and the Blocks, Cards, List, Sidebar and Columns widgets. They are set on the plugin's ACP settings page, are off by default, and follow the forum's own settings for reputation and downvotes. Custom templates place the buttons with `{{topics.fteVotes}}`.
