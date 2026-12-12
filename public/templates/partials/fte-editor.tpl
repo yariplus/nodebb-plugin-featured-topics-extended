@@ -18,6 +18,13 @@
           <button id="fte-editor-list-autofeature-save" class="btn btn-success" type="button">Save</button>
         </div>
       </div>
+      <div class="mb-3">
+        <label class="form-label" for="fte-editor-list-autofeature-tags">Automatically feature topics with these tags.</label>
+        <div class="input-group">
+          <input id="fte-editor-list-autofeature-tags" class="form-control" type="text" value="{list.autoFeatureTags}" placeholder="news, announcements"/>
+          <button id="fte-editor-list-autofeature-tags-save" class="btn btn-success" type="button">Save</button>
+        </div>
+      </div>
       <!-- ENDIF isSelf -->
 
       <label class="form-label">List Topics</label>

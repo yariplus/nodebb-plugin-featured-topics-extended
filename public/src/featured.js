@@ -51,6 +51,7 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
         })
 
         $('#fte-editor-list-autofeature').val(data.list.autoFeature.join(','))
+        $('#fte-editor-list-autofeature-tags').val(data.list.autoFeatureTags.join(', '))
       })
     })
 
@@ -62,6 +63,18 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
         if (err) return alerts.error(err.message)
 
         alerts.success('Save auto feature')
+      })
+    })
+
+    $('#fte-editor-list-autofeature-tags-save').click(function () {
+      const tags = $('#fte-editor-list-autofeature-tags').val()
+      const slug = $('.fte-editor-list-select').val()
+
+      socket.emit('plugins.FeaturedTopicsExtended.setAutoFeatureTags', {theirid, slug, tags}, (err, saved) => {
+        if (err) return alerts.error(err.message)
+
+        $('#fte-editor-list-autofeature-tags').val(saved.join(', '))
+        alerts.success('Saved auto feature tags')
       })
     })
 
@@ -125,6 +138,7 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
 
     $('.fte-editor-list-select').val($('.fte-editor-list-select [selected]').val())
     $('#fte-editor-list-autofeature').val(ajaxify.data.lists[0].autoFeature.join(','))
+    $('#fte-editor-list-autofeature-tags').val(ajaxify.data.lists[0].autoFeatureTags.join(', '))
     $('.fte-topic-list').data('page', 1)
   }
 
