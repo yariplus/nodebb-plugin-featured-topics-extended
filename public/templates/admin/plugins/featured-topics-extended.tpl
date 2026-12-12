@@ -19,6 +19,11 @@
 						<label for="newsHideAnon" class="form-check-label">Hide news from guests.</label>
 					</div>
 
+					<div class="form-check mb-3">
+						<input id="newsCountViews" class="form-check-input" type="checkbox" name="newsCountViews">
+						<label for="newsCountViews" class="form-check-label">Count a visit to the news or a blog page as a view of each topic on it.</label>
+					</div>
+
 					<div class="mb-3">
 						<label class="form-label" for="newsPageTitle">Page Title</label>
 						<input name="newsPageTitle" type="text" id="newsPageTitle" class="form-control" placeholder="News">
