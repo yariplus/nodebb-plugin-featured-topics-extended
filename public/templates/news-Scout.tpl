@@ -50,4 +50,5 @@
   </div>
   <!-- END carousel -->
 
+  <!-- IMPORT partials/fte-paginator.tpl -->
 </div>
