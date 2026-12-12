@@ -1,4 +1,64 @@
+// Voting buttons on featured topics. Bound once, for every page.
+$(document).on('click', '[component="fte/vote"]', async function () {
+  const alerts = await app.require('alerts')
+
+  if (!app.user.uid) return ajaxify.go('login')
+
+  const $box = $(this).closest('[component="fte/votes"]')
+  const pid = $box.attr('data-pid')
+  const delta = parseInt($(this).attr('data-delta'), 10)
+  const upvoted = $box.attr('data-upvoted') === 'true'
+  const downvoted = $box.attr('data-downvoted') === 'true'
+  const active = delta > 0 ? upvoted : downvoted
+
+  try {
+    const api = await app.require('api')
+
+    if (active) {
+      await api.del(`/posts/${pid}/vote`, {})
+    } else {
+      await api.put(`/posts/${pid}/vote`, {delta})
+    }
+  } catch (err) {
+    return alerts.error(err)
+  }
+
+  // The API answers with no body, so work out the new state: clicking an
+  // active button removes the vote, and a new vote replaces the opposite one.
+  const previous = upvoted ? 1 : (downvoted ? -1 : 0)
+  const current = active ? 0 : delta
+  const votes = (parseInt($box.find('[component="fte/votes/count"]').text(), 10) || 0) - previous + current
+
+  // The same topic can be on the page more than once.
+  $(`[component="fte/votes"][data-pid="${pid}"]`).each((i, box) => {
+    updateVotes($(box), {votes, upvote: current === 1, downvote: current === -1})
+  })
+})
+
+function updateVotes ($box, {votes, upvote, downvote}) {
+  $box.attr('data-upvoted', String(upvote)).attr('data-downvoted', String(downvote))
+  $box.find('[component="fte/votes/count"]').text(votes)
+  $box.find('[data-delta="1"]').toggleClass('text-primary', !!upvote).toggleClass('text-muted', !upvote).attr('aria-pressed', String(!!upvote))
+  $box.find('[data-delta="-1"]').toggleClass('text-primary', !!downvote).toggleClass('text-muted', !downvote).attr('aria-pressed', String(!!downvote))
+}
+
+// The List widget uses the theme's topic list, which has no place for the
+// voting buttons: move each into its topic's row.
+function placeListVotes () {
+  $('[data-widget="featuredTopicsExList"]').each((i, widget) => {
+    $(widget).find('[component="fte/list-votes"] [component="fte/votes"]').each((j, box) => {
+      const $row = $(widget).find(`[component="category/topic"][data-tid="${$(box).attr('data-tid')}"]`).first()
+      if (!$row.length) return
+
+      const $labels = $row.find('[component="topic/labels"]').first()
+      $(box).addClass('me-2').prependTo($labels.length ? $labels : $row)
+    })
+  })
+}
+
 $(window).on('action:ajaxify.end', async () => {
+  placeListVotes()
+
   const Bootbox = await require('bootbox')
   const Masonry = await app.require('masonry')
   const alerts = await require('alerts')

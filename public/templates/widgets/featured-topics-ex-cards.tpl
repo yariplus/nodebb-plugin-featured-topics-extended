@@ -24,6 +24,7 @@
           <!-- ENDIF topics.category.icon -->
         </div>
       </a>
+      <!-- IF topics.fteVotes --><div class="fte-card-votes text-center py-1">{{topics.fteVotes}}</div><!-- ENDIF topics.fteVotes -->
     </li>
   <!-- END topics -->
   </div>
