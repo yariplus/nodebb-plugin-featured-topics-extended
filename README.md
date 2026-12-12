@@ -12,6 +12,10 @@ Each user has their own unique set of lists.
 Topics are added manually to a User List by using the `Post Tools` menu on the **FIRST POST** of a topic.
 Lists are managed on the `/user/<user>/featured` page.
 
+##### Auto-featuring
+
+Each list can feature topics automatically, set up on its list page. New topics in the chosen categories are featured, and so are topics given one of the chosen tags, whether they are new or tagged later. This works for both User Lists and Global Lists.
+
 ##### Blog Page
 
 The topics featured in the default `Blog` list are automatically displayed on the `/user/<user>/blog` page.
