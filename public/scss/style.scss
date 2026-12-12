@@ -436,3 +436,14 @@
     }
   }
 }
+
+// Voting buttons under a Scout card take the card's bottom spacing.
+.fte-theme-scout {
+  .scout-container:has(+ .fte-scout-votes) {
+    margin-bottom: 0;
+  }
+
+  .fte-scout-votes {
+    margin-bottom: 28px;
+  }
+}

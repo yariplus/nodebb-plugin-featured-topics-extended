@@ -33,6 +33,7 @@
           <a href="{config.relative_path}/topic/{topics.slug}" itemprop="url">
               <h4>{topics.title}</h4>
           </a>
+          <!-- IF topics.fteVotes --><div class="mt-1">{{topics.fteVotes}}</div><!-- ENDIF topics.fteVotes -->
         </div>
         <div class="ftx-block-content">
           {{topics.post.content}}

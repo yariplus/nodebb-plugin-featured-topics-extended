@@ -46,3 +46,7 @@ The news page, blog pages and user lists each have an RSS feed of their 20 lates
 The are an extensive amount of widgets for `Featured Topics Extended`. With widgets, you can place a `Featured Topic List` almost anywhere on your forum. Widgets are available that match parts of your forum's theme exactly or that mimic widgets from other plugins such as widget-essentials.
 
 The news page itself is also available in widget form. In this way, you can have any page display blog-like topics using their own list and their own style.
+
+#### Voting Buttons
+
+Upvote and downvote buttons for each topic's first post can be turned on for each place topics are shown: the news page's Porta, Scout and Custom styles, and the Blocks, Cards, List and Sidebar widgets. They are set on the plugin's ACP settings page, are off by default, and follow the forum's own settings for reputation and downvotes. Custom templates place the buttons with `{{topics.fteVotes}}`.

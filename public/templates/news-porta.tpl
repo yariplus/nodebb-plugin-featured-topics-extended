@@ -38,6 +38,7 @@
             </strong>
 
             <span class="views">({topics.viewcount} Views / {topics.post.votes} Upvotes)</span>
+            <!-- IF topics.fteVotes --><span class="ms-2">{{topics.fteVotes}}</span><!-- ENDIF topics.fteVotes -->
             <span class="comments">
               <div class="new"></div>
               <a href="{config.relative_path}/topic/{topics.slug}">{topics.replies} Replies <i class="fa fa-comment"></i></a>

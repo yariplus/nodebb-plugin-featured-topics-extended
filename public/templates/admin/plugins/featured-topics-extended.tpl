@@ -60,6 +60,40 @@
 				</div>
 
 				<div class="mb-4">
+					<h5 class="fw-bold tracking-tight settings-header">Voting Buttons</h5>
+
+					<p class="form-text">Show upvote and downvote buttons for each topic's first post. News page settings also apply to blog pages and the News widget. Custom templates show the buttons with <code>&#123;&#123;topics.fteVotes&#125;&#125;</code>.</p>
+					<div class="form-check mb-2">
+						<input id="votesNewsPorta" class="form-check-input" type="checkbox" name="votesNewsPorta">
+						<label for="votesNewsPorta" class="form-check-label">News page, Porta style</label>
+					</div>
+					<div class="form-check mb-2">
+						<input id="votesNewsScout" class="form-check-input" type="checkbox" name="votesNewsScout">
+						<label for="votesNewsScout" class="form-check-label">News page, Scout style</label>
+					</div>
+					<div class="form-check mb-2">
+						<input id="votesNewsCustom" class="form-check-input" type="checkbox" name="votesNewsCustom">
+						<label for="votesNewsCustom" class="form-check-label">News page, Custom style</label>
+					</div>
+					<div class="form-check mb-2">
+						<input id="votesBlocks" class="form-check-input" type="checkbox" name="votesBlocks">
+						<label for="votesBlocks" class="form-check-label">Blocks widget</label>
+					</div>
+					<div class="form-check mb-2">
+						<input id="votesCards" class="form-check-input" type="checkbox" name="votesCards">
+						<label for="votesCards" class="form-check-label">Cards widget</label>
+					</div>
+					<div class="form-check mb-2">
+						<input id="votesList" class="form-check-input" type="checkbox" name="votesList">
+						<label for="votesList" class="form-check-label">List widget</label>
+					</div>
+					<div class="form-check mb-2">
+						<input id="votesSidebar" class="form-check-input" type="checkbox" name="votesSidebar">
+						<label for="votesSidebar" class="form-check-label">Sidebar widget</label>
+					</div>
+				</div>
+
+				<div class="mb-4">
 					<h5 class="fw-bold tracking-tight settings-header">Custom Template</h5>
 
 					<p class="form-text">Used when the style above is set to Custom.</p>
