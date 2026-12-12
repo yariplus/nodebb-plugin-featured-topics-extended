@@ -97,6 +97,10 @@
 						<input id="votesSidebar" class="form-check-input" type="checkbox" name="votesSidebar">
 						<label for="votesSidebar" class="form-check-label">Sidebar widget</label>
 					</div>
+					<div class="form-check mb-2">
+						<input id="votesColumns" class="form-check-input" type="checkbox" name="votesColumns">
+						<label for="votesColumns" class="form-check-label">Columns widget</label>
+					</div>
 				</div>
 
 				<div class="mb-4">
