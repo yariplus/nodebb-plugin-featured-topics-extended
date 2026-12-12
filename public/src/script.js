@@ -56,8 +56,57 @@ function placeListVotes () {
   })
 }
 
+// Infinite scroll on the news and blog pages: load the next page's topics
+// when the marker after the last topic scrolls into view.
+function setupInfiniteScroll () {
+  const marker = document.querySelector('[component="fte/infinite"]')
+  if (!marker || !marker.dataset.next || !window.IntersectionObserver) return
+
+  let loading = false
+
+  const observer = new IntersectionObserver(async (entries) => {
+    if (!entries.some(entry => entry.isIntersecting) || loading) return
+    if (!marker.isConnected || !marker.dataset.next) return observer.disconnect()
+
+    loading = true
+    marker.innerHTML = '<i class="fa fa-spinner fa-spin"></i>'
+
+    try {
+      const res = await fetch(`${config.relative_path}/api${marker.dataset.route}${marker.dataset.next}`, {credentials: 'same-origin'})
+      if (!res.ok) throw new Error(res.statusText)
+
+      const {featuredTemplate} = await res.json()
+      const $page = $('<div>').html(featuredTemplate).children().first()
+      const $nextMarker = $page.find('[component="fte/infinite"]')
+
+      // Add the new page's topics before the marker, leaving out its marker.
+      $nextMarker.remove()
+      $(marker).before($page.children())
+      $(marker).parent().find('.timeago').timeago()
+
+      marker.dataset.next = $nextMarker.attr('data-next') || ''
+      if (!marker.dataset.next) observer.disconnect()
+    } catch (err) {
+      console.error('[fte] Could not load the next page.', err)
+      observer.disconnect()
+    }
+
+    marker.innerHTML = ''
+    loading = false
+
+    // Observing again re-checks the marker, which may still be in view.
+    if (marker.dataset.next) {
+      observer.unobserve(marker)
+      observer.observe(marker)
+    }
+  }, {rootMargin: '400px'})
+
+  observer.observe(marker)
+}
+
 $(window).on('action:ajaxify.end', async () => {
   placeListVotes()
+  setupInfiniteScroll()
 
   const Bootbox = await require('bootbox')
   const Masonry = await app.require('masonry')

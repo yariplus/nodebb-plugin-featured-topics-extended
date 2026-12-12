@@ -17,3 +17,7 @@
   </div>
 </div>
 <!-- ENDIF paginator -->
+<!-- IF infiniteScroll -->
+<!-- The next page is loaded when this scrolls into view, by script.js. -->
+<div component="fte/infinite" class="w-100 text-center text-muted py-3" data-route="{featuredRoute}" data-next="<!-- IF nextpage -->{nextpage}<!-- ENDIF nextpage -->"></div>
+<!-- ENDIF infiniteScroll -->
