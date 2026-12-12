@@ -33,6 +33,8 @@ The topics featured in the default `News` list are automatically displayed on th
 
 The news page is set up on the plugin's ACP settings page: its title, a character limit for posts, whether guests can see it, and its style. The styles are `Porta`, `Scout` (which can also be shown as a carousel) and `Custom`, which renders a template you write on the settings page.
 
+The same settings choose how many topics a page shows and how pages are reached: page numbers, previous and next only, infinite scroll (the next page's topics load as you reach the bottom), or no paginator. They apply to blog pages too. A Custom template can use any of these by copying the markup from `public/templates/partials/fte-paginator.tpl`.
+
 #### Unread Pages
 
 Each list has an unread page for signed-in users, listing the list's topics they haven't read: `/featured/<list>/unread` for Global Lists and `/user/<user>/featured/<list>/unread` for User Lists. An `Unread News` item can be added to the forum's navigation from the ACP, so it can stand in for the normal unread page.

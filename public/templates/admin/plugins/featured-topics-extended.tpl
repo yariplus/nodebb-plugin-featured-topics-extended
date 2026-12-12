@@ -45,6 +45,7 @@
 						<select name="newsPaginator" id="newsPaginator" class="form-select">
 							<option value="full">Page numbers with previous and next</option>
 							<option value="simple">Previous and next only</option>
+							<option value="infinite">Infinite scroll</option>
 							<option value="none">Hidden</option>
 						</select>
 					</div>
