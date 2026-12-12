@@ -33,6 +33,10 @@ The topics featured in the default `News` list are automatically displayed on th
 
 The news page is set up on the plugin's ACP settings page: its title, a character limit for posts, whether guests can see it, and its style. The styles are `Porta`, `Scout` (which can also be shown as a carousel) and `Custom`, which renders a template you write on the settings page.
 
+#### Unread Pages
+
+Each list has an unread page for signed-in users, listing the list's topics they haven't read: `/featured/<list>/unread` for Global Lists and `/user/<user>/featured/<list>/unread` for User Lists. An `Unread News` item can be added to the forum's navigation from the ACP, so it can stand in for the normal unread page.
+
 #### RSS Feeds
 
 The news page, blog pages and user lists each have an RSS feed of their 20 latest topics: `/news.rss`, `/user/<user>/blog.rss` and `/user/<user>/featured/<list>.rss`. Pages link to their feed so feed readers can find it. The feeds follow NodeBB's own setting for disabling RSS, and the news feed is hidden from guests when the news page is.
