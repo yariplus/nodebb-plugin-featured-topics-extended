@@ -29,6 +29,10 @@ The topics featured in the default `News` list are automatically displayed on th
 
 The news page is set up on the plugin's ACP settings page: its title, a character limit for posts, whether guests can see it, and its style. The styles are `Porta`, `Scout` (which can also be shown as a carousel) and `Custom`, which renders a template you write on the settings page.
 
+#### RSS Feeds
+
+The news page, blog pages and user lists each have an RSS feed of their 20 latest topics: `/news.rss`, `/user/<user>/blog.rss` and `/user/<user>/featured/<list>.rss`. Pages link to their feed so feed readers can find it. The feeds follow NodeBB's own setting for disabling RSS, and the news feed is hidden from guests when the news page is.
+
 #### Widgets
 
 The are an extensive amount of widgets for `Featured Topics Extended`. With widgets, you can place a `Featured Topic List` almost anywhere on your forum. Widgets are available that match parts of your forum's theme exactly or that mimic widgets from other plugins such as widget-essentials.
