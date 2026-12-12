@@ -52,6 +52,7 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
 
         $('#fte-editor-list-autofeature').val(data.list.autoFeature.join(','))
         $('#fte-editor-list-autofeature-tags').val(data.list.autoFeatureTags.join(', '))
+        $('#fte-editor-list-expire').val(data.list.expireDays)
       })
     })
 
@@ -75,6 +76,27 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
 
         $('#fte-editor-list-autofeature-tags').val(saved.join(', '))
         alerts.success('Saved auto feature tags')
+      })
+    })
+
+    $('#fte-editor-list-expire-save').click(function () {
+      const days = $('#fte-editor-list-expire').val()
+      const slug = $('.fte-editor-list-select').val()
+
+      socket.emit('plugins.FeaturedTopicsExtended.setExpireDays', {theirid, slug, days}, (err, saved) => {
+        if (err) return alerts.error(err.message)
+
+        $('#fte-editor-list-expire').val(saved)
+        alerts.success(saved ? `Topics older than ${saved} days are hidden` : 'Every topic is shown')
+
+        // Reload the topics so the expired ones are marked.
+        socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug, page: $('.fte-topic-list').data('page')}, (err, data) => {
+          if (err || !data || !data.topics) return
+
+          app.parseAndTranslate('partials/fte-topic-list', {topics: data.topics, isSelf: ajaxify.data.isSelf}, html => {
+            $('.fte-topic-list').html(html)
+          })
+        })
       })
     })
 
@@ -139,6 +161,7 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
     $('.fte-editor-list-select').val($('.fte-editor-list-select [selected]').val())
     $('#fte-editor-list-autofeature').val(ajaxify.data.lists[0].autoFeature.join(','))
     $('#fte-editor-list-autofeature-tags').val(ajaxify.data.lists[0].autoFeatureTags.join(', '))
+    $('#fte-editor-list-expire').val(ajaxify.data.lists[0].expireDays)
     $('.fte-topic-list').data('page', 1)
   }
 
