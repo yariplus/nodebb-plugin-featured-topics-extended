@@ -15,23 +15,23 @@
 					<h5 class="fw-bold tracking-tight settings-header">News Page Settings</h5>
 
 					<div class="form-check mb-3">
-						<input id="newsHideAnon" class="form-check-input" type="checkbox" data-key="newsHideAnon">
+						<input id="newsHideAnon" class="form-check-input" type="checkbox" name="newsHideAnon">
 						<label for="newsHideAnon" class="form-check-label">Hide news from guests.</label>
 					</div>
 
 					<div class="mb-3">
 						<label class="form-label" for="newsPageTitle">Page Title</label>
-						<input data-key="newsPageTitle" type="text" id="newsPageTitle" class="form-control" placeholder="News">
+						<input name="newsPageTitle" type="text" id="newsPageTitle" class="form-control" placeholder="News">
 					</div>
 
 					<div class="mb-3">
 						<label class="form-label" for="newsPostCharLimit">Post Character Display Limit</label>
-						<input data-key="newsPostCharLimit" type="number" id="newsPostCharLimit" class="form-control" placeholder="unlimited">
+						<input name="newsPostCharLimit" type="number" id="newsPostCharLimit" class="form-control" placeholder="unlimited">
 					</div>
 
 					<div class="mb-3">
 						<label class="form-label" for="newsTemplate">Style</label>
-						<select data-key="newsTemplate" id="newsTemplate" class="form-select">
+						<select name="newsTemplate" id="newsTemplate" class="form-select">
 							<option value="porta" selected="selected">Porta</option>
 							<option value="Scout">Scout</option>
 							<option value="custom">Custom</option>
@@ -39,7 +39,7 @@
 					</div>
 
 					<div class="form-check mb-3">
-						<input id="carousel" class="form-check-input" type="checkbox" data-key="carousel">
+						<input id="carousel" class="form-check-input" type="checkbox" name="carousel">
 						<label for="carousel" class="form-check-label">Carousel Mode <small>(Not supported by all styles.)</small></label>
 					</div>
 				</div>
@@ -49,7 +49,7 @@
 
 					<p class="form-text">Used when the style above is set to Custom.</p>
 					<div id="template-editor" class="fte-ace"></div>
-					<textarea data-key="customTemplate" class="hidden"></textarea>
+					<textarea name="customTemplate" class="hidden"></textarea>
 				</div>
 			</form>
 		</div>
