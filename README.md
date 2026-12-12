@@ -16,6 +16,10 @@ Lists are managed on the `/user/<user>/featured` page.
 
 Each list can feature topics automatically, set up on its list page. New topics in the chosen categories are featured, and so are topics given one of the chosen tags, whether they are new or tagged later. This works for both User Lists and Global Lists.
 
+##### Expiring Topics
+
+Each list can hide topics older than a number of days, set up on its list page. Expired topics are left out of the list's pages, widgets, RSS feed and unread page, but stay in the list: the list page still shows them, marked as expired, and they come back if the limit is raised or set to 0. This works for both User Lists and Global Lists.
+
 ##### Blog Page
 
 The topics featured in the default `Blog` list are automatically displayed on the `/user/<user>/blog` page.
