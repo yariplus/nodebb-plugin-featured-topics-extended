@@ -30,6 +30,21 @@
 					</div>
 
 					<div class="mb-3">
+						<label class="form-label" for="newsTopicsPerPage">Topics Per Page</label>
+						<input name="newsTopicsPerPage" type="number" min="1" max="100" id="newsTopicsPerPage" class="form-control" placeholder="5">
+						<p class="form-text">Also used by blog pages.</p>
+					</div>
+
+					<div class="mb-3">
+						<label class="form-label" for="newsPaginator">Paginator</label>
+						<select name="newsPaginator" id="newsPaginator" class="form-select">
+							<option value="full">Page numbers with previous and next</option>
+							<option value="simple">Previous and next only</option>
+							<option value="none">Hidden</option>
+						</select>
+					</div>
+
+					<div class="mb-3">
 						<label class="form-label" for="newsTemplate">Style</label>
 						<select name="newsTemplate" id="newsTemplate" class="form-select">
 							<option value="porta" selected="selected">Porta</option>
