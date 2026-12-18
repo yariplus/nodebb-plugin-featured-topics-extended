@@ -1,4 +1,4 @@
-define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
+define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, bootbox, utils) {
 	let fte = {}
 
   fte.setupEditor = (theirid) => {
@@ -6,20 +6,24 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
       bootbox.prompt('Create a list', list => {
         if (!list) return
 
-        socket.emit('plugins.FeaturedTopicsExtended.createList', {theirid, list}, err => {
-          if (err) {
-            alerts.error(err.message)
-          } else {
-            alerts.success(`Created list <b>${list}</b>!`)
-            $('.fte-editor-list-select').append(`<option value="${list}">${list}</option>`)
-          }
+        socket.emit('plugins.FeaturedTopicsExtended.createList', {theirid, list}, (err, created) => {
+          if (err) return alerts.error(err.message)
+
+          const {name, slug} = created
+
+          alerts.success(`Created list <b>${utils.escapeHTML(name)}</b>!`)
+
+          $('.fte-editor-list-select')
+            .append($('<option>').val(slug).text(name))
+            .val(slug)
+            .change()
         })
       })
     })
 
     $('#fte-editor-list-delete').click(() => {
       const slug = $('.fte-editor-list-select').val()
-      const list = $(`option[value="${slug}"]`).text()
+      const list = utils.escapeHTML($('.fte-editor-list-select option:selected').text())
 
       if (slug === 'news' || slug === 'blog') return alerts.error(`Cannot delete list ${list}.`)
 
@@ -31,7 +35,7 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
 
           alerts.success(`Deleted list <b>${list}</b>!`)
 
-          $(`.fte-editor-list-select [value="${slug}"]`).remove()
+          $('.fte-editor-list-select option:selected').remove()
           $(`.fte-editor-list-select`).val($(`.fte-editor-list-select option`).first().val())
           $(`.fte-editor-list-select`).change()
         })
