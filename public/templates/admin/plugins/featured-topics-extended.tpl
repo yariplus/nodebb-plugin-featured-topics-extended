@@ -31,7 +31,8 @@
 
 					<div class="mb-3">
 						<label class="form-label" for="newsPostCharLimit">Post Character Display Limit</label>
-						<input name="newsPostCharLimit" type="number" id="newsPostCharLimit" class="form-control" placeholder="unlimited">
+						<input name="newsPostCharLimit" type="number" min="0" id="newsPostCharLimit" class="form-control" placeholder="unlimited" value="800">
+						<p class="form-text">Leave blank or set to 0 to show the whole post.</p>
 					</div>
 
 					<div class="mb-3">
