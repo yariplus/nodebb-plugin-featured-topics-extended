@@ -4,6 +4,12 @@
 
   // Prepare the widget panel.
   function init (panel) {
+    // The Columns widget takes list slugs: show which lists there are.
+    const slugHint = panel.find('.fte-list-slugs')
+    if (slugHint.length && !slugHint.text() && ajaxify.data.lists) {
+      slugHint.text(`Lists: ${ajaxify.data.lists.map(list => list.slug).join(', ')}`)
+    }
+
     let group = panel.find('.fte-list-group')
 
     // Return if there are no slugs or the list is already populated.

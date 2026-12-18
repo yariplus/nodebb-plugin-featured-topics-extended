@@ -12,6 +12,14 @@ Each user has their own unique set of lists.
 Topics are added manually to a User List by using the `Post Tools` menu on the **FIRST POST** of a topic.
 Lists are managed on the `/user/<user>/featured` page.
 
+##### Auto-featuring
+
+Each list can feature topics automatically, set up on its list page. New topics in the chosen categories are featured, and so are topics given one of the chosen tags, whether they are new or tagged later. This works for both User Lists and Global Lists.
+
+##### Expiring Topics
+
+Each list can hide topics older than a number of days, set up on its list page. Expired topics are left out of the list's pages, widgets, RSS feed and unread page, but stay in the list: the list page still shows them, marked as expired, and they come back if the limit is raised or set to 0. This works for both User Lists and Global Lists.
+
 ##### Blog Page
 
 The topics featured in the default `Blog` list are automatically displayed on the `/user/<user>/blog` page.
@@ -29,8 +37,24 @@ The topics featured in the default `News` list are automatically displayed on th
 
 The news page is set up on the plugin's ACP settings page: its title, a character limit for posts, whether guests can see it, and its style. The styles are `Porta`, `Scout` (which can also be shown as a carousel) and `Custom`, which renders a template you write on the settings page.
 
+The same settings choose how many topics a page shows and how pages are reached: page numbers, previous and next only, infinite scroll (the next page's topics load as you reach the bottom), or no paginator. They apply to blog pages too. A Custom template can use any of these by copying the markup from `public/templates/partials/fte-paginator.tpl`.
+
+#### Unread Pages
+
+Each list has an unread page for signed-in users, listing the list's topics they haven't read: `/featured/<list>/unread` for Global Lists and `/user/<user>/featured/<list>/unread` for User Lists. An `Unread News` item can be added to the forum's navigation from the ACP, so it can stand in for the normal unread page.
+
+#### RSS Feeds
+
+The news page, blog pages and user lists each have an RSS feed of their 20 latest topics: `/news.rss`, `/user/<user>/blog.rss` and `/user/<user>/featured/<list>.rss`. Pages link to their feed so feed readers can find it. The feeds follow NodeBB's own setting for disabling RSS, and the news feed is hidden from guests when the news page is.
+
 #### Widgets
 
 The are an extensive amount of widgets for `Featured Topics Extended`. With widgets, you can place a `Featured Topic List` almost anywhere on your forum. Widgets are available that match parts of your forum's theme exactly or that mimic widgets from other plugins such as widget-essentials.
 
 The news page itself is also available in widget form. In this way, you can have any page display blog-like topics using their own list and their own style.
+
+The `Featured Topics Columns` widget shows several Global Lists side by side, one list per column, such as News next to Announcements. Its lists are entered by slug, in column order; it can also set how many topics each list shows and how many columns make a row. On small screens the columns stack.
+
+#### Voting Buttons
+
+Upvote and downvote buttons for each topic's first post can be turned on for each place topics are shown: the news page's Porta, Scout and Custom styles, and the Blocks, Cards, List, Sidebar and Columns widgets. They are set on the plugin's ACP settings page, are off by default, and follow the forum's own settings for reputation and downvotes. Custom templates place the buttons with `{{topics.fteVotes}}`.

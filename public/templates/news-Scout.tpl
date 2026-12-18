@@ -24,6 +24,7 @@
               <span class="scout-title">{topics.title}</span>
             </div>
           </a>
+          <!-- IF topics.fteVotes --><div class="fte-scout-votes text-center py-1">{{topics.fteVotes}}</div><!-- ENDIF topics.fteVotes -->
 
         <!-- IF carousel -->
         </li>
@@ -50,4 +51,5 @@
   </div>
   <!-- END carousel -->
 
+  <!-- IMPORT partials/fte-paginator.tpl -->
 </div>

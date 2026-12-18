@@ -1,4 +1,113 @@
+// Voting buttons on featured topics. Bound once, for every page.
+$(document).on('click', '[component="fte/vote"]', async function () {
+  const alerts = await app.require('alerts')
+
+  if (!app.user.uid) return ajaxify.go('login')
+
+  const $box = $(this).closest('[component="fte/votes"]')
+  const pid = $box.attr('data-pid')
+  const delta = parseInt($(this).attr('data-delta'), 10)
+  const upvoted = $box.attr('data-upvoted') === 'true'
+  const downvoted = $box.attr('data-downvoted') === 'true'
+  const active = delta > 0 ? upvoted : downvoted
+
+  try {
+    const api = await app.require('api')
+
+    if (active) {
+      await api.del(`/posts/${pid}/vote`, {})
+    } else {
+      await api.put(`/posts/${pid}/vote`, {delta})
+    }
+  } catch (err) {
+    return alerts.error(err)
+  }
+
+  // The API answers with no body, so work out the new state: clicking an
+  // active button removes the vote, and a new vote replaces the opposite one.
+  const previous = upvoted ? 1 : (downvoted ? -1 : 0)
+  const current = active ? 0 : delta
+  const votes = (parseInt($box.find('[component="fte/votes/count"]').text(), 10) || 0) - previous + current
+
+  // The same topic can be on the page more than once.
+  $(`[component="fte/votes"][data-pid="${pid}"]`).each((i, box) => {
+    updateVotes($(box), {votes, upvote: current === 1, downvote: current === -1})
+  })
+})
+
+function updateVotes ($box, {votes, upvote, downvote}) {
+  $box.attr('data-upvoted', String(upvote)).attr('data-downvoted', String(downvote))
+  $box.find('[component="fte/votes/count"]').text(votes)
+  $box.find('[data-delta="1"]').toggleClass('text-primary', !!upvote).toggleClass('text-muted', !upvote).attr('aria-pressed', String(!!upvote))
+  $box.find('[data-delta="-1"]').toggleClass('text-primary', !!downvote).toggleClass('text-muted', !downvote).attr('aria-pressed', String(!!downvote))
+}
+
+// The List widget uses the theme's topic list, which has no place for the
+// voting buttons: move each into its topic's row.
+function placeListVotes () {
+  $('[data-widget="featuredTopicsExList"]').each((i, widget) => {
+    $(widget).find('[component="fte/list-votes"] [component="fte/votes"]').each((j, box) => {
+      const $row = $(widget).find(`[component="category/topic"][data-tid="${$(box).attr('data-tid')}"]`).first()
+      if (!$row.length) return
+
+      const $labels = $row.find('[component="topic/labels"]').first()
+      $(box).addClass('me-2').prependTo($labels.length ? $labels : $row)
+    })
+  })
+}
+
+// Infinite scroll on the news and blog pages: load the next page's topics
+// when the marker after the last topic scrolls into view.
+function setupInfiniteScroll () {
+  const marker = document.querySelector('[component="fte/infinite"]')
+  if (!marker || !marker.dataset.next || !window.IntersectionObserver) return
+
+  let loading = false
+
+  const observer = new IntersectionObserver(async (entries) => {
+    if (!entries.some(entry => entry.isIntersecting) || loading) return
+    if (!marker.isConnected || !marker.dataset.next) return observer.disconnect()
+
+    loading = true
+    marker.innerHTML = '<i class="fa fa-spinner fa-spin"></i>'
+
+    try {
+      const res = await fetch(`${config.relative_path}/api${marker.dataset.route}${marker.dataset.next}`, {credentials: 'same-origin'})
+      if (!res.ok) throw new Error(res.statusText)
+
+      const {featuredTemplate} = await res.json()
+      const $page = $('<div>').html(featuredTemplate).children().first()
+      const $nextMarker = $page.find('[component="fte/infinite"]')
+
+      // Add the new page's topics before the marker, leaving out its marker.
+      $nextMarker.remove()
+      $(marker).before($page.children())
+      $(marker).parent().find('.timeago').timeago()
+
+      marker.dataset.next = $nextMarker.attr('data-next') || ''
+      if (!marker.dataset.next) observer.disconnect()
+    } catch (err) {
+      console.error('[fte] Could not load the next page.', err)
+      observer.disconnect()
+    }
+
+    marker.innerHTML = ''
+    loading = false
+
+    // Observing again re-checks the marker, which may still be in view.
+    if (marker.dataset.next) {
+      observer.unobserve(marker)
+      observer.observe(marker)
+    }
+  }, {rootMargin: '400px'})
+
+  observer.observe(marker)
+}
+
 $(window).on('action:ajaxify.end', async () => {
+  placeListVotes()
+  setupInfiniteScroll()
+
   const Bootbox = await require('bootbox')
   const Masonry = await app.require('masonry')
   const alerts = await require('alerts')

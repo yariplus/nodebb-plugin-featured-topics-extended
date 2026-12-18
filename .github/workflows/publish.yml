@@ -2,9 +2,11 @@ name: Publish
 
 # Pushing a tag like v1.2.3 stages that version on npm. Nothing is public
 # until a maintainer approves it with 2FA, on npmjs.com (Staged Packages) or
-# with `npm stage approve <stage-id>`. Once the version is live, the job asks
-# the NodeBB package manager to pick it up. npm access comes from trusted
-# publishing (OIDC), so the repository holds no npm token.
+# with `npm stage approve <stage-id>`. npm access comes from trusted publishing
+# (OIDC), so the repository holds no npm token.
+#
+# The NodeBB package manager picks up new versions daily. To update it
+# sooner: curl -X PUT https://packages.nodebb.org/api/v1/plugins/<name>
 
 on:
   push:
@@ -47,18 +49,3 @@ jobs:
 
       - name: Stage on npm
         run: npm stage publish --tag latest
-
-      # Waits up to 30 minutes for the approval, then refreshes nbbpm. If the
-      # approval comes later, send the same request by hand.
-      - name: Refresh nbbpm once approved
-        continue-on-error: true
-        run: |
-          version="$(node -p "require('./package.json').version")"
-          for i in $(seq 60); do
-            if [ "$(npm view "nodebb-plugin-featured-topics-extended@$version" version 2>/dev/null)" = "$version" ]; then
-              curl --fail --silent --show-error --request PUT "https://packages.nodebb.org/api/v1/plugins/nodebb-plugin-featured-topics-extended"
-              exit 0
-            fi
-            sleep 30
-          done
-          echo "::warning::nodebb-plugin-featured-topics-extended@$version was not approved within 30 minutes, nbbpm was not refreshed"
