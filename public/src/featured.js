@@ -1,4 +1,4 @@
-define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
+define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, bootbox, utils) {
 	let fte = {}
 
   fte.setupEditor = (theirid) => {
@@ -6,20 +6,24 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
       bootbox.prompt('Create a list', list => {
         if (!list) return
 
-        socket.emit('plugins.FeaturedTopicsExtended.createList', {theirid, list}, err => {
-          if (err) {
-            alerts.error(err.message)
-          } else {
-            alerts.success(`Created list <b>${list}</b>!`)
-            $('.fte-editor-list-select').append(`<option value="${list}">${list}</option>`)
-          }
+        socket.emit('plugins.FeaturedTopicsExtended.createList', {theirid, list}, (err, created) => {
+          if (err) return alerts.error(err.message)
+
+          const {name, slug} = created
+
+          alerts.success(`Created list <b>${utils.escapeHTML(name)}</b>!`)
+
+          $('.fte-editor-list-select')
+            .append($('<option>').val(slug).text(name))
+            .val(slug)
+            .change()
         })
       })
     })
 
     $('#fte-editor-list-delete').click(() => {
       const slug = $('.fte-editor-list-select').val()
-      const list = $(`option[value="${slug}"]`).text()
+      const list = utils.escapeHTML($('.fte-editor-list-select option:selected').text())
 
       if (slug === 'news' || slug === 'blog') return alerts.error(`Cannot delete list ${list}.`)
 
@@ -31,7 +35,7 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
 
           alerts.success(`Deleted list <b>${list}</b>!`)
 
-          $(`.fte-editor-list-select [value="${slug}"]`).remove()
+          $('.fte-editor-list-select option:selected').remove()
           $(`.fte-editor-list-select`).val($(`.fte-editor-list-select option`).first().val())
           $(`.fte-editor-list-select`).change()
         })
@@ -51,6 +55,8 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
         })
 
         $('#fte-editor-list-autofeature').val(data.list.autoFeature.join(','))
+        $('#fte-editor-list-autofeature-tags').val(data.list.autoFeatureTags.join(', '))
+        $('#fte-editor-list-expire').val(data.list.expireDays)
       })
     })
 
@@ -62,6 +68,39 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
         if (err) return alerts.error(err.message)
 
         alerts.success('Save auto feature')
+      })
+    })
+
+    $('#fte-editor-list-autofeature-tags-save').click(function () {
+      const tags = $('#fte-editor-list-autofeature-tags').val()
+      const slug = $('.fte-editor-list-select').val()
+
+      socket.emit('plugins.FeaturedTopicsExtended.setAutoFeatureTags', {theirid, slug, tags}, (err, saved) => {
+        if (err) return alerts.error(err.message)
+
+        $('#fte-editor-list-autofeature-tags').val(saved.join(', '))
+        alerts.success('Saved auto feature tags')
+      })
+    })
+
+    $('#fte-editor-list-expire-save').click(function () {
+      const days = $('#fte-editor-list-expire').val()
+      const slug = $('.fte-editor-list-select').val()
+
+      socket.emit('plugins.FeaturedTopicsExtended.setExpireDays', {theirid, slug, days}, (err, saved) => {
+        if (err) return alerts.error(err.message)
+
+        $('#fte-editor-list-expire').val(saved)
+        alerts.success(saved ? `Topics older than ${saved} days are hidden` : 'Every topic is shown')
+
+        // Reload the topics so the expired ones are marked.
+        socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug, page: $('.fte-topic-list').data('page')}, (err, data) => {
+          if (err || !data || !data.topics) return
+
+          app.parseAndTranslate('partials/fte-topic-list', {topics: data.topics, isSelf: ajaxify.data.isSelf}, html => {
+            $('.fte-topic-list').html(html)
+          })
+        })
       })
     })
 
@@ -125,6 +164,8 @@ define('forum/fte-featured', ['alerts', 'bootbox'], function (alerts, bootbox) {
 
     $('.fte-editor-list-select').val($('.fte-editor-list-select [selected]').val())
     $('#fte-editor-list-autofeature').val(ajaxify.data.lists[0].autoFeature.join(','))
+    $('#fte-editor-list-autofeature-tags').val(ajaxify.data.lists[0].autoFeatureTags.join(', '))
+    $('#fte-editor-list-expire').val(ajaxify.data.lists[0].expireDays)
     $('.fte-topic-list').data('page', 1)
   }
 
