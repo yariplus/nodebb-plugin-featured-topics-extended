@@ -77,7 +77,8 @@ const Topics = {
   getTopicField: async (tid, field) => topics.get(Number(tid))?.[field] ?? null,
   getTopicsFields: async (tids, fields) => tids.map(tid => {
     const topic = topics.get(Number(tid))
-    return topic ? Object.fromEntries(fields.map(field => [field, topic[field]])) : {}
+    // Like NodeBB, a topic that doesn't exist has its fields, all empty.
+    return Object.fromEntries(fields.map(field => [field, topic ? topic[field] : null]))
   }),
   getTopics: async (tids) => tids.map(tid => topics.get(Number(tid))).filter(Boolean).map(topic => ({...topic})),
   getMainPost: async (tid) => ({pid: tid, content: `Post of topic ${tid}`}),

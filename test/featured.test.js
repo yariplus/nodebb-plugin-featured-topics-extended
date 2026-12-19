@@ -460,3 +460,63 @@ test('a list can be newest first, oldest first or manual', async () => {
   const all = await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 2, {all: true})
   assert.equal(all.length, 3)
 })
+
+test('a purged topic is taken off every list it is on', async () => {
+  await featured.createList(1, 'Picks')
+  await featured.createList(2, 'Odd: name')
+  await featured.createDefaultFeaturedList(0)
+  for (const tid of [1, 2]) {
+    Topics.add({tid, timestamp: tid * 1000})
+    await featured.featureTopic(1, tid, 'picks')
+    await featured.featureTopic(2, tid, 'odd-name')
+    await featured.featureTopic(0, tid, 'news')
+  }
+
+  await featured.unfeatureTopicEverywhere(2)
+
+  assert.deepEqual(await db.getSortedSetRange('fte:1:list:Picks:tids', 0, -1), ['1'])
+  assert.deepEqual(await db.getSortedSetRange('fte:2:list:Odd: name:tids', 0, -1), ['1'])
+  assert.deepEqual(await db.getSortedSetRange('fte:0:list:News:tids', 0, -1), ['1'])
+  assert.equal(await db.exists('tid:2:featured'), false)
+  assert.equal(await db.exists('tid:1:featured'), true)
+})
+
+test('topics purged before that are not counted or shown', async () => {
+  await featured.createList(1, 'Picks')
+  for (const tid of [1, 2, 3]) {
+    Topics.add({tid, timestamp: tid * 1000})
+    await featured.featureTopic(1, tid, 'picks')
+  }
+  // Left in the list by a purge that didn't take it off.
+  await db.sortedSetAdd('fte:1:list:Picks:tids', 4000, 4)
+
+  assert.equal(await featured.countFeaturedTopics(1, 'Picks'), 3)
+  assert.deepEqual((await featured.getWidgetTopics(0, 1, 'picks', 2)).map(topic => topic.tid), [3, 2])
+})
+
+test('a soft deleted topic is hidden but keeps its place for a restore', async () => {
+  await featured.createList(1, 'Picks')
+  for (const tid of [1, 2, 3, 4]) {
+    Topics.add({tid, timestamp: tid * 1000})
+    await featured.featureTopic(1, tid, 'picks')
+  }
+  await featured.setListSort(1, 'picks', 'manual')
+  await featured.moveTopic(1, 'picks', 1, {index: 0})
+  const order = async () => (await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 10)).map(topic => topic.tid)
+  assert.deepEqual(await order(), [1, 4, 3, 2])
+
+  Topics.add({tid: 4, timestamp: 4000, deleted: 1})
+
+  // Hidden from pages, counts, unread, widgets and the editor, and widgets still fill up.
+  assert.deepEqual(await order(), [1, 3, 2])
+  assert.equal(await featured.countFeaturedTopics(1, 'Picks'), 3)
+  assert.equal(await featured.countFeaturedTopics(1, 'Picks', {expired: true}), 3)
+  assert.deepEqual(await featured.getFeaturedTids(1, 'Picks', 0, -1), ['1', '3', '2'])
+  assert.deepEqual((await featured.getWidgetTopics(0, 1, 'picks', 2)).map(topic => topic.tid), [1, 3])
+  assert.deepEqual((await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 10, {expired: true, all: true})).map(topic => topic.tid), [1, 3, 2])
+  assert.deepEqual(await db.getSortedSetRange('tid:4:featured', 0, -1), ['1:Picks'])
+
+  // Restored, it's back where it was.
+  Topics.add({tid: 4, timestamp: 4000, deleted: 0})
+  assert.deepEqual(await order(), [1, 4, 3, 2])
+})
