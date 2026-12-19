@@ -15,6 +15,12 @@
 						<label for="userCustomTemplates" class="form-check-label">{{tx("fte:acp.user-custom-templates")}}</label>
 						<p class="form-text">{{tx("fte:acp.user-custom-templates-help")}}</p>
 					</div>
+
+					<div class="form-check">
+						<input id="featuredStaffOnly" class="form-check-input" type="checkbox" name="featuredStaffOnly">
+						<label for="featuredStaffOnly" class="form-check-label">{{tx("fte:acp.featured-staff-only")}}</label>
+						<p class="form-text">{{tx("fte:acp.featured-staff-only-help")}}</p>
+					</div>
 				</div>
 
 				<div class="mb-4">

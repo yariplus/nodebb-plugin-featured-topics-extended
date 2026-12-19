@@ -686,3 +686,34 @@ test('auto-feature keeps the saved score of a topic already on a list', async ()
 
   assert.equal(await db.sortedSetScore('fte:1:list:Picks:tids', 5), 42)
 })
+
+test('a global list can be hidden from guests, or from all but admins and global moderators', async () => {
+  const settings = lib('settings')
+  await featured.createList(0, 'Staff')
+  await featured.createList(0, 'Members')
+  admins.add(1)
+
+  await featured.setListAccess('staff', 'staff')
+  await featured.setListAccess('members', 'registered')
+  await assert.rejects(featured.setListAccess('members', 'nobody'))
+
+  const slugs = async uid => (await featured.getFeaturedTopicsLists(uid, 0)).map(list => list.slug).sort()
+  assert.deepEqual(await slugs(0), ['news'])
+  assert.deepEqual(await slugs(2), ['members', 'news'])
+  assert.deepEqual(await slugs(1), ['members', 'news', 'staff'])
+
+  assert.equal(await featured.canViewList(0, 0, 'members'), false)
+  assert.equal(await featured.canViewList(2, 0, 'members'), true)
+  assert.equal(await featured.canViewList(2, 0, 'staff'), false)
+  assert.equal(await featured.canViewList(1, 0, 'staff'), true)
+
+  // The ACP setting keeps the /featured pages to admins and global moderators.
+  assert.equal(await featured.canOpenGlobalPages(2), true)
+  await db.setObject('settings:featured-topics-extended', {featuredStaffOnly: 'on'})
+  await settings.sync()
+  assert.equal(await featured.canOpenGlobalPages(2), false)
+  assert.equal(await featured.canOpenGlobalPages(1), true)
+  await db.setObject('settings:featured-topics-extended', {featuredStaffOnly: 'off'})
+  await settings.sync()
+  admins.delete(1)
+})

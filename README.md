@@ -14,7 +14,7 @@ Lists are managed on the `/user/<user>/featured` page.
 
 ##### Private Lists
 
-A user can make any of their lists private on its list page, except Blog, which is always public. Only the user and admins can see a private list: its page, RSS feed and unread page answer 404 to everyone else, and it's left out of the lists others see on `/user/<user>/featured`. Lists are public when created. Global Lists are always public.
+A user can make any of their lists private on its list page, except Blog, which is always public. Only the user and admins can see a private list: its page, RSS feed and unread page answer 404 to everyone else, and it's left out of the lists others see on `/user/<user>/featured`. Lists are public when created. Global Lists have their own setting, below.
 
 ##### Auto-featuring
 
@@ -40,6 +40,16 @@ Lists are managed on the `/featured` page.
 The topics featured in the default `News` list are automatically displayed on the `/news` page.
 
 The plugin's ACP settings page sets the news page's title, whether guests can see it (guests are sent to the categories page, and its nav item is hidden from them), and whether a visit counts as a view of each topic on it.
+
+##### List Pages
+
+Every other Global List has a page too, at `/featured/<list>`, shown in the list's own style. The list page's eye button opens it, as it opens a User List's page. These pages share their own widget areas, `Featured List Header` and so on.
+
+##### Who Can See a Global List
+
+Each Global List can be seen by everyone, by signed in users only, or by admins and global moderators only, set on the `/featured` page. Anyone else gets a 404 on its pages, feed and unread page, doesn't find it on `/featured`, and doesn't see it in widgets: a widget with no lists left for them isn't shown at all.
+
+The ACP settings page can also keep the `/featured` pages, each list's page and the Global Lists' unread pages to admins and global moderators. Widgets and the news page still show, as their own settings allow.
 
 ##### How Lists Look
 
