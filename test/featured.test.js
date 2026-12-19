@@ -193,6 +193,43 @@ test('deleting a list that does not exist does nothing', async () => {
   assert.deepEqual(keys(), before)
 })
 
+test('deleting a user removes all their lists, Blog too', async () => {
+  // Another user's and the forum's lists, which must stay.
+  Topics.add({tid: 5})
+  await featured.createDefaultFeaturedList(0)
+  await featured.createList(2, 'Mine')
+  await featured.featureTopic(0, 5, 'news')
+  await featured.featureTopic(2, 5, 'mine')
+  await featured.setAutoFeature(2, 'mine', [3])
+  await featured.setAutoFeatureTags(2, 'mine', ['guide'])
+  const before = keys()
+
+  await featured.createDefaultFeaturedList(1)
+  await featured.createList(1, 'Picks: Best')
+  await featured.featureTopic(1, 5, 'blog')
+  await featured.featureTopic(1, 5, 'picks-best')
+  await featured.setAutoFeature(1, 'blog', [3])
+  await featured.setAutoFeature(1, 'picks-best', [3, 4])
+  await featured.setAutoFeatureTags(1, 'picks-best', ['guide'])
+  await featured.setExpireDays(1, 'picks-best', 7)
+
+  await featured.deleteUserLists(1)
+
+  assert.deepEqual(keys(), before)
+  assert.deepEqual(await db.getSortedSetRange('tid:5:featured', 0, -1), ['0:News', '2:Mine'])
+  assert.deepEqual(await featured.getAutoFeatureLists(3, ['guide']), ['2:Mine'])
+  assert.deepEqual(await featured.getAutoFeatureLists(4, []), [])
+})
+
+test('deleting the forum as a user does nothing', async () => {
+  await featured.createDefaultFeaturedList(0)
+  const before = keys()
+
+  await featured.deleteUserLists(0)
+
+  assert.deepEqual(keys(), before)
+})
+
 test('lists start public, and can be made private (#83)', async () => {
   admins.clear()
   admins.add(9)
