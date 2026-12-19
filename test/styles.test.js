@@ -1,7 +1,7 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
 
-const {lib} = require('./mocks')
+const {lib, Widgets} = require('./mocks')
 const styles = lib('styles')
 
 test('a list with no display settings gets the defaults', () => {
@@ -151,4 +151,31 @@ test('a thumbnail URL from core is used as it is on a forum under a path', async
   } finally {
     nconf.get = get
   }
+})
+
+test('only the widgets between news topics are rendered, and only visible ones', async () => {
+  Widgets.reset()
+  const req = {baseUrl: '', path: '/api/news', useragent: {isMobile: true}}
+  const res = {locals: {isAPI: true}}
+
+  assert.deepEqual(await styles.getBetweenWidgets({req, res, uid: 1}), [])
+  assert.equal(Widgets.calls.length, 0, 'an empty area renders nothing')
+
+  Widgets.setArea('news.tpl', 'contentbetween', [
+    {widget: 'html', data: {html: '<p>Ad</p>'}},
+    {widget: 'html', data: {html: '<p>Hidden</p>', hidden: true}},
+    {widget: 'html', data: {html: '<p>Desktop</p>', 'hide-mobile': 'on'}},
+    null,
+  ])
+  Widgets.setArea('global', 'contentbetween', [{widget: 'text', data: {html: '<p>Global</p>'}}])
+  Widgets.setArea('news.tpl', 'sidebar', [{widget: 'html', data: {html: '<p>Side</p>'}}])
+
+  assert.deepEqual(await styles.getBetweenWidgets({req, res, uid: 1}), [{html: '<p>Ad</p>'}, {html: '<p>Global</p>'}])
+  assert.deepEqual(Widgets.calls.map(call => call.hook), ['filter:widget.render:html', 'filter:widget.render:text'], 'the sidebar is left to core')
+
+  const {payload} = Widgets.calls[0]
+  assert.equal(payload.location, 'contentbetween')
+  assert.equal(payload.area.template, 'news.tpl')
+  assert.equal(payload.area.url, '/news')
+  assert.deepEqual(payload.templateData.config, {relative_path: ''})
 })
