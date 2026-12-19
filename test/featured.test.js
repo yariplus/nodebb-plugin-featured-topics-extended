@@ -145,6 +145,9 @@ test('deleting a list removes everything it stored (#75)', async () => {
   await featured.createList(1, 'Picks')
   await featured.featureTopic(1, 5, 'picks')
   await featured.featureTopic(1, 5, 'blog')
+  Topics.add({tid: 6})
+  await featured.featureTopic(1, 6, 'picks')
+  await featured.unfeatureTopic(1, 6, 'picks')
   await featured.setAutoFeature(1, 'picks', [3])
   await featured.setAutoFeatureTags(1, 'picks', ['guide'])
   await featured.setExpireDays(1, 'picks', 7)
@@ -519,4 +522,42 @@ test('a soft deleted topic is hidden but keeps its place for a restore', async (
   // Restored, it's back where it was.
   Topics.add({tid: 4, timestamp: 4000, deleted: 0})
   assert.deepEqual(await order(), [1, 4, 3, 2])
+})
+
+test('auto-feature leaves alone topics already on the list or taken off it', async () => {
+  Topics.add({tid: 5, timestamp: 1000})
+  Topics.add({tid: 6, timestamp: 2000})
+  await featured.createList(1, 'Picks')
+  await featured.setListSort(1, 'picks', 'manual')
+  const order = () => db.getSortedSetRevRange('fte:1:list:Picks:tids', 0, -1)
+
+  await featured.featureTopic(1, 5, 'picks', {auto: true})
+  await featured.featureTopic(1, 6, 'picks', {auto: true})
+  assert.deepEqual(await order(), ['6', '5'])
+
+  // A tag edit on a topic that is already there doesn't move it to the top.
+  await featured.featureTopic(1, 5, 'picks', {auto: true})
+  assert.deepEqual(await order(), ['6', '5'])
+
+  // Nor does it bring back a topic the owner took off.
+  await featured.unfeatureTopic(1, 6, 'picks')
+  await featured.featureTopic(1, 6, 'picks', {auto: true})
+  assert.deepEqual(await order(), ['5'])
+  assert.deepEqual(await db.getSortedSetRange('tid:6:featured', 0, -1), [])
+
+  // The owner can still feature it again by hand, and it goes to the top.
+  await featured.featureTopic(1, 6, 'picks')
+  assert.deepEqual(await order(), ['6', '5'])
+  assert.equal(await db.exists('fte:1:list:Picks:unfeatured'), false)
+})
+
+test('auto-feature keeps the saved score of a topic already on a list', async () => {
+  Topics.add({tid: 5, timestamp: 1000})
+  await featured.createList(1, 'Picks')
+  await featured.featureTopic(1, 5, 'picks')
+  await db.sortedSetAdd('fte:1:list:Picks:tids', 42, 5)
+
+  await featured.featureTopic(1, 5, 'picks', {auto: true})
+
+  assert.equal(await db.sortedSetScore('fte:1:list:Picks:tids', 5), 42)
 })
