@@ -68,6 +68,10 @@ const Topics = {
   reset: () => topics.clear(),
   add: (topic) => topics.set(Number(topic.tid), {deleted: 0, postcount: 1, timestamp: Date.now(), ...topic}),
   getTopicField: async (tid, field) => topics.get(Number(tid))?.[field] ?? null,
+  getTopicsFields: async (tids, fields) => tids.map(tid => {
+    const topic = topics.get(Number(tid))
+    return topic ? Object.fromEntries(fields.map(field => [field, topic[field]])) : {}
+  }),
   getTopics: async (tids) => tids.map(tid => topics.get(Number(tid))).filter(Boolean).map(topic => ({...topic})),
   getMainPost: async (tid) => ({pid: tid, content: `Post of topic ${tid}`}),
 }
