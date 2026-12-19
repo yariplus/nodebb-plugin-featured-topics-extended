@@ -161,9 +161,25 @@ test('the Blog and News lists cannot be deleted', async () => {
   await featured.createDefaultFeaturedList(1)
   await featured.createDefaultFeaturedList(0)
 
-  await featured.deleteList(1, 'blog')
-  await featured.deleteList(0, 'news')
+  // An error, so the editor doesn't say it was deleted.
+  await assert.rejects(featured.deleteList(1, 'blog'), {message: '[[fte:error.list-cannot-delete]]'})
+  await assert.rejects(featured.deleteList(0, 'news'), {message: '[[fte:error.list-cannot-delete]]'})
 
+  assert.equal(await featured.getListNameBySlug(1, 'blog'), 'Blog')
+  assert.equal(await featured.getListNameBySlug(0, 'news'), 'News')
+})
+
+test('a user\'s News list and a global Blog list can be deleted', async () => {
+  await featured.createDefaultFeaturedList(1)
+  await featured.createDefaultFeaturedList(0)
+  await featured.createList(1, 'News')
+  await featured.createList(0, 'Blog')
+
+  await featured.deleteList(1, 'news')
+  await featured.deleteList(0, 'blog')
+
+  assert.equal(await featured.getListNameBySlug(1, 'news'), null)
+  assert.equal(await featured.getListNameBySlug(0, 'blog'), null)
   assert.equal(await featured.getListNameBySlug(1, 'blog'), 'Blog')
   assert.equal(await featured.getListNameBySlug(0, 'news'), 'News')
 })
@@ -218,6 +234,16 @@ test('Blog and global lists are always public (#83)', async () => {
   assert.equal(await featured.canViewList(0, 1, 'blog'), true)
   assert.equal(await featured.canViewList(0, 0, 'announcements'), true)
   assert.equal(await featured.canViewList(0, 1, 'nope'), false)
+})
+
+test('a user\'s list named News can be made private', async () => {
+  await featured.createDefaultFeaturedList(1)
+  await featured.createList(1, 'News')
+
+  assert.equal(await featured.setListPrivate(1, 'news', true), true)
+  assert.equal(await featured.canViewList(1, 1, 'news'), true)
+  assert.equal(await featured.canViewList(2, 1, 'news'), false)
+  assert.equal((await featured.getFeaturedTopicsListBySlug(1, 1, 'news')).isPrivate, true)
 })
 
 test('widgets sort newest first, oldest first or by votes', async () => {

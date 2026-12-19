@@ -385,7 +385,9 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       // compile escapes the name, so it can't add HTML or break the translation.
       const list = $('.fte-editor-list-select option:selected').text()
 
-      if (slug === 'news' || slug === 'blog') return alerts.error(translator.compile('fte:list-cannot-delete', list))
+      // Only the global News list and a user's Blog are kept.
+      const isDefault = (parseInt(theirid, 10) || 0) ? slug === 'blog' : slug === 'news'
+      if (isDefault) return alerts.error(translator.compile('fte:list-cannot-delete', list))
 
       bootbox.confirm(await translator.translate(translator.compile('fte:list-delete-confirm', list)), confirm => {
         if (!confirm) return
