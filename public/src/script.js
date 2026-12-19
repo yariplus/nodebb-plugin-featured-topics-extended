@@ -1,3 +1,6 @@
+// Lets the templates' tx calls work before NodeBB 4.14, see tx-fallback.js.
+require(['benchpress', 'fte/tx-fallback'], (Benchpress, register) => register(Benchpress))
+
 // Voting buttons on featured topics. Bound once, for every page.
 $(document).on('click', '[component="fte/vote"]', async function () {
   const alerts = await app.require('alerts')

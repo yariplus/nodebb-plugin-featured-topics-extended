@@ -1,4 +1,6 @@
 ;(() => {
+  // Lets the templates' tx calls work before NodeBB 4.14, see tx-fallback.js.
+  require(['benchpress', 'fte/tx-fallback'], (Benchpress, register) => register(Benchpress))
 
   let $ListSelect
 

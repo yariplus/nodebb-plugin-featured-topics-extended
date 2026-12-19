@@ -36,7 +36,7 @@
     "topics"
   ],
   "nbbpm": {
-    "compatibility": "^4.14.0"
+    "compatibility": "^4.0.0"
   },
   "scripts": {
     "test": "node --test test/*.test.js"
