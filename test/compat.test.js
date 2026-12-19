@@ -124,6 +124,7 @@ test('placed widgets of every old type become Featured Topics widgets, once', as
 
   const columns = JSON.parse(global.footer)[0]
   assert.deepEqual([columns.widget, columns.data.style, columns.data.slugs, columns.data.columns, columns.data.votes], ['featuredTopicsEx', 'compact', 'news, announcements', '2', 'on'])
+  assert.equal(columns.data.multiple, 'on')
   const cards = JSON.parse(global.drafts)[0]
   assert.deepEqual([cards.widget, cards.data.style, cards.data.backgroundOpacity], ['featuredTopicsEx', 'cards', '0.5'])
 

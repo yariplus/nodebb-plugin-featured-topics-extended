@@ -1,42 +1,74 @@
 ;(() => {
 
+  const STYLES = ['porta', 'scout', 'category', 'compact', 'blocks', 'cards']
+  const imageUrl = style => `${config.relative_path}/assets/plugins/nodebb-plugin-featured-topics-extended/images/style-${style}.png`
+
   // Prepare a Featured Topics widget's panel: a dropdown of the Global Lists,
-  // kept in its hidden slugs field, and only the fields its style can use.
+  // kept in its hidden slugs field, buttons for columns, the list editor and
+  // a preview, and only the fields the widget's styles use.
   function init (panel) {
     const group = panel.find('.fte-list-group')
     if (!group.length || group.children().length || !ajaxify.data.lists) return
 
+    const lists = ajaxify.data.lists
     const $slugs = panel.find('[name="slugs"]')
-    const chosen = String($slugs.val() || '').split(',').map(slug => slug.trim()).filter(Boolean)
+    const $multiple = panel.find('[name="multiple"]')
+    const $columns = panel.find('.fte-list-columns')
     const title = list => $('<div>').html(list.userTitle).text()
 
+    let chosen = String($slugs.val() || '').split(',').map(slug => slug.trim()).filter(slug => lists.some(list => list.slug === slug))
+    if (!chosen.length && lists.length) chosen = [lists[0].slug]
+    // Widgets saved before the toggle: several lists meant columns.
+    let multiple = $multiple.val() === 'on' || chosen.length > 1
+
     const $menu = $('<ul class="dropdown-menu p-1 w-100">')
-    ajaxify.data.lists.forEach(list => {
+    lists.forEach(list => {
       $('<li>').append(
         $('<button type="button" class="dropdown-item rounded-1 d-flex align-items-center gap-2">').attr('data-slug', list.slug).append(
-          $('<i class="fa fa-fw fa-check">').toggleClass('invisible', !chosen.includes(list.slug)),
+          $('<i class="fa fa-fw fa-check">'),
           $('<span class="text-truncate">').text(title(list))
         )
       ).appendTo($menu)
     })
 
-    $('<div class="dropdown">').append(
-      $('<button class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">')
-        .append('<span class="fte-list-label text-truncate"></span>', '<span class="caret"></span>'),
-      $menu
-    ).appendTo(group)
+    const $toggle = $('<button class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">')
+      .append('<span class="fte-list-label text-truncate"></span>', '<span class="caret"></span>')
+    $('<div class="dropdown">').append($toggle, $menu).appendTo(group)
 
-    // Several lists are kept in the lists page's order.
+    const withBootstrap = fn => require(['bootstrap'], fn)
+    withBootstrap(bootstrap => panel.find('[data-bs-toggle="tooltip"]').each((i, el) => bootstrap.Tooltip.getOrCreateInstance(el)))
+
+    // One list: a pick replaces it and closes the menu. Columns: picks
+    // toggle, the menu stays open, and at least one stays picked.
     $menu.on('click', '[data-slug]', function (e) {
       e.preventDefault()
-      $(this).find('.fa-check').toggleClass('invisible')
+      e.stopPropagation()
+      const slug = this.dataset.slug
+
+      if (!multiple) {
+        chosen = [slug]
+        withBootstrap(bootstrap => bootstrap.Dropdown.getOrCreateInstance($toggle.get(0)).hide())
+      } else if (chosen.includes(slug)) {
+        if (chosen.length > 1) chosen = chosen.filter(s => s !== slug)
+      } else {
+        chosen.push(slug)
+      }
       update()
     })
+
+    // Turning columns off keeps the first list.
+    $columns.on('click', () => {
+      multiple = !multiple
+      if (!multiple) chosen = chosen.slice(0, 1)
+      update()
+    })
+
+    panel.find('.fte-list-preview').on('click', () => preview(panel, effectiveStyles(), multiple))
 
     const $pick = panel.find('.fte-pick')
     const pick = value => {
       $pick.find('[name="excerpt"]').val(value)
-      require(['bootstrap'], bootstrap => bootstrap.Dropdown.getOrCreateInstance($pick.find('.dropdown-toggle').get(0)).hide())
+      withBootstrap(bootstrap => bootstrap.Dropdown.getOrCreateInstance($pick.find('.dropdown-toggle').get(0)).hide())
       update()
     }
     $pick.on('click', '[data-value]', function (e) {
@@ -49,11 +81,25 @@
       $pick.find('.fte-pick-custom input').val('')
     })
 
+    // The styles the widget shows: its own, or at Default each list's.
+    function effectiveStyles () {
+      const style = panel.find('[name="style"]').val()
+      if (style && style !== 'list') return [style]
+      return [...new Set(lists.filter(list => chosen.includes(list.slug)).map(list => (list.display && list.display.style) || 'porta'))]
+    }
+
     function update () {
-      const slugs = $menu.find('[data-slug]').filter((i, item) => !$(item).find('.fa-check').hasClass('invisible')).map((i, item) => item.dataset.slug).get()
-      $slugs.val(slugs.join(','))
-      const titles = ajaxify.data.lists.filter(list => slugs.includes(list.slug)).map(title)
-      group.find('.fte-list-label').text(titles.join(', ') || '-')
+      // Several lists are kept in the lists page's order.
+      chosen = lists.map(list => list.slug).filter(slug => chosen.includes(slug))
+      $slugs.val(chosen.join(','))
+      $multiple.val(multiple ? 'on' : '')
+
+      $menu.find('[data-slug]').each((i, item) => {
+        $(item).find('.fa-check').toggleClass('invisible', !chosen.includes(item.dataset.slug))
+      })
+      group.find('.fte-list-label').text(lists.filter(list => chosen.includes(list.slug)).map(title).join(', ') || '-')
+      $columns.toggleClass('active', multiple).attr('aria-pressed', String(multiple))
+      panel.find('.fte-widget-columns').toggleClass('hidden', !multiple)
 
       // Blank is Default, the list's own.
       const saved = $pick.find('[name="excerpt"]').val()
@@ -63,16 +109,39 @@
       $item.addClass('active')
       $pick.find('.fte-pick-label').text($item.length ? $item.text() : excerpt)
 
-      // A Default style may be any, so its fields show too.
-      const style = panel.find('[name="style"]').val()
-      panel.find('.fte-widget-carousel').toggleClass('hidden', !['list', 'scout'].includes(style))
-      panel.find('.fte-widget-background').toggleClass('hidden', !['list', 'blocks', 'cards'].includes(style))
-      panel.find('.fte-widget-columns').toggleClass('hidden', slugs.length < 2)
+      const styles = effectiveStyles()
+      panel.find('.fte-widget-carousel').toggleClass('hidden', !styles.includes('scout'))
+      panel.find('.fte-widget-background').toggleClass('hidden', !styles.some(style => style === 'blocks' || style === 'cards'))
       panel.find('.sort-custom').toggleClass('hidden', panel.find('[name="sort"]').val() !== 'custom')
     }
 
     panel.on('change', '[name="style"], [name="sort"]', update)
     update()
+  }
+
+  // An example of each style the widget shows, as columns if it has them.
+  async function preview (panel, styles, multiple) {
+    const translator = await app.require('translator')
+    const known = styles.filter(style => STYLES.includes(style))
+
+    const $body = $('<div class="d-flex flex-column gap-3">')
+    if (multiple) $body.append($('<p class="text-muted mb-0">').text(await translator.translate('[[fte:acp.widget.preview-columns]]')))
+    for (const style of known) {
+      const name = await translator.translate(`[[fte:style-${style}]]`)
+      $body.append($('<figure class="mb-0">').append(
+        $('<img class="img-fluid border rounded">').attr({src: imageUrl(style), alt: name}),
+        $('<figcaption class="form-text">').text(name)
+      ))
+    }
+    if (!known.length) $body.append($('<p class="mb-0">').text(await translator.translate('[[fte:acp.widget.preview-custom]]')))
+
+    bootbox.dialog({
+      title: await translator.translate('[[fte:acp.widget.preview]]'),
+      message: $body,
+      size: 'large',
+      onEscape: true,
+      backdrop: true,
+    })
   }
 
   // TODO: Make this prettier.

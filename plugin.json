@@ -39,6 +39,9 @@
   "acpScripts": [
     "./public/src/acp.js"
   ],
+  "staticDirs": {
+    "images": "public/images"
+  },
   "modules": {
     "glide.js": "./modules/glide.min.js",
     "masonry.js": "./modules/masonry.pkgd.min.js",
