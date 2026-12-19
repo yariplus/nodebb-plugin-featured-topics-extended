@@ -84,11 +84,14 @@ const Topics = {
   getMainPost: async (tid) => ({pid: tid, content: `Post of topic ${tid}`}),
 }
 
-// Admins, by uid.
+// Admins and the users that exist, by uid.
 const admins = new Set()
+const users = new Set()
 
 const User = {
+  exists: async uid => users.has(Number(uid)),
   isAdministrator: async uid => admins.has(Number(uid)),
+  isAdminOrGlobalMod: async uid => admins.has(Number(uid)),
 }
 
 const stubs = {
@@ -107,6 +110,7 @@ const stubs = {
   nconf: {get: () => ''},
   benchpressjs: {compileRender: async () => ''},
   './src/posts': {sanitize: html => html},
+  './src/utils': {},
 
   './src/meta': {
     settings: {
@@ -123,4 +127,4 @@ main.require = (id) => Object.prototype.hasOwnProperty.call(stubs, id) ? stubs[i
 
 const lib = (name) => require(path.join(__dirname, '..', 'lib', name))
 
-module.exports = {db, Topics, admins, lib}
+module.exports = {db, Topics, admins, users, lib}

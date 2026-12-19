@@ -1,7 +1,7 @@
 const {test, beforeEach} = require('node:test')
 const assert = require('node:assert/strict')
 
-const {db, Topics, admins, lib} = require('./mocks')
+const {db, Topics, admins, users, lib} = require('./mocks')
 const featured = lib('featured')
 
 const keys = () => [...db.dump().keys()].sort()
@@ -9,6 +9,10 @@ const keys = () => [...db.dump().keys()].sort()
 beforeEach(() => {
   db.reset()
   Topics.reset()
+  // The users the tests use.
+  users.clear()
+  users.add(1)
+  users.add(2)
 })
 
 test('a user gets a Blog list, and the forum a News list', async () => {
@@ -18,6 +22,14 @@ test('a user gets a Blog list, and the forum a News list', async () => {
   assert.deepEqual(userLists.map(list => list.name), ['Blog'])
   assert.deepEqual(forumLists.map(list => list.name), ['News'])
   assert.equal(await featured.getListNameBySlug(2, 'blog'), 'Blog')
+})
+
+test('no default list is made for ids that are not users', async () => {
+  for (const theirid of [123456789, -1, '-5']) {
+    assert.deepEqual(await featured.getFeaturedTopicsLists(0, theirid), [])
+  }
+
+  assert.deepEqual(keys(), [])
 })
 
 test('list names are escaped for display', async () => {
