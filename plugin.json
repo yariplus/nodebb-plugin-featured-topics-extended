@@ -24,6 +24,7 @@
     { "hook": "action:topic.post", "method": "topicPost" },
     { "hook": "action:topic.updateTags", "method": "topicUpdateTags" },
     { "hook": "action:topic.delete", "method": "topicDelete" },
+    { "hook": "static:user.delete", "method": "userDelete" },
     { "hook": "filter:user.profileMenu", "method": "userProfileMenu" },
     { "hook": "filter:admin/extend/widgets.build", "method": "buildWidgets" }
   ],
