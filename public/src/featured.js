@@ -246,9 +246,14 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     })
     // Lists already using Custom keep it, even where it can't be picked.
     if (!$('#fte-display-style').val()) $('#fte-display-style').val('porta')
-    $('#fte-display-template').val(display.customTemplate || '')
     showPicks()
     showDisplayFields(display)
+  }
+
+  // The custom template is only filled when a list is loaded. Saving another
+  // display setting must not throw away a template that is typed but not saved.
+  const showTemplate = display => {
+    $('#fte-display-template').val((display && display.customTemplate) || '')
   }
 
   const showDisplayFields = ({style, paginator}) => {
@@ -403,6 +408,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
         showSort(data.list.sort)
         showDisplay(data.list.display)
+        showTemplate(data.list.display)
         showAutoFeature(theirid, data.list.autoFeature)
         showTags(theirid, data.list.autoFeatureTags)
         showExpire(data.list.expireDays)
@@ -430,6 +436,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       showSort(ajaxify.data.lists[0].sort)
       setupSort(theirid)
       showDisplay(ajaxify.data.lists[0].display)
+      showTemplate(ajaxify.data.lists[0].display)
       setupDisplay(theirid)
       setupReorder(theirid)
     }
