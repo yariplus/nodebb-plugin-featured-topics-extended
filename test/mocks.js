@@ -23,6 +23,8 @@ const db = {
   dump: () => store,
 
   exists: async key => store.has(key),
+  // Only the `prefix*` patterns the plugin uses.
+  scan: async ({match}) => [...store.keys()].filter(key => key.startsWith(match.replace(/\*$/, ''))),
   delete: async key => { store.delete(key) },
 
   getObject: async key => store.has(key) ? {...store.get(key)} : null,
@@ -104,6 +106,7 @@ const stubs = {
   nconf: {get: () => ''},
   benchpressjs: {compileRender: async () => ''},
   './src/posts': {sanitize: html => html},
+
   './src/meta': {
     settings: {
       // Like NodeBB, settings are kept in the settings:<hash> object.

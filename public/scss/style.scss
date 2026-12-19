@@ -250,62 +250,6 @@
   }
 }
 
-[data-widget="featuredTopicsExSidebar"] {
-  overflow-y: hidden;
-  overflow-x: hidden;
-
-  ul {
-    width: 100%;
-    line-height: 16px;
-    margin-left: 1px;
-    padding: 5px 5px 5px 0px;
-    list-style-type: none;
-
-    li {
-      clear: both;
-      line-height: 17px;
-      margin-bottom: 20px;
-
-      &:last-child {
-        margin-bottom: 0;
-      }
-
-      .avatar {
-        --avatar-size: 32px;
-        display: block;
-        float: left;
-        width: 32px;
-        height: 32px;
-        object-fit: cover;
-        margin-right:8px;
-      }
-
-      > div {
-        max-height: 250px;
-        overflow:hidden;
-        position:relative;
-      }
-
-      p {
-        display: block;
-
-        font-size: 14px;
-        word-break: break-word;
-      }
-
-      span {
-        font-size: 12px;
-        overflow: hidden;
-        height: 16px;
-      }
-    }
-
-    .avatar, .active-users .avatar, .moderators .avatar {
-      margin-top: 2px;
-    }
-  }
-}
-
 .featured-threads {
   margin-top: 20px;
 
@@ -452,4 +396,14 @@
   .fte-scout-votes {
     margin-bottom: 28px;
   }
+}
+
+// The Featured Topics widget's columns: each list, in its style, in a card.
+.fte-columns .fte-column-body > :not(.fte-compact) {
+  padding: 0.5rem;
+}
+
+.fte-columns .fte-compact .list-group-item {
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
