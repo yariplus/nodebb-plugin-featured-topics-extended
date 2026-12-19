@@ -233,6 +233,61 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     })
   }
 
+  // The list's display settings: style, pages, post length, voting buttons,
+  // carousel and custom template.
+  const showDisplay = display => {
+    if (!display) return
+    const $display = $('#fte-editor-display')
+
+    $display.find('[data-field]').each(function () {
+      const value = display[$(this).attr('data-field')]
+      if ($(this).is(':checkbox')) $(this).prop('checked', !!value)
+      else $(this).val(value === 0 && $(this).attr('data-field') === 'excerpt' ? '' : value)
+    })
+    // Lists already using Custom keep it, even where it can't be picked.
+    if (!$('#fte-display-style').val()) $('#fte-display-style').val('porta')
+    $('#fte-display-template').val(display.customTemplate || '')
+    showDisplayFields(display.style)
+  }
+
+  const showDisplayFields = style => {
+    $('#fte-editor-display .fte-display-carousel').toggleClass('d-none', style !== 'scout')
+    $('#fte-editor-display .fte-display-custom').toggleClass('d-none', style !== 'custom')
+  }
+
+  const setupDisplay = theirid => {
+    const $display = $('#fte-editor-display')
+
+    $display.on('change', '[data-field]', function () {
+      const slug = $('.fte-editor-list-select').val()
+      const field = $(this).attr('data-field')
+      const value = $(this).is(':checkbox') ? $(this).is(':checked') : $(this).val()
+
+      socket.emit('plugins.FeaturedTopicsExtended.setListDisplay', {theirid, slug, display: {[field]: value}}, (err, saved) => {
+        if (err) {
+          alerts.error(err.message)
+          // Put the controls back as saved.
+          return socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug}, (err, data) => {
+            if (!err) showDisplay(data.list.display)
+          })
+        }
+
+        showDisplay(saved)
+        alerts.success('[[fte:display-saved]]')
+      })
+    })
+
+    $('#fte-display-template-save').on('click', () => {
+      const slug = $('.fte-editor-list-select').val()
+      const template = $('#fte-display-template').val()
+
+      socket.emit('plugins.FeaturedTopicsExtended.setCustomTemplate', {theirid, slug, template}, err => {
+        if (err) return alerts.error(err.message)
+        alerts.success('[[fte:display-custom-template-saved]]')
+      })
+    })
+  }
+
   const setupReorder = theirid => {
     $('#fte-editor').on('click', '.fte-move-up, .fte-move-down', function () {
       const offset = $(this).hasClass('fte-move-up') ? -1 : 1
@@ -310,6 +365,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
         })
 
         showSort(data.list.sort)
+        showDisplay(data.list.display)
         showAutoFeature(theirid, data.list.autoFeature)
         showTags(theirid, data.list.autoFeatureTags)
         showExpire(data.list.expireDays)
@@ -336,6 +392,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     if (ajaxify.data.isSelf) {
       showSort(ajaxify.data.lists[0].sort)
       setupSort(theirid)
+      showDisplay(ajaxify.data.lists[0].display)
+      setupDisplay(theirid)
       setupReorder(theirid)
     }
 
@@ -363,6 +421,11 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     console.debug.apply(console, ['featured.js loaded!'])
 
     console.debug.apply(console, ['Loaded featured list:', ajaxify.data.theirid ? ajaxify.data.theirid : "Admin Lists"])
+
+    // List pages load this module too, but only the lists page has an editor.
+    // Setting one up without it threw, which stopped NodeBB finishing the
+    // page: no infinite scroll, no voting buttons in the Category style.
+    if (!$('#fte-editor').length || !ajaxify.data.lists || !ajaxify.data.lists.length) return
 
     fte.setupEditor(ajaxify.data.theirid)
 	}

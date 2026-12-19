@@ -5,7 +5,7 @@
       <div data-widget-area="leftsidebar" class="col-lg-3 col-sm-12 {{{ if !widgets.leftsidebar.length }}}hidden{{{ end }}}">{{{ each widgets.leftsidebar }}}{{widgets.leftsidebar.html}}{{{ end }}}</div>
       <div class="{{{ if widgets.leftsidebar.length }}}col-lg-9 col-sm-12{{{ else }}}col-lg-12 col-sm-12{{{ end }}}">
         <div data-widget-area="contenttop">{{{ each widgets.contenttop }}}{{widgets.contenttop.html}}{{{ end }}}</div>
-        <div class="fte-news">{{featuredTemplate}}</div>
+        <div class="fte-news fte-style-{featuredStyle}">{{featuredTemplate}}<!-- IMPORT partials/fte-paginator.tpl --></div>
         <div data-widget-area="contentbottom">{{{ each widgets.contentbottom }}}{{widgets.contentbottom.html}}{{{ end }}}</div>
       </div>
     </div>

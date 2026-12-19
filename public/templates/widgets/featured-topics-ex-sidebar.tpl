@@ -1,5 +1,5 @@
 <div data-widget="featuredTopicsExSidebar">
-	<ul>
+	<ul data-fte-items>
 		<!-- BEGIN topics -->
 		<li data-tid="{topics.tid}" class="clearfix">
 

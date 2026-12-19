@@ -1,18 +1,8 @@
-define('admin/plugins/featured-topics-extended', ['settings', 'ace/ace'], (settings, ace) => {
+define('admin/plugins/featured-topics-extended', ['settings'], (settings) => {
   return { async init () {
     const $form = $('#fte-admin-page')
 
-    settings.load('featured-topics-extended', $form, () => {
-      let templateEditor = ace.edit('template-editor')
-
-      templateEditor.setTheme('ace/theme/twilight')
-      templateEditor.getSession().setMode('ace/mode/html')
-      templateEditor.setValue($('[name="customTemplate"]').val() || '', -1)
-
-      templateEditor.on('change', function (e) {
-        $('[name="customTemplate"]').val(templateEditor.getValue())
-      })
-    })
+    settings.load('featured-topics-extended', $form)
 
     $('#save').on('click', () => settings.save('featured-topics-extended', $form))
   }}

@@ -61,6 +61,66 @@
           </ul>
         </div>
       </div>
+
+      <fieldset id="fte-editor-display" class="border rounded p-3 mb-3">
+        <legend class="form-label fs-6 fw-semibold float-none w-auto px-1 mb-0">{{tx("fte:display")}}</legend>
+        <p class="form-text mt-0">{{tx("fte:display-help")}}</p>
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label class="form-label" for="fte-display-style">{{tx("fte:display-style")}}</label>
+            <select id="fte-display-style" class="form-select" data-field="style">
+              <option value="porta">{{tx("fte:style-porta")}}</option>
+              <option value="scout">{{tx("fte:style-scout")}}</option>
+              <option value="category">{{tx("fte:style-category")}}</option>
+              <option value="compact">{{tx("fte:style-compact")}}</option>
+              <option value="blocks">{{tx("fte:style-blocks")}}</option>
+              <option value="cards">{{tx("fte:style-cards")}}</option>
+              {{{ if canUseCustom }}}<option value="custom">{{tx("fte:style-custom")}}</option>{{{ end }}}
+            </select>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="fte-display-paginator">{{tx("fte:display-paginator")}}</label>
+            <select id="fte-display-paginator" class="form-select" data-field="paginator">
+              <option value="full">{{tx("fte:paginator-full")}}</option>
+              <option value="simple">{{tx("fte:paginator-simple")}}</option>
+              <option value="infinite">{{tx("fte:paginator-infinite")}}</option>
+              <option value="none">{{tx("fte:paginator-none")}}</option>
+            </select>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="fte-display-per-page">{{tx("fte:display-per-page")}}</label>
+            <input id="fte-display-per-page" class="form-control" type="number" min="1" max="100" step="1" data-field="perPage"/>
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label" for="fte-display-excerpt">{{tx("fte:display-excerpt")}}</label>
+            <input id="fte-display-excerpt" class="form-control" type="number" min="0" step="1" placeholder="{{tx("fte:display-excerpt-none")}}" data-field="excerpt"/>
+            <div class="form-text">{{tx("fte:display-excerpt-help")}}</div>
+          </div>
+          <div class="col-12 d-flex flex-wrap gap-4">
+            <div class="form-check form-switch">
+              <input id="fte-display-votes" class="form-check-input" type="checkbox" role="switch" data-field="votes"/>
+              <label class="form-check-label" for="fte-display-votes">{{tx("fte:display-votes")}}</label>
+            </div>
+            <div class="form-check form-switch fte-display-carousel">
+              <input id="fte-display-carousel" class="form-check-input" type="checkbox" role="switch" data-field="carousel"/>
+              <label class="form-check-label" for="fte-display-carousel">{{tx("fte:display-carousel")}}</label>
+            </div>
+          </div>
+          {{{ if canUseCustom }}}
+          <div class="col-12 fte-display-custom">
+            <label class="form-label" for="fte-display-template">{{tx("fte:display-custom-template")}}</label>
+            <textarea id="fte-display-template" class="form-control font-monospace" rows="10" spellcheck="false"></textarea>
+            {{{ if isAdmin }}}
+            <div class="form-text">{{tx("fte:display-custom-template-help-admin")}}</div>
+            {{{ else }}}
+            <div class="form-text">{{tx("fte:display-custom-template-help")}}</div>
+            <div class="form-text"><code>{{{ each customFields }}}&#123;{@value}&#125; {{{ end }}}&#123;&#123;topics.post.content&#125;&#125;</code></div>
+            {{{ end }}}
+            <button id="fte-display-template-save" class="btn btn-primary btn-sm mt-2" type="button">{{tx("fte:display-custom-template-save")}}</button>
+          </div>
+          {{{ end }}}
+        </div>
+      </fieldset>
       <!-- ENDIF isSelf -->
 
       <div class="d-flex align-items-center justify-content-between gap-2 mb-2">

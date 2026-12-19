@@ -7,7 +7,7 @@
       <div data-widget-area="leftsidebar" class="col-lg-3 col-sm-12"></div>
       <div class="col-lg-12 col-sm-12" has-widget-class="col-lg-9 col-sm-12" has-widget-target="leftsidebar">
         <div data-widget-area="contenttop"></div>
-        <div class="fte-blog">{{featuredTemplate}}</div>
+        <div class="fte-blog fte-style-{featuredStyle}">{{featuredTemplate}}<!-- IMPORT partials/fte-paginator.tpl --></div>
         <div data-widget-area="contentbottom"></div>
       </div>
     </div>
