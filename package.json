@@ -38,20 +38,7 @@
   "nbbpm": {
     "compatibility": "^4.0.0"
   },
-  "devDependencies": {
-    "chai": "^3.5.0",
-    "mocha": "^2.5.3",
-    "nyc": "^6.4.4"
-  },
   "scripts": {
-    "test": "npm run test:run && npm run test:report",
-    "test:run": "nyc mocha test/test.js",
-    "test:report": "nyc report --reporter=lcov"
-  },
-  "nyc": {
-    "exclude": [
-      "nodebb",
-      "test"
-    ]
+    "test": "node --test test/*.test.js"
   }
 }

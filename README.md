@@ -58,3 +58,7 @@ The `Featured Topics Columns` widget shows several Global Lists side by side, on
 #### Voting Buttons
 
 Upvote and downvote buttons for each topic's first post can be turned on for each place topics are shown: the news page's Porta, Scout and Custom styles, and the Blocks, Cards, List, Sidebar and Columns widgets. They are set on the plugin's ACP settings page, are off by default, and follow the forum's own settings for reputation and downvotes. Custom templates place the buttons with `{{topics.fteVotes}}`.
+
+## Development
+
+`npm test` runs the tests with Node's built-in test runner. They don't need NodeBB: `test/mocks.js` stands in for the NodeBB modules the plugin loads, including an in-memory database.
