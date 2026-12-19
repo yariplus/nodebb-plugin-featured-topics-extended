@@ -131,3 +131,24 @@ test('a topic gets a safe image URL from its post, or none', async () => {
   assert.equal(topics[2].imageurl, 'https://example.com/a.png?w=1&h=2')
   assert.equal(topics[3].imageurl, '/assets/a%29%3Bcolor:red.png')
 })
+
+test('a thumbnail URL from core is used as it is on a forum under a path', async () => {
+  const nconf = require.main.require('nconf')
+  const get = nconf.get
+  nconf.get = key => key === 'relative_path' ? '/forum' : ''
+
+  try {
+    const topics = [
+      {post: {content: ''}, thumbs: [{url: '/forum/assets/uploads/files/a.png'}]},
+      {post: {content: ''}, thumbs: [{url: 'https://example.com/b.png'}]},
+    ]
+    // A user's custom template, so no vote buttons are looked up.
+    const display = {...styles.DEFAULTS, style: 'custom', customTemplate: '', customTrusted: false}
+    await styles.render({req: {}, uid: 0, topics, display})
+
+    assert.equal(topics[0].imageurl, '/forum/assets/uploads/files/a.png')
+    assert.equal(topics[1].imageurl, 'https://example.com/b.png')
+  } finally {
+    nconf.get = get
+  }
+})
