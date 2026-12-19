@@ -1,5 +1,5 @@
 <div data-widget="featuredTopicsExBlocks" data-fte-widget="{fteWidget}">
-  <div class="row grid" itemscope itemtype="http://www.schema.org/ItemList">
+  <div class="row grid" data-fte-items itemscope itemtype="http://www.schema.org/ItemList">
     <!-- BEGIN topics -->
     <div class="grid-item col-lg-3 col-md-6 col-sm-12 ftx-block-item" data-tid="{topics.tid}">
       <meta itemprop="name" content="{topics.title}">
