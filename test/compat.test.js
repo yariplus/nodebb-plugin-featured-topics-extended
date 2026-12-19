@@ -85,3 +85,53 @@ test('a custom template moves onto the lists as the admin wrote it', async () =>
   assert.equal(list.customTemplate, '<b>{topics.title}</b>')
   assert.equal(list.customTrusted, 1)
 })
+
+test('placed widgets of every old type become Featured Topics widgets, once', async () => {
+  const compat = lib('compat')
+
+  await db.setObject('settings:featured-topics-extended', {votesSidebar: 'on', votesBlocks: 'off', votesColumns: 'on', newsHideAnon: 'on'})
+  await db.sortedSetAdd('fte:0:lists', 1, 'News')
+  await db.setObject('fte:0:list:News', {name: 'News', slug: 'news', excerpt: 300, votes: 1})
+  await db.setObject('fte:0:lists:slugs', {news: 'News'})
+
+  const legacy = (widget, data) => ({widget, data: {title: 'T', container: '', ...data}})
+  await db.setObject('widgets:global', {
+    sidebar: JSON.stringify([
+      legacy('featuredTopicsExSidebar', {slug: 'news', sort: 'votes', max: '4'}),
+      {widget: 'html', data: {html: '<b>keep</b>'}},
+      legacy('featuredTopicsExBlocks', {slug: 'news', maxWords: '10'}),
+      legacy('featuredTopicsExBlocks', {slug: 'news'}),
+    ]),
+    footer: JSON.stringify([legacy('featuredTopicsExColumns', {slugs: 'news, announcements', max: '3', columns: '2'})]),
+    drafts: JSON.stringify([legacy('featuredTopicsExCards', {slug: 'news', backgroundOpacity: '0.5'})]),
+  })
+  await db.setObject('widgets:categories.tpl', {
+    header: JSON.stringify([legacy('featuredTopicsExNews', {slug: 'news', template: 'Scout', carousel: 'on'}), legacy('featuredTopicsExList', {slug: 'news'})]),
+    footer: '[]',
+  })
+
+  await compat.migrate()
+
+  const global = await db.getObject('widgets:global')
+  const sidebar = JSON.parse(global.sidebar)
+  assert.deepEqual(sidebar.map(w => w.widget), ['featuredTopicsEx', 'html', 'featuredTopicsEx', 'featuredTopicsEx'])
+  assert.deepEqual(
+    {style: sidebar[0].data.style, slugs: sidebar[0].data.slugs, sort: sidebar[0].data.sort, max: sidebar[0].data.max, votes: sidebar[0].data.votes, title: sidebar[0].data.title},
+    {style: 'compact', slugs: 'news', sort: 'votes', max: '4', votes: 'on', title: 'T'})
+  assert.equal(sidebar[1].data.html, '<b>keep</b>')
+  assert.deepEqual([sidebar[2].data.style, sidebar[2].data.excerpt, sidebar[2].data.votes], ['blocks', '60', ''])
+  assert.equal(sidebar[3].data.excerpt, '300', 'Blocks clipped at 50 words by default')
+
+  const columns = JSON.parse(global.footer)[0]
+  assert.deepEqual([columns.widget, columns.data.style, columns.data.slugs, columns.data.columns, columns.data.votes], ['featuredTopicsEx', 'compact', 'news, announcements', '2', 'on'])
+  const cards = JSON.parse(global.drafts)[0]
+  assert.deepEqual([cards.widget, cards.data.style, cards.data.backgroundOpacity], ['featuredTopicsEx', 'cards', '0.5'])
+
+  const header = JSON.parse((await db.getObject('widgets:categories.tpl')).header)
+  assert.deepEqual([header[0].data.style, header[0].data.carousel, header[0].data.excerpt, header[0].data.votes], ['scout', 'on', '300', 'on'])
+  assert.equal(header[1].data.style, 'category')
+
+  const saved = await db.getObject('settings:featured-topics-extended')
+  assert.equal(saved.votesSidebar, undefined)
+  assert.equal(saved.newsHideAnon, 'on')
+})

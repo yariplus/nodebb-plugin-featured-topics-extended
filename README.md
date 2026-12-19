@@ -62,15 +62,15 @@ The news page, blog pages and user lists each have an RSS feed of their 20 lates
 
 #### Widgets
 
-The are an extensive amount of widgets for `Featured Topics Extended`. With widgets, you can place a `Featured Topic List` almost anywhere on your forum. Widgets are available that match parts of your forum's theme exactly or that mimic widgets from other plugins such as widget-essentials.
+The `Featured Topics` widget places one or more Global Lists almost anywhere on your forum. Pick the lists to show, and a style: the list's own display, as set on its list page, or any of the styles the News page and User Lists have (Porta, Scout, Category, Compact, Blocks, Cards or the list's Custom template). With a style of its own, the widget also sets the post length, voting buttons, Scout's carousel, and the background for Blocks and Cards. It can show the list's order, the newest or oldest first, the most voted first, or a hand-picked selection of topics, and up to 50 of them.
 
-The news page itself is also available in widget form. In this way, you can have any page display blog-like topics using their own list and their own style.
+With more than one list, the lists are shown side by side, each in a card, such as News next to Announcements. The widget can set how many lists make a row; on small screens they stack.
 
-The `Featured Topics Columns` widget shows several Global Lists side by side, one list per column, such as News next to Announcements. Its lists are entered by slug, in column order; it can also set how many topics each list shows and how many columns make a row. On small screens the columns stack.
+Before version 0.13.x there was a widget for each style (Sidebar, Blocks, Cards, List, Columns and News). Placed ones are changed to the `Featured Topics` widget when the forum starts, showing the same as before.
 
 #### Voting Buttons
 
-Upvote and downvote buttons for each topic's first post can be turned on for each list's pages, in its display settings, and for the Blocks, Cards, List, Sidebar and Columns widgets on the plugin's ACP settings page. They are off by default, and follow the forum's own settings for reputation and downvotes. Admins' Custom templates place the buttons with `{{topics.fteVotes}}`.
+Upvote and downvote buttons for each topic's first post can be turned on for each list's pages, in its display settings, and for each widget in its settings. They are off by default, and follow the forum's own settings for reputation and downvotes. Admins' Custom templates place the buttons with `{{topics.fteVotes}}`.
 
 ## Development
 

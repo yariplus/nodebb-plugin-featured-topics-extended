@@ -37,32 +37,6 @@
 
 				</div>
 
-				<div class="mb-4">
-					<h5 class="fw-bold tracking-tight settings-header">{{tx("fte:acp.votes")}}</h5>
-
-					<p class="form-text">{{tx("fte:acp.votes-help")}}</p>
-					<div class="form-check mb-2">
-						<input id="votesBlocks" class="form-check-input" type="checkbox" name="votesBlocks">
-						<label for="votesBlocks" class="form-check-label">{{tx("fte:acp.votes-blocks")}}</label>
-					</div>
-					<div class="form-check mb-2">
-						<input id="votesCards" class="form-check-input" type="checkbox" name="votesCards">
-						<label for="votesCards" class="form-check-label">{{tx("fte:acp.votes-cards")}}</label>
-					</div>
-					<div class="form-check mb-2">
-						<input id="votesList" class="form-check-input" type="checkbox" name="votesList">
-						<label for="votesList" class="form-check-label">{{tx("fte:acp.votes-list")}}</label>
-					</div>
-					<div class="form-check mb-2">
-						<input id="votesSidebar" class="form-check-input" type="checkbox" name="votesSidebar">
-						<label for="votesSidebar" class="form-check-label">{{tx("fte:acp.votes-sidebar")}}</label>
-					</div>
-					<div class="form-check mb-2">
-						<input id="votesColumns" class="form-check-input" type="checkbox" name="votesColumns">
-						<label for="votesColumns" class="form-check-label">{{tx("fte:acp.votes-columns")}}</label>
-					</div>
-				</div>
-
 			</form>
 		</div>
 	</div>
