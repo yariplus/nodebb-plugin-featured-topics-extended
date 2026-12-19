@@ -26,7 +26,7 @@
             <!-- ELSE -->
             <div component="user/picture" data-uid="{topics.user.uid}" class="user-icon" style="background-color: {topics.user.icon:bgColor};">{topics.user.icon:text}</div>
             <!-- ENDIF topics.user.picture -->
-            <i component="user/status" class="fa fa-circle status {topics.user.status}" title="{{tx(concat("global:", topics.user.status))}}"></i>
+            <span component="user/status" class="border border-white border-2 rounded-circle status {topics.user.status}" title="{{tx(concat("global:", topics.user.status))}}" aria-label="{{tx(concat("global:", topics.user.status))}}"></span>
             </a>
           <!-- ENDIF topics.thumb -->
         </div>
