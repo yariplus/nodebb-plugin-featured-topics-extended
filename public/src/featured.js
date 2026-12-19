@@ -1,4 +1,4 @@
-define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categoryFilter'], function (alerts, bootbox, translator, api, categoryFilter) {
+define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categoryFilter', 'autocomplete', 'bootstrap'], function (alerts, bootbox, translator, api, categoryFilter, autocomplete, bootstrap) {
 	let fte = {}
 
   // Blog and the global lists are always public.
@@ -58,6 +58,98 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     )
   }
 
+  // The auto-feature tags use core's tag input. showTags fills it without
+  // saving; a change the user makes is saved at once.
+  let showingTags = false
+  const showTags = tags => {
+    const $tags = $('#fte-editor-list-autofeature-tags')
+    showingTags = true
+    $tags.tagsinput('removeAll')
+    tags.forEach(tag => $tags.tagsinput('add', tag))
+    showingTags = false
+  }
+
+  const setupTags = theirid => {
+    const $tags = $('#fte-editor-list-autofeature-tags')
+    if (!$tags.length) return
+
+    $tags.tagsinput({tagClass: 'badge rounded-1 fw-normal', confirmKeys: [13, 44], trimValue: true})
+    const $wrapper = $tags.siblings('.bootstrap-tagsinput').addClass('tag-list border-0 p-0 m-0')
+    const $input = $wrapper.find('input')
+
+    // Picking a suggestion adds it, as pressing Enter does.
+    autocomplete.tag($input, () => {
+      const e = $.Event('keypress')
+      e.which = 13
+      setTimeout(() => $input.trigger(e), 100)
+    })
+
+    $tags.on('itemAdded itemRemoved', () => {
+      if (showingTags) return
+
+      const slug = $('.fte-editor-list-select').val()
+
+      socket.emit('plugins.FeaturedTopicsExtended.setAutoFeatureTags', {theirid, slug, tags: $tags.val()}, (err, saved) => {
+        if (err) return alerts.error(err.message)
+
+        // The server cleans tags as NodeBB does, so show what it kept.
+        showTags(saved)
+        alerts.success('[[fte:autofeature-tags-saved]]')
+      })
+    })
+  }
+
+  // The days dropdown shows the list's setting and saves a pick at once.
+  const showExpire = async days => {
+    days = parseInt(days, 10) || 0
+    const key = !days ? '[[fte:expire-never]]' : days === 1 ? '[[fte:expire-one-day]]' : translator.compile('fte:expire-n-days', days)
+
+    $('#fte-editor-list-expire .fte-expire-label').text(await translator.translate(key))
+    $('#fte-editor-list-expire-group [data-days]').each(function () {
+      $(this).toggleClass('active', parseInt(this.dataset.days, 10) === days)
+    })
+  }
+
+  const setupExpire = theirid => {
+    const $group = $('#fte-editor-list-expire-group')
+    if (!$group.length) return
+
+    const save = days => {
+      const slug = $('.fte-editor-list-select').val()
+      const page = $('.fte-topic-list').data('page') || 1
+
+      bootstrap.Dropdown.getOrCreateInstance($group.find('.dropdown-toggle').get(0)).hide()
+
+      socket.emit('plugins.FeaturedTopicsExtended.setExpireDays', {theirid, slug, days}, (err, saved) => {
+        if (err) return alerts.error(err.message)
+
+        showExpire(saved)
+        alerts.success(saved ? translator.compile('fte:expire-saved', saved) : '[[fte:expire-none]]')
+
+        // Reload the topics so the expired ones are marked.
+        socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug, page}, (err, data) => {
+          if (err) return alerts.error(err.message)
+
+          app.parseAndTranslate('partials/fte-topic-list', {topics: data.topics, isSelf: ajaxify.data.isSelf}, html => {
+            $('.fte-topic-list').html(html)
+          })
+        })
+      })
+    }
+
+    $group.on('click', '[data-days]', function (e) {
+      e.preventDefault()
+      save(this.dataset.days)
+    })
+
+    $group.find('.fte-expire-custom').on('submit', function (e) {
+      e.preventDefault()
+      const days = parseInt($(this).find('input').val(), 10)
+      if (days > 0) save(days)
+      $(this).find('input').val('')
+    })
+  }
+
   fte.setupEditor = (theirid) => {
     // Bootbox doesn't translate, so its text is translated first.
     $('#fte-editor-list-add').click(async () => {
@@ -114,8 +206,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
         })
 
         showAutoFeature(theirid, data.list.autoFeature)
-        $('#fte-editor-list-autofeature-tags').val(data.list.autoFeatureTags.join(', '))
-        $('#fte-editor-list-expire').val(data.list.expireDays)
+        showTags(data.list.autoFeatureTags)
+        showExpire(data.list.expireDays)
         showPrivate(slug, data.list.isPrivate)
       })
     })
@@ -134,38 +226,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       })
     })
 
-    $('#fte-editor-list-autofeature-tags-save').click(function () {
-      const tags = $('#fte-editor-list-autofeature-tags').val()
-      const slug = $('.fte-editor-list-select').val()
-
-      socket.emit('plugins.FeaturedTopicsExtended.setAutoFeatureTags', {theirid, slug, tags}, (err, saved) => {
-        if (err) return alerts.error(err.message)
-
-        $('#fte-editor-list-autofeature-tags').val(saved.join(', '))
-        alerts.success('[[fte:autofeature-tags-saved]]')
-      })
-    })
-
-    $('#fte-editor-list-expire-save').click(function () {
-      const days = $('#fte-editor-list-expire').val()
-      const slug = $('.fte-editor-list-select').val()
-
-      socket.emit('plugins.FeaturedTopicsExtended.setExpireDays', {theirid, slug, days}, (err, saved) => {
-        if (err) return alerts.error(err.message)
-
-        $('#fte-editor-list-expire').val(saved)
-        alerts.success(saved ? translator.compile('fte:expire-saved', saved) : '[[fte:expire-none]]')
-
-        // Reload the topics so the expired ones are marked.
-        socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug, page: $('.fte-topic-list').data('page')}, (err, data) => {
-          if (err || !data || !data.topics) return
-
-          app.parseAndTranslate('partials/fte-topic-list', {topics: data.topics, isSelf: ajaxify.data.isSelf}, html => {
-            $('.fte-topic-list').html(html)
-          })
-        })
-      })
-    })
+    setupTags(theirid)
+    setupExpire(theirid)
 
     $('#fte-editor').on('click', '.fa-close', function () {
       const slug = $('.fte-editor-list-select').val()
@@ -227,8 +289,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
     $('.fte-editor-list-select').val($('.fte-editor-list-select [selected]').val())
     showAutoFeature(theirid, ajaxify.data.lists[0].autoFeature)
-    $('#fte-editor-list-autofeature-tags').val(ajaxify.data.lists[0].autoFeatureTags.join(', '))
-    $('#fte-editor-list-expire').val(ajaxify.data.lists[0].expireDays)
+    if ($('#fte-editor-list-autofeature-tags').length) showTags(ajaxify.data.lists[0].autoFeatureTags)
+    showExpire(ajaxify.data.lists[0].expireDays)
     showPrivate(ajaxify.data.lists[0].slug, ajaxify.data.lists[0].isPrivate)
     $('.fte-topic-list').data('page', 1)
   }
