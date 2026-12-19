@@ -68,19 +68,21 @@ const db = {
   getSortedSetsMembers: async keys => Promise.all(keys.map(key => db.getSortedSetRange(key, 0, -1))),
 }
 
-// Topics: timestamps and main posts come from this map.
+// Topics: timestamps and main posts come from this map, by tid as a string
+// so UUID tids (ActivityPub topics) work too.
 const topics = new Map()
 
 const Topics = {
   reset: () => topics.clear(),
-  add: (topic) => topics.set(Number(topic.tid), {deleted: 0, postcount: 1, timestamp: Date.now(), ...topic}),
-  getTopicField: async (tid, field) => topics.get(Number(tid))?.[field] ?? null,
+  add: (topic) => topics.set(String(topic.tid), {deleted: 0, postcount: 1, timestamp: Date.now(), ...topic}),
+  exists: async tid => topics.has(String(tid)),
+  getTopicField: async (tid, field) => topics.get(String(tid))?.[field] ?? null,
   getTopicsFields: async (tids, fields) => tids.map(tid => {
-    const topic = topics.get(Number(tid))
+    const topic = topics.get(String(tid))
     // Like NodeBB, a topic that doesn't exist has its fields, all empty.
     return Object.fromEntries(fields.map(field => [field, topic ? topic[field] : null]))
   }),
-  getTopics: async (tids) => tids.map(tid => topics.get(Number(tid))).filter(Boolean).map(topic => ({...topic})),
+  getTopics: async (tids) => tids.map(tid => topics.get(String(tid))).filter(Boolean).map(topic => ({...topic})),
   getMainPost: async (tid) => ({pid: tid, content: `Post of topic ${tid}`}),
 }
 
@@ -94,18 +96,29 @@ const User = {
   isAdminOrGlobalMod: async uid => admins.has(Number(uid)),
 }
 
+// Topics nobody may read, by tid as a string.
+const unreadable = new Set()
+
+const privileges = {
+  topics: {
+    filterTids: async (privilege, tids) => tids.filter(tid => !unreadable.has(String(tid))),
+  },
+}
+
 const stubs = {
   winston: {info () {}, warn () {}, error () {}, verbose () {}},
   validator: {
     escape: value => String(value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#x27;'),
+    isUUID: value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value),
   },
   './src/slugify': value => String(value).toLowerCase().trim()
     .replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''),
   './src/database': db,
   './src/topics': Topics,
   './src/user': User,
+  './src/privileges': privileges,
   './src/pubsub': {on () {}},
   nconf: {get: () => ''},
   benchpressjs: {compileRender: async () => ''},
@@ -128,4 +141,4 @@ main.require = (id) => Object.prototype.hasOwnProperty.call(stubs, id) ? stubs[i
 
 const lib = (name) => require(path.join(__dirname, '..', 'lib', name))
 
-module.exports = {db, Topics, admins, users, lib}
+module.exports = {db, Topics, admins, users, unreadable, lib}
