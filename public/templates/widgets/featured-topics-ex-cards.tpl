@@ -1,12 +1,12 @@
 <div data-widget="featuredTopicsExCards" class="featuredTopicsExCards">
   <div class="row" data-fte-items itemscope itemtype="http://www.schema.org/ItemList">
   <!-- BEGIN topics -->
-    <li class="<!-- IF topics.category.class -->{topics.category.class}<!-- ELSE -->col-md-3 col-sm-6 col-12<!-- ENDIF topics.category.class --> category-item" data-cid="{topics.category.cid}" data-numRecentReplies="{topics.category.numRecentReplies}" style="text-shadow:{textShadow};">
+    <li class="col-md-3 col-sm-6 col-12 category-item" data-cid="{topics.category.cid}" style="text-shadow:{textShadow};">
       <meta itemprop="name" content="{topics.category.name}">
 
       <a style="color: {topics.category.color};" href="{config.relative_path}/topic/{topics.slug}" itemprop="url">
         <div class="recent-card">
-          <div class="bg" style="opacity:{backgroundOpacity};<!-- IF topics.category.image -->background-image: url({topics.category.image});<!-- ELSE --><!-- IF topics.category.bgColor -->background-color: {topics.category.bgColor};<!-- ENDIF topics.category.bgColor --><!-- ENDIF topics.category.image -->"></div>
+          <div class="bg" style="opacity:{backgroundOpacity};<!-- IF topics.imageurl -->background-image: url('{topics.imageurl}');<!-- ELSE --><!-- IF topics.category.backgroundImage -->background-image: url({topics.category.backgroundImage});<!-- ENDIF topics.category.backgroundImage --><!-- ENDIF topics.imageurl --><!-- IF topics.category.bgColor -->background-color: {topics.category.bgColor};<!-- ENDIF topics.category.bgColor -->"></div>
           <div class="topic-info" style="color: {topics.category.color};">
             <span class="h4" itemprop="description">{topics.title}</span>
             <br>

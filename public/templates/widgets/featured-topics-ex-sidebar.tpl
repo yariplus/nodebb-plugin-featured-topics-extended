@@ -1,11 +1,11 @@
 <ul data-widget="featuredTopicsExSidebar" class="list-group list-group-flush fte-compact" data-fte-items>
   <!-- BEGIN topics -->
   <li class="list-group-item d-flex gap-2 align-items-start bg-transparent px-0" data-tid="{topics.tid}">
-    <!-- IF topics.thumb -->
-    <a href="{config.relative_path}/topic/{topics.slug}" class="flex-shrink-0"><img class="avatar avatar-sm rounded-1 not-responsive" src="{topics.thumb}" alt=""></a>
+    <!-- IF topics.imageurl -->
+    <a href="{config.relative_path}/topic/{topics.slug}" class="flex-shrink-0"><img class="avatar avatar-sm rounded-1 not-responsive object-fit-cover" src="{topics.imageurl}" alt=""></a>
     <!-- ELSE -->
     <a href="<!-- IF topics.user.userslug -->{config.relative_path}/user/{topics.user.userslug}<!-- ELSE -->#<!-- ENDIF topics.user.userslug -->" class="flex-shrink-0 text-decoration-none">{{buildAvatar(topics.user, "24px", true)}}</a>
-    <!-- ENDIF topics.thumb -->
+    <!-- ENDIF topics.imageurl -->
     <div class="flex-grow-1 text-break">
       <a href="{config.relative_path}/topic/{topics.slug}" class="fw-semibold">{topics.title}</a>
       <div class="small text-muted">
