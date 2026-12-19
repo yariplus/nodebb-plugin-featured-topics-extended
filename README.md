@@ -62,7 +62,7 @@ The news page, blog pages and user lists each have an RSS feed of their 20 lates
 
 #### Widgets
 
-The `Featured Topics` widget places one or more Global Lists almost anywhere on your forum. Pick the Featured Topics List to show (several are shown side by side as columns), and a style: Default, the list's own display as set on its list page, or any of the styles the News page and User Lists have (Porta, Scout, Category, Compact, Blocks, Cards or the list's Custom template). With a style of its own, the widget also sets the max post characters, voting buttons, Scout's carousel, and the background for Blocks and Cards. It can show the list's own order (Default), the newest or oldest first, the most voted first, or a hand-picked selection of topics, and up to 50 of them.
+The `Featured Topics` widget places one or more Global Lists almost anywhere on your forum. Pick the Featured Topics List to show (several are shown side by side as columns). The widget has the list editor's display settings: style (Porta, Scout, Category, Compact, Blocks, Cards or the list's Custom template), max post characters, voting buttons and Scout's carousel. Each left at Default is the list's own, as set in the list editor, so a change there shows in the widget too. The widget also sets its topic order (the list's own, newest or oldest first, most voted first, or a hand-picked selection), how many topics to show, up to 50, and the background for Blocks and Cards.
 
 With more than one list, the lists are shown side by side, each in a card, such as News next to Announcements. The widget can set how many lists make a row; on small screens they stack.
 

@@ -56,3 +56,25 @@ test('a user template may not reach anything else', () => {
   ]
   refused.forEach(template => assert.throws(() => styles.checkUserTemplate(template), /custom-template-not-allowed/, template))
 })
+
+test('a widget setting left at Default is the list\'s own', () => {
+  const list = {...styles.DEFAULTS, style: 'scout', excerpt: 800, votes: true, carousel: true}
+
+  assert.deepEqual(styles.forWidget(list, {style: 'list', excerpt: '', votes: '', carousel: ''}), list)
+  assert.deepEqual(styles.forWidget(list, {}), list)
+
+  const own = styles.forWidget(list, {style: 'blocks', excerpt: '0', votes: 'off', carousel: 'off'})
+  assert.deepEqual([own.style, own.excerpt, own.votes, own.carousel], ['blocks', 0, false, false])
+
+  // Each setting on its own.
+  const mixed = styles.forWidget(list, {style: 'list', excerpt: '200', votes: ''})
+  assert.deepEqual([mixed.style, mixed.excerpt, mixed.votes, mixed.carousel], ['scout', 200, true, true])
+})
+
+test('a widget shows a user\'s custom template only while users may have them', () => {
+  const list = {...styles.DEFAULTS, style: 'porta', customTemplate: 'x', customTrusted: false}
+
+  assert.equal(styles.forWidget(list, {style: 'custom'}).style, 'porta')
+  assert.equal(styles.forWidget(list, {style: 'custom'}, {allowUserCustom: true}).style, 'custom')
+  assert.equal(styles.forWidget({...list, customTrusted: true}, {style: 'custom'}).style, 'custom')
+})

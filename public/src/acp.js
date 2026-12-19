@@ -1,7 +1,7 @@
 ;(() => {
 
   // Prepare a Featured Topics widget's panel: a dropdown of the Global Lists,
-  // kept in its hidden slugs field, and only the fields its style uses.
+  // kept in its hidden slugs field, and only the fields its style can use.
   function init (panel) {
     const group = panel.find('.fte-list-group')
     if (!group.length || group.children().length || !ajaxify.data.lists) return
@@ -55,16 +55,18 @@
       const titles = ajaxify.data.lists.filter(list => slugs.includes(list.slug)).map(title)
       group.find('.fte-list-label').text(titles.join(', ') || '-')
 
-      const excerpt = String(parseInt($pick.find('[name="excerpt"]').val(), 10) || 0)
+      // Blank is Default, the list's own.
+      const saved = $pick.find('[name="excerpt"]').val()
+      const excerpt = saved === '' || saved === undefined ? '' : String(parseInt(saved, 10) || 0)
       const $item = $pick.find(`[data-value="${excerpt}"]`)
       $pick.find('[data-value]').removeClass('active')
       $item.addClass('active')
       $pick.find('.fte-pick-label').text($item.length ? $item.text() : excerpt)
 
+      // A Default style may be any, so its fields show too.
       const style = panel.find('[name="style"]').val()
-      panel.find('.fte-widget-own-style').toggleClass('hidden', style === 'list')
-      panel.find('.fte-widget-carousel').toggleClass('hidden', style !== 'scout')
-      panel.find('.fte-widget-background').toggleClass('hidden', style !== 'blocks' && style !== 'cards')
+      panel.find('.fte-widget-carousel').toggleClass('hidden', !['list', 'scout'].includes(style))
+      panel.find('.fte-widget-background').toggleClass('hidden', !['list', 'blocks', 'cards'].includes(style))
       panel.find('.fte-widget-columns').toggleClass('hidden', slugs.length < 2)
       panel.find('.sort-custom').toggleClass('hidden', panel.find('[name="sort"]').val() !== 'custom')
     }
