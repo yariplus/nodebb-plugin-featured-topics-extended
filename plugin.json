@@ -8,6 +8,8 @@
     { "hook": "action:homepage.get:news",       "method": "newsRender"  },
     { "hook": "filter:admin.header.build",      "method": "adminBuild"  },
     { "hook": "filter:navigation.available",    "method": "addNavs"     },
+    { "hook": "filter:middleware.renderHeader", "method": "hideNewsNav" },
+    { "hook": "filter:middleware.renderFooter", "method": "hideNewsNav" },
     { "hook": "filter:widgets.getAreas",        "method": "getAreas"    },
     { "hook": "filter:widgets.getWidgets",      "method": "getWidgets"  },
     { "hook": "filter:widget.render:featuredTopicsExBlocks",  "method": "renderFeaturedTopicsBlocks"  },
