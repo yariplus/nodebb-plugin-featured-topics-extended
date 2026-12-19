@@ -65,6 +65,21 @@ test('featuring into a list that does not exist does nothing', async () => {
   assert.equal(await db.exists('tid:5:featured'), false)
 })
 
+test('featuring a topic that does not exist writes nothing', async () => {
+  Topics.add({tid: 1, timestamp: 1000})
+  await featured.createList(1, 'Picks')
+  await featured.setListSort(1, 'picks', 'manual')
+  await featured.featureTopic(1, 1, 'picks')
+  const before = keys()
+
+  await featured.featureTopic(1, 99, 'picks')
+  await featured.featureTopic(1, 'junk', 'picks')
+
+  assert.deepEqual(keys(), before)
+  assert.deepEqual(await db.getSortedSetRange('fte:1:list:Picks:tids', 0, -1), ['1'])
+  assert.equal(await featured.countFeaturedTopics(1, 'Picks'), 1)
+})
+
 test('topics come newest first, a page at a time', async () => {
   await featured.createList(1, 'Picks')
   for (let tid = 1; tid <= 5; tid++) {
