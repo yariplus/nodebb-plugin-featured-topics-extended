@@ -83,7 +83,7 @@ test('image URLs are kept only when safe in CSS url()', () => {
   const kept = {
     'https://example.com/a.png': 'https://example.com/a.png',
     'http://example.com/a b.png?x=1&amp;y=2': 'http://example.com/a%20b.png?x=1&y=2',
-    '//cdn.example.com/a.png': 'http://cdn.example.com/a.png',
+    '//cdn.example.com/a.png': '//cdn.example.com/a.png',
     '/assets/uploads/files/a.png': '/assets/uploads/files/a.png',
     '/forum/assets/a (1).png': '/forum/assets/a%20%281%29.png',
   }
@@ -104,11 +104,12 @@ test('image URLs are kept only when safe in CSS url()', () => {
     '/a.png&#41;;background:red',
     'https://example.com/a\\);b',
     '/a.png\n);color:red',
+    "//cdn.example.com/a.png');color:red",
   ]
   tricky.forEach(url => {
     const out = styles.cssUrl(url)
     assert.doesNotMatch(out, /[()'";\\\s<>]/, url)
-    assert.match(out, /^(?:https?:\/\/|\/[^/\\])/, url)
+    assert.match(out, /^(?:(?:https?:)?\/\/[^/\\]|\/[^/\\])/, url)
   })
 })
 
