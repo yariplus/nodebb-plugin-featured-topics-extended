@@ -7,6 +7,10 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   let shownSlug
   let loads = 0
 
+  // A reply updates the editor only if its list is still shown and no other
+  // list is loading.
+  const isShown = slug => slug === shownSlug && $('.fte-editor-list-select').val() === shownSlug
+
   // Blog and the global lists are always public.
   const showPrivate = (slug, isPrivate) => {
     $('#fte-editor-list-private-group').toggleClass('d-none', slug === 'blog')
@@ -165,14 +169,14 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     if (!$group.length) return
 
     const save = days => {
-      const slug = $('.fte-editor-list-select').val()
+      const slug = shownSlug
 
       bootstrap.Dropdown.getOrCreateInstance($group.find('.dropdown-toggle').get(0)).hide()
 
       socket.emit('plugins.FeaturedTopicsExtended.setExpireDays', {theirid, slug, days}, (err, saved) => {
         if (err) return alerts.error(err.message)
 
-        showExpire(saved)
+        if (isShown(slug)) showExpire(saved)
         alerts.success(saved ? translator.compile('fte:expire-saved', saved) : '[[fte:expire-none]]')
 
         // Reload the topics so the expired ones are marked.
@@ -196,14 +200,12 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   // The editor shows the whole list, in its order, with no pages. Nothing is
   // shown if another list was picked meanwhile.
   const showTopics = (theirid, slug) => {
-    const loading = loads
-
     socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug}, (err, data) => {
-      if (loading !== loads || slug !== shownSlug) return
+      if (!isShown(slug)) return
       if (err) return alerts.error(err.message)
 
       app.parseAndTranslate('partials/fte-topic-list', {topics: data.topics, isSelf: ajaxify.data.isSelf}, html => {
-        if (loading !== loads || slug !== shownSlug) return
+        if (!isShown(slug)) return
         $('.fte-topic-list').html(html)
       })
     })
@@ -213,7 +215,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   // ({after} or {before} a tid), so it's right even if the list
   // shown is out of date.
   const moveTopic = (theirid, tid, where) => {
-    const slug = $('.fte-editor-list-select').val()
+    const slug = shownSlug
 
     socket.emit('plugins.FeaturedTopicsExtended.moveTopic', {theirid, slug, tid, ...where}, err => {
       if (err) alerts.error(err.message)
@@ -233,12 +235,12 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
   const setupSort = theirid => {
     $('#fte-editor-list-sort').on('change', function () {
-      const slug = $('.fte-editor-list-select').val()
+      const slug = shownSlug
 
       socket.emit('plugins.FeaturedTopicsExtended.setListSort', {theirid, slug, sort: $(this).val()}, (err, saved) => {
         if (err) return alerts.error(err.message)
 
-        showSort(saved)
+        if (isShown(slug)) showSort(saved)
         showTopics(theirid, slug)
       })
     })
@@ -312,7 +314,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     setupPicks()
 
     $display.on('change', '[data-field]', function () {
-      const slug = $('.fte-editor-list-select').val()
+      const slug = shownSlug
       const field = $(this).attr('data-field')
       const value = $(this).is(':checkbox') ? $(this).is(':checked') : $(this).val()
 
@@ -321,17 +323,17 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
           alerts.error(err.message)
           // Put the controls back as saved.
           return socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug}, (err, data) => {
-            if (!err) showDisplay(data.list.display)
+            if (!err && isShown(slug)) showDisplay(data.list.display)
           })
         }
 
-        showDisplay(saved)
+        if (isShown(slug)) showDisplay(saved)
         alerts.success('[[fte:display-saved]]')
       })
     })
 
     $('#fte-display-template-save').on('click', () => {
-      const slug = $('.fte-editor-list-select').val()
+      const slug = shownSlug
       const template = $('#fte-display-template').val()
 
       socket.emit('plugins.FeaturedTopicsExtended.setCustomTemplate', {theirid, slug, template}, err => {
@@ -428,7 +430,11 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
       socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug}, (err, data) => {
         if (loading !== loads) return
-        if (err) return alerts.error(err.message)
+        if (err) {
+          // The editor still shows the last list, so the select names it again.
+          $('.fte-editor-list-select').val(shownSlug)
+          return alerts.error(err.message)
+        }
 
         shownSlug = slug
 
@@ -449,11 +455,11 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
     $('#fte-editor-list-private').change(function () {
       const isPrivate = $(this).is(':checked')
-      const slug = $('.fte-editor-list-select').val()
+      const slug = shownSlug
 
       socket.emit('plugins.FeaturedTopicsExtended.setListPrivate', {theirid, slug, isPrivate}, (err, saved) => {
         if (err) {
-          $(this).prop('checked', !isPrivate)
+          if (isShown(slug)) $(this).prop('checked', !isPrivate)
           return alerts.error(err.message)
         }
 
@@ -473,7 +479,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     }
 
     $('#fte-editor').on('click', '.fa-close', function () {
-      const slug = $('.fte-editor-list-select').val()
+      const slug = shownSlug
       const tid = $(this).data('tid')
       const row = $(this).closest('tr')
 
