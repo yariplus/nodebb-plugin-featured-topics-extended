@@ -299,6 +299,43 @@ test('topics can be moved within a Manual list', async () => {
   await assert.rejects(featured.moveTopic(1, 'picks', 1, {after: 99}))
 })
 
+test('a topic moves past one the editor does not show', async () => {
+  await featured.createList(1, 'Picks')
+  await featured.setListSort(1, 'picks', 'manual')
+  for (const tid of [1, 2, 3]) {
+    Topics.add({tid, timestamp: tid * 1000})
+    await featured.featureTopic(1, tid, 'picks')
+  }
+  // A purged topic stays in the set, between 3 and 2.
+  await db.sortedSetAdd('fte:1:list:Picks:tids', 2500, 9)
+  const order = async () => (await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 10)).map(topic => topic.tid)
+  assert.deepEqual(await order(), [3, 2, 1])
+
+  // The editor's up and down go before or after the topic it shows next to it.
+  await featured.moveTopic(1, 'picks', 2, {before: 3})
+  assert.deepEqual(await order(), [2, 3, 1])
+  await featured.moveTopic(1, 'picks', 3, {after: 1})
+  assert.deepEqual(await order(), [2, 1, 3])
+})
+
+test('topics with the same score can be moved past each other', async () => {
+  await featured.createList(1, 'Picks')
+  await featured.setListSort(1, 'picks', 'manual')
+  for (const tid of [1, 2, 3]) Topics.add({tid, timestamp: tid * 1000})
+  // Featured at the same moment, two topics get the same score.
+  await db.sortedSetAdd('fte:1:list:Picks:tids', [5, 5, 1], [1, 2, 3])
+  const order = async () => (await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 10)).map(topic => topic.tid)
+  assert.deepEqual(await order(), [2, 1, 3])
+
+  assert.equal(await featured.moveTopic(1, 'picks', 1, {before: 2}), 0)
+  assert.deepEqual(await order(), [1, 2, 3])
+  assert.equal(await featured.moveTopic(1, 'picks', 1, {after: 2}), 1)
+  assert.deepEqual(await order(), [2, 1, 3])
+
+  // Only the topics that moved, or whose score was tied, change score.
+  assert.equal(await db.sortedSetScore('fte:1:list:Picks:tids', 3), 1)
+})
+
 test('expiry goes by creation time after topics are moved', async () => {
   const DAY = 24 * 60 * 60 * 1000
   await featured.createList(1, 'Picks')

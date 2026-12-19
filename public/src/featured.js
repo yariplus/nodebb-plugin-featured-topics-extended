@@ -199,7 +199,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   }
 
   // Moves a topic, then shows the list again. Where to is relative
-  // ({offset}, or {after} or {before} a tid), so it's right even if the list
+  // ({after} or {before} a tid), so it's right even if the list
   // shown is out of date.
   const moveTopic = (theirid, tid, where) => {
     const slug = $('.fte-editor-list-select').val()
@@ -327,9 +327,15 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
   const setupReorder = theirid => {
     $('#fte-editor').on('click', '.fte-move-up, .fte-move-down', function () {
-      const offset = $(this).hasClass('fte-move-up') ? -1 : 1
+      // Relative to the topic shown above or below, not an offset, since the
+      // list can hold topics the editor doesn't show (deleted, unreadable or
+      // purged), and moving past one of those would change nothing visible.
+      const $row = $(this).closest('tr')
+      const up = $(this).hasClass('fte-move-up')
+      const other = (up ? $row.prev('tr') : $row.next('tr')).data('tid')
+      if (other === undefined) return
 
-      moveTopic(theirid, $(this).closest('tr').data('tid'), {offset})
+      moveTopic(theirid, $row.data('tid'), up ? {before: other} : {after: other})
     })
 
     app.loadJQueryUI(() => {
