@@ -23,8 +23,11 @@ const db = {
   dump: () => store,
 
   exists: async key => store.has(key),
-  // Only the `prefix*` patterns the plugin uses.
-  scan: async ({match}) => [...store.keys()].filter(key => key.startsWith(match.replace(/\*$/, ''))),
+  // Glob patterns with `*`, like NodeBB's.
+  scan: async ({match}) => {
+    const glob = new RegExp('^' + match.replace(/[.+^$?{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$')
+    return [...store.keys()].filter(key => glob.test(key))
+  },
   delete: async key => { store.delete(key) },
 
   getObject: async key => store.has(key) ? {...store.get(key)} : null,

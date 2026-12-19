@@ -254,6 +254,37 @@ test('deleting a list removes everything it stored (#75)', async () => {
   assert.deepEqual(await featured.getAutoFeatureLists(3, ['guide']), [])
 })
 
+test('a new list does not get what an old deleted list of the same name left', async () => {
+  Topics.add({tid: 5})
+  await featured.createDefaultFeaturedList(1)
+
+  // What deleting a list before 0.13 left behind.
+  await db.sortedSetAdd('fte:1:list:Picks:tids', 1, 5)
+  await db.sortedSetAdd('tid:5:featured', 0, '1:Picks')
+  await db.sortedSetAdd('fte:1:list:Picks:autofeature', 0, 3)
+  await db.sortedSetAdd('fte:autofeature:3', 0, '1:Picks')
+  await db.sortedSetAdd('fte:1:list:Picks:autofeaturetags', 0, 'guide')
+  await db.sortedSetAdd('fte:autofeature:tag:guide', 0, '1:Picks')
+  await db.sortedSetAdd('fte:1:list:Picks:unfeatured', 0, 6)
+
+  await featured.createList(1, 'Picks')
+
+  assert.deepEqual(await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 10), [])
+  assert.deepEqual(await featured.getAutoFeature(1, 'picks'), [])
+  assert.deepEqual(await featured.getAutoFeatureLists(3, ['guide']), [])
+  assert.equal(await db.exists('tid:5:featured'), false)
+  assert.equal(await db.exists('fte:1:list:Picks:unfeatured'), false)
+})
+
+test('creating a list leaves another list whose name holds a colon alone', async () => {
+  await createOldList(1, 'Picks:tids', 'pickstids')
+  await featured.setExpireDays(1, 'pickstids', 7)
+
+  await featured.createList(1, 'Picks')
+
+  assert.equal((await db.getObject('fte:1:list:Picks:tids')).expireDays, 7)
+})
+
 test('the Blog and News lists cannot be deleted', async () => {
   await featured.createDefaultFeaturedList(1)
   await featured.createDefaultFeaturedList(0)
