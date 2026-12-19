@@ -1,0 +1,102 @@
+// mocks.js
+//
+// The plugin loads NodeBB's modules with require.main.require. These tests run
+// without NodeBB, so that is pointed at small in-memory stand-ins instead.
+// Require this file before any file in lib/.
+
+const path = require('path')
+
+// An in-memory version of the NodeBB database calls the plugin uses.
+const store = new Map()
+
+const zset = (key) => {
+  if (!store.has(key)) store.set(key, new Map())
+  return store.get(key)
+}
+const sorted = (key) => [...(store.get(key) || new Map()).entries()]
+  .sort((a, b) => a[1] - b[1] || String(a[0]).localeCompare(String(b[0])))
+const bound = (value, inf) => value === '-inf' ? -Infinity : value === '+inf' ? Infinity : (value === undefined ? inf : Number(value))
+const slice = (items, start, stop) => items.slice(start, stop < 0 ? items.length + stop + 1 : stop + 1)
+
+const db = {
+  reset: () => store.clear(),
+  dump: () => store,
+
+  exists: async key => store.has(key),
+  delete: async key => { store.delete(key) },
+
+  getObject: async key => store.has(key) ? {...store.get(key)} : null,
+  getObjects: async keys => Promise.all(keys.map(db.getObject)),
+  getObjectField: async (key, field) => (store.get(key) || {})[field] ?? null,
+  setObject: async (key, data) => { store.set(key, {...(store.get(key) || {}), ...data}) },
+  setObjectField: async (key, field, value) => db.setObject(key, {[field]: value}),
+  deleteObjectField: async (key, field) => { delete (store.get(key) || {})[field] },
+  deleteObjectFields: async (key, fields) => { fields.forEach(field => delete (store.get(key) || {})[field]) },
+
+  setAdd: async (key, value) => {
+    if (!store.has(key)) store.set(key, new Set())
+    store.get(key).add(String(value))
+  },
+  isSetMember: async (key, value) => !!store.get(key)?.has(String(value)),
+
+  sortedSetAdd: async (key, score, value) => { zset(key).set(String(value), Number(score)) },
+  sortedSetRemove: async (key, value) => {
+    const set = store.get(key)
+    if (!set) return
+    set.delete(String(value))
+    if (!set.size) store.delete(key)
+  },
+  sortedSetScore: async (key, value) => store.get(key)?.get(String(value)) ?? null,
+  isSortedSetMember: async (key, value) => !!store.get(key)?.has(String(value)),
+  sortedSetCount: async (key, min, max) => sorted(key)
+    .filter(([, score]) => score >= bound(min, -Infinity) && score <= bound(max, Infinity)).length,
+  getSortedSetRange: async (key, start, stop) => slice(sorted(key), start, stop).map(([value]) => value),
+  getSortedSetRevRange: async (key, start, stop) => slice(sorted(key).reverse(), start, stop).map(([value]) => value),
+  getSortedSetRangeByScore: async (key, start, count, min, max) => {
+    const items = sorted(key)
+      .filter(([, score]) => score >= bound(min, -Infinity) && score <= bound(max, Infinity))
+      .map(([value]) => value)
+    return items.slice(start, count < 0 ? undefined : start + count)
+  },
+  getSortedSetsMembers: async keys => Promise.all(keys.map(key => db.getSortedSetRange(key, 0, -1))),
+}
+
+// Topics: timestamps and main posts come from this map.
+const topics = new Map()
+
+const Topics = {
+  reset: () => topics.clear(),
+  add: (topic) => topics.set(Number(topic.tid), {deleted: 0, postcount: 1, timestamp: Date.now(), ...topic}),
+  getTopicField: async (tid, field) => topics.get(Number(tid))?.[field] ?? null,
+  getTopics: async (tids) => tids.map(tid => topics.get(Number(tid))).filter(Boolean).map(topic => ({...topic})),
+  getMainPost: async (tid) => ({pid: tid, content: `Post of topic ${tid}`}),
+}
+
+const stubs = {
+  winston: {info () {}, warn () {}, error () {}, verbose () {}},
+  validator: {
+    escape: value => String(value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#x27;'),
+  },
+  './src/slugify': value => String(value).toLowerCase().trim()
+    .replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''),
+  './src/database': db,
+  './src/topics': Topics,
+  './src/pubsub': {on () {}},
+  './src/meta': {
+    settings: {
+      // Like NodeBB, settings are kept in the settings:<hash> object.
+      get: async hash => ({...(await db.getObject(`settings:${hash}`))}),
+      set: async (hash, values) => db.setObject(`settings:${hash}`, values),
+    },
+  },
+}
+
+const main = require.main
+const original = main.require.bind(main)
+main.require = (id) => Object.prototype.hasOwnProperty.call(stubs, id) ? stubs[id] : original(id)
+
+const lib = (name) => require(path.join(__dirname, '..', 'lib', name))
+
+module.exports = {db, Topics, lib}
