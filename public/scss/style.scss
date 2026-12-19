@@ -364,6 +364,9 @@
 
 .fte-w1 { width: 1rem; }
 
+// The list editor's move controls show only for a Manual list.
+#fte-editor-topics:not(.fte-manual) .fte-order-col { display: none; }
+
 .featuredTopicsExCards {
   list-style-type: none;
   padding: 0;

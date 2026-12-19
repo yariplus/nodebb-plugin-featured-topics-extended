@@ -116,7 +116,6 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
     const save = days => {
       const slug = $('.fte-editor-list-select').val()
-      const page = $('.fte-topic-list').data('page') || 1
 
       bootstrap.Dropdown.getOrCreateInstance($group.find('.dropdown-toggle').get(0)).hide()
 
@@ -127,13 +126,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
         alerts.success(saved ? translator.compile('fte:expire-saved', saved) : '[[fte:expire-none]]')
 
         // Reload the topics so the expired ones are marked.
-        socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug, page}, (err, data) => {
-          if (err) return alerts.error(err.message)
-
-          app.parseAndTranslate('partials/fte-topic-list', {topics: data.topics, isSelf: ajaxify.data.isSelf}, html => {
-            $('.fte-topic-list').html(html)
-          })
-        })
+        showTopics(theirid, slug)
       })
     }
 
@@ -147,6 +140,75 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       const days = parseInt($(this).find('input').val(), 10)
       if (days > 0) save(days)
       $(this).find('input').val('')
+    })
+  }
+
+  // The editor shows the whole list, in its order, with no pages.
+  const showTopics = (theirid, slug) => {
+    socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug}, (err, data) => {
+      if (err) return alerts.error(err.message)
+
+      app.parseAndTranslate('partials/fte-topic-list', {topics: data.topics, isSelf: ajaxify.data.isSelf}, html => {
+        $('.fte-topic-list').html(html)
+      })
+    })
+  }
+
+  // Moves a topic, then shows the list again. Where to is relative
+  // ({offset}, or {after} or {before} a tid), so it's right even if the list
+  // shown is out of date.
+  const moveTopic = (theirid, tid, where) => {
+    const slug = $('.fte-editor-list-select').val()
+
+    socket.emit('plugins.FeaturedTopicsExtended.moveTopic', {theirid, slug, tid, ...where}, err => {
+      if (err) alerts.error(err.message)
+      showTopics(theirid, slug)
+    })
+  }
+
+  // The move controls show, and dragging works, only in a Manual list.
+  const showSort = sort => {
+    const manual = sort === 'manual'
+
+    $('#fte-editor-list-sort').val(sort)
+    $('#fte-editor-topics').toggleClass('fte-manual', manual)
+    // jQuery UI loads later; setupReorder reads the class when it does.
+    if ($.fn.sortable && $('.fte-topic-list').sortable('instance')) $('.fte-topic-list').sortable(manual ? 'enable' : 'disable')
+  }
+
+  const setupSort = theirid => {
+    $('#fte-editor-list-sort').on('change', function () {
+      const slug = $('.fte-editor-list-select').val()
+
+      socket.emit('plugins.FeaturedTopicsExtended.setListSort', {theirid, slug, sort: $(this).val()}, (err, saved) => {
+        if (err) return alerts.error(err.message)
+
+        showSort(saved)
+        showTopics(theirid, slug)
+      })
+    })
+  }
+
+  const setupReorder = theirid => {
+    $('#fte-editor').on('click', '.fte-move-up, .fte-move-down', function () {
+      const offset = $(this).hasClass('fte-move-up') ? -1 : 1
+
+      moveTopic(theirid, $(this).closest('tr').data('tid'), {offset})
+    })
+
+    app.loadJQueryUI(() => {
+      $('.fte-topic-list').sortable({
+        handle: '.fte-drag',
+        axis: 'y',
+        items: '> tr',
+        disabled: !$('#fte-editor-topics').hasClass('fte-manual'),
+        update: (e, ui) => {
+          const after = ui.item.prev('tr').data('tid')
+          const before = ui.item.next('tr').data('tid')
+
+          moveTopic(theirid, ui.item.data('tid'), after !== undefined ? {after} : {before})
+        },
+      })
     })
   }
 
@@ -195,16 +257,15 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
     $('.fte-editor-list-select').change(function () {
       const slug = $(this).val()
-      const page = 1
 
-      socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug, page}, (err, data) => {
+      socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug}, (err, data) => {
         if (err) return alerts.error(err.message)
 
         app.parseAndTranslate('partials/fte-topic-list', {topics: data.topics, isSelf: ajaxify.data.isSelf}, html => {
           $('.fte-topic-list').html(html)
-          $('.fte-topic-list').data('page', 1)
         })
 
+        showSort(data.list.sort)
         showAutoFeature(theirid, data.list.autoFeature)
         showTags(data.list.autoFeatureTags)
         showExpire(data.list.expireDays)
@@ -229,6 +290,12 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     setupTags(theirid)
     setupExpire(theirid)
 
+    if (ajaxify.data.isSelf) {
+      showSort(ajaxify.data.lists[0].sort)
+      setupSort(theirid)
+      setupReorder(theirid)
+    }
+
     $('#fte-editor').on('click', '.fa-close', function () {
       const slug = $('.fte-editor-list-select').val()
       const tid = $(this).data('tid')
@@ -238,52 +305,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
         if (err) return alerts.error(err.message)
 
         alerts.success('[[fte:topic-unfeatured]]')
-
-        const page = $('.fte-topic-list').data('page')
-
-        socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug, page}, (err, data) => {
-          if (err) return alerts.error(err.message)
-          if (!data || !data.topics) return
-
-          app.parseAndTranslate('partials/fte-topic-list', {topics: data.topics, isSelf: ajaxify.data.isSelf}, html => {
-            $('.fte-topic-list').html(html)
-          })
-        })
-      })
-    })
-
-    $('#fte-editor').on('click', '.fte-topics-list-prev', function () {
-      let page = $('.fte-topic-list').data('page')
-      if (page === 1) return
-
-      page--
-      const slug = $('.fte-editor-list-select').val()
-
-      socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug, page}, (err, data) => {
-        if (err) return alerts.error(err.message)
-        if (!data || !data.topics || !data.topics.length) return
-
-        app.parseAndTranslate('partials/fte-topic-list', {topics: data.topics, isSelf: ajaxify.data.isSelf}, html => {
-          $('.fte-topic-list').html(html)
-          $('.fte-topic-list').data('page', page)
-        })
-      })
-    })
-
-    $('#fte-editor').on('click', '.fte-topics-list-next', function () {
-      let page = $('.fte-topic-list').data('page')
-
-      page++
-      const slug = $('.fte-editor-list-select').val()
-
-      socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug, page}, (err, data) => {
-        if (err) return alerts.error(err.message)
-        if (!data || !data.topics || !data.topics.length) return
-
-        app.parseAndTranslate('partials/fte-topic-list', {topics: data.topics, isSelf: ajaxify.data.isSelf}, html => {
-          $('.fte-topic-list').html(html)
-          $('.fte-topic-list').data('page', page)
-        })
+        showTopics(theirid, slug)
       })
     })
 
@@ -292,7 +314,6 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     if ($('#fte-editor-list-autofeature-tags').length) showTags(ajaxify.data.lists[0].autoFeatureTags)
     showExpire(ajaxify.data.lists[0].expireDays)
     showPrivate(ajaxify.data.lists[0].slug, ajaxify.data.lists[0].isPrivate)
-    $('.fte-topic-list').data('page', 1)
   }
 
 	fte.init = function () {
