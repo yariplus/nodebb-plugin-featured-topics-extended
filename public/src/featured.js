@@ -363,19 +363,25 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     // Bootbox doesn't translate, so its text is translated first.
     $('#fte-editor-list-add').click(async () => {
       bootbox.prompt(await translator.translate('[[fte:create-list]]'), list => {
-        if (!list) return
+        // Cancel gives null. The server checks the name and says what's wrong.
+        if (list === null) return
+
+        list = list.trim()
 
         socket.emit('plugins.FeaturedTopicsExtended.createList', {theirid, list}, (err, created) => {
           if (err) return alerts.error(err.message)
 
           const {name, slug} = created
+          const $select = $('.fte-editor-list-select')
 
           alerts.success(translator.compile('fte:list-created', name))
 
-          $('.fte-editor-list-select')
-            .append($('<option>').val(slug).text(name))
-            .val(slug)
-            .change()
+          // Only add the option once, even if the list is already shown.
+          if (!$select.find('option').filter((i, option) => option.value === slug).length) {
+            $select.append($('<option>').val(slug).text(name))
+          }
+
+          $select.val(slug).change()
         })
       })
     })
