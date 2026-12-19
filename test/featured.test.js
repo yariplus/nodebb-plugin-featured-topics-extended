@@ -181,6 +181,8 @@ test('lists start public, and can be made private (#83)', async () => {
   admins.clear()
   admins.add(9)
 
+  // Lists are ordered by when they were made: make Blog first.
+  await featured.createDefaultFeaturedList(1)
   await featured.createList(1, 'Picks')
   assert.equal(await featured.canViewList(0, 1, 'picks'), true)
 
