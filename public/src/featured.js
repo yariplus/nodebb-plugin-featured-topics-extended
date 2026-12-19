@@ -469,24 +469,24 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
         showPrivate(slug, data.list.isPrivate)
         showAccess(data.list.access)
         showDescription(data.list.description)
+        showView(slug)
       })
-      showView(slug)
     })
 
     $('#fte-editor-list-description').change(function () {
-      const slug = $('.fte-editor-list-select').val()
+      const slug = shownSlug
 
       socket.emit('plugins.FeaturedTopicsExtended.setListDescription', {theirid, slug, description: $(this).val()}, (err, saved) => {
         if (err) return alerts.error(err.message)
 
-        $(this).val(saved)
+        if (isShown(slug)) $(this).val(saved)
         alerts.success('[[fte:list-description-saved]]')
       })
     })
 
     $('#fte-editor-list-access').change(function () {
       const access = $(this).val()
-      const slug = $('.fte-editor-list-select').val()
+      const slug = shownSlug
 
       socket.emit('plugins.FeaturedTopicsExtended.setListAccess', {slug, access}, (err) => {
         if (err) return alerts.error(err.message)
