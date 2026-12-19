@@ -5,6 +5,6 @@
 <!-- IMPORT admin/widgets/fte-widget-sort.tpl -->
 
 <div class="mb-3">
-  <label class="form-label">Max Topics</label>
+  <label class="form-label">{{tx("fte:acp.widget.max-topics")}}</label>
   <input class="form-control" type="text" name="max"/>
 </div>

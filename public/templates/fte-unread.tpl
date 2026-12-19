@@ -7,7 +7,7 @@
     <h2 class="fs-5 fw-semibold tracking-tight mb-3">{title}</h2>
 
     {{{ if !topics.length }}}
-    <div class="alert alert-info" id="category-no-topics">There are no unread topics in {listTitle}.</div>
+    <div class="alert alert-info" id="category-no-topics">{{tx("fte:no-unread", listTitle)}}</div>
     {{{ end }}}
 
     <div class="category">

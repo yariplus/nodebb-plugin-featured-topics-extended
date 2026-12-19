@@ -3,7 +3,7 @@
   <div class="PageNav">
     <nav>
       <!-- IF prevpage -->
-      <a href="{config.relative_path}{featuredRoute}{prevpage}" class="btn btn-light border">&lt; Previous Page</a>
+      <a href="{config.relative_path}{featuredRoute}{prevpage}" class="btn btn-light border">&lt; {{tx("global:pagination.previouspage")}}</a>
       <!-- ENDIF prevpage -->
 
       <!-- BEGIN pages -->
@@ -11,7 +11,7 @@
       <!-- END pages -->
 
       <!-- IF nextpage -->
-      <a href="{config.relative_path}{featuredRoute}{nextpage}" class="btn btn-light border">Next Page &gt;</a>
+      <a href="{config.relative_path}{featuredRoute}{nextpage}" class="btn btn-light border">{{tx("global:pagination.nextpage")}} &gt;</a>
       <!-- ENDIF nextpage -->
     </nav>
   </div>

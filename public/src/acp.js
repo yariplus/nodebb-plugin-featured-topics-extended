@@ -7,7 +7,10 @@
     // The Columns widget takes list slugs: show which lists there are.
     const slugHint = panel.find('.fte-list-slugs')
     if (slugHint.length && !slugHint.text() && ajaxify.data.lists) {
-      slugHint.text(`Lists: ${ajaxify.data.lists.map(list => list.slug).join(', ')}`)
+      const slugs = ajaxify.data.lists.map(list => list.slug).join(', ')
+      app.require('translator')
+        .then(translator => translator.translate(translator.compile('fte:acp.widget.list-slugs', slugs)))
+        .then(text => slugHint.html(text))
     }
 
     let group = panel.find('.fte-list-group')
@@ -39,9 +42,11 @@
       socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {uid: app.user.uid, theirid: 0, slug}, (err, data) => {
         if (err) return app.require('alerts').then(alerts => alerts.error(err.message))
 
-        app.parseAndTranslate('modals/fte-topics-sort', { topics: data.topics }, function (html) {
+        app.parseAndTranslate('modals/fte-topics-sort', { topics: data.topics }, async function (html) {
+          // Bootbox doesn't translate, so the title is translated first.
+          const translator = await app.require('translator')
           const box = bootbox.confirm({
-            title: 'Topic Order',
+            title: await translator.translate('[[fte:acp.widget.topic-order]]'),
             message: $('<a>').append(html).html(),
             callback: function (confirm) {
               if (!confirm) return
