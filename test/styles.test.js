@@ -78,3 +78,56 @@ test('a widget shows a user\'s custom template only while users may have them', 
   assert.equal(styles.forWidget(list, {style: 'custom'}, {allowUserCustom: true}).style, 'custom')
   assert.equal(styles.forWidget({...list, customTrusted: true}, {style: 'custom'}).style, 'custom')
 })
+
+test('image URLs are kept only when safe in CSS url()', () => {
+  const kept = {
+    'https://example.com/a.png': 'https://example.com/a.png',
+    'http://example.com/a b.png?x=1&amp;y=2': 'http://example.com/a%20b.png?x=1&y=2',
+    '//cdn.example.com/a.png': '//cdn.example.com/a.png',
+    '/assets/uploads/files/a.png': '/assets/uploads/files/a.png',
+    '/forum/assets/a (1).png': '/forum/assets/a%20%281%29.png',
+  }
+  Object.entries(kept).forEach(([url, expected]) => assert.equal(styles.cssUrl(url), expected, url))
+
+  const refused = [
+    '', 'x', 'a.png', 'javascript:alert(1)', 'data:image/png;base64,AAAA', 'ftp://example.com/a.png',
+    'x);position:fixed;inset:0;z-index:9999;background:red', 'jav&#x61;script:alert(1)', '&#99999999;',
+    '/\\evil.example/a.png',
+  ]
+  refused.forEach(url => assert.equal(styles.cssUrl(url), '', url))
+
+  // Nothing left in a URL can end url('...') or the declaration.
+  const tricky = [
+    'https://example.com/x);position:fixed;inset:0;background:red;(',
+    "/a.png');background:red;('",
+    '/a.png&quot;);background:red',
+    '/a.png&#41;;background:red',
+    'https://example.com/a\\);b',
+    '/a.png\n);color:red',
+    "//cdn.example.com/a.png');color:red",
+  ]
+  tricky.forEach(url => {
+    const out = styles.cssUrl(url)
+    assert.doesNotMatch(out, /[()'";\\\s<>]/, url)
+    assert.match(out, /^(?:(?:https?:)?\/\/[^/\\]|\/[^/\\])/, url)
+  })
+})
+
+test('a topic gets a safe image URL from its post, or none', async () => {
+  const rendered = []
+  const req = {app: {renderAsync: async (template, data) => { rendered.push(data); return '' }}}
+  const topics = [
+    {tid: 1, post: {content: '<p><img src="x);position:fixed;inset:0;z-index:9999;background:red)" alt=""></p>'}},
+    {tid: 2, post: {content: '<img src="javascript:alert(1)">'}},
+    {tid: 3, post: {content: '<img src="https://example.com/a.png?w=1&amp;h=2">'}},
+    {tid: 4, thumb: '/assets/a);color:red.png', post: {content: ''}},
+  ]
+
+  await styles.render({req, uid: 0, topics, display: {...styles.DEFAULTS, style: 'scout', excerpt: 0}})
+
+  assert.equal(rendered.length, 1)
+  assert.equal(topics[0].imageurl, undefined)
+  assert.equal(topics[1].imageurl, undefined)
+  assert.equal(topics[2].imageurl, 'https://example.com/a.png?w=1&h=2')
+  assert.equal(topics[3].imageurl, '/assets/a%29%3Bcolor:red.png')
+})

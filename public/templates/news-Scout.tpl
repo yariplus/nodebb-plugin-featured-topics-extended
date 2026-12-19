@@ -16,7 +16,7 @@
           <a href="{config.relative_path}/topic/{topics.slug}" class="scout-container">
             <figure class="scout-figure" style="background-color: {topics.user.icon:bgColor};
             <!-- IF topics.imageurl -->
-            background-image: url({topics.imageurl});
+            background-image: url('{topics.imageurl}');
             <!-- END topics.imageurl -->
             "></figure>
             <div class="scout-text">

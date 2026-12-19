@@ -113,6 +113,7 @@ const stubs = {
   './src/utils': {},
 
   './src/meta': {
+    config: {},
     settings: {
       // Like NodeBB, settings are kept in the settings:<hash> object.
       get: async hash => ({...(await db.getObject(`settings:${hash}`))}),
