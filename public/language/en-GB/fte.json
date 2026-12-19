@@ -26,7 +26,7 @@
   "autofeature-categories": "Automatically feature new topics in these categories.",
   "autofeature-categories-saved": "Saved auto feature categories",
   "autofeature-none": "No categories",
-  "autofeature-tags-placeholder": "Add a tag",
+  "autofeature-tags-none": "No tags",
   "autofeature-tags": "Automatically feature topics with these tags.",
   "autofeature-tags-saved": "Saved auto feature tags",
   "expire-days": "Hide topics older than",

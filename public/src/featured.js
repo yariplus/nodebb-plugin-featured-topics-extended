@@ -1,4 +1,4 @@
-define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categoryFilter', 'autocomplete', 'bootstrap'], function (alerts, bootbox, translator, api, categoryFilter, autocomplete, bootstrap) {
+define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categoryFilter', 'bootstrap'], function (alerts, bootbox, translator, api, categoryFilter, bootstrap) {
 	let fte = {}
 
   // Blog and the global lists are always public.
@@ -58,45 +58,89 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     )
   }
 
-  // The auto-feature tags use core's tag input. showTags fills it without
-  // saving; a change the user makes is saved at once.
-  let showingTags = false
-  const showTags = tags => {
-    const $tags = $('#fte-editor-list-autofeature-tags')
-    showingTags = true
-    $tags.tagsinput('removeAll')
-    tags.forEach(tag => $tags.tagsinput('add', tag))
-    showingTags = false
-  }
+  // The auto-feature tags use core's tag filter dropdown: tick the forum's
+  // tags, search for more, and the choice is saved when it closes. The list
+  // is filled here rather than by core's tagFilter, so the list's own tags
+  // always show (and can be unticked) even if no topic uses them, and there's
+  // no "All tags" item.
+  const showTags = async (theirid, tags) => {
+    const $container = $('#fte-editor-list-autofeature-tags')
+    if (!$container.length) return
 
-  const setupTags = theirid => {
-    const $tags = $('#fte-editor-list-autofeature-tags')
-    if (!$tags.length) return
+    let saved = tags.slice()
+    let selected = tags.slice()
 
-    $tags.tagsinput({tagClass: 'badge rounded-1 fw-normal', confirmKeys: [13, 44], trimValue: true})
-    const $wrapper = $tags.siblings('.bootstrap-tagsinput').addClass('tag-list border-0 p-0 m-0')
-    const $input = $wrapper.find('input')
+    const html = await app.parseAndTranslate('partials/tags/filter-dropdown-left', {tagItems: []})
+    $container.empty().append(html)
 
-    // Picking a suggestion adds it, as pressing Enter does.
-    autocomplete.tag($input, () => {
-      const e = $.Event('keypress')
-      e.which = 13
-      setTimeout(() => $input.trigger(e), 100)
+    const $dropdown = $container.find('[component="tag/filter"]')
+    const $search = $dropdown.find('[component="tag/filter/search"]').removeClass('hidden')
+    const $input = $search.find('input')
+    $dropdown.find('.dropdown-toggle')
+      .removeClass('btn-ghost btn-sm')
+      .addClass('btn-outline-secondary w-100 justify-content-between text-start')
+    labelTags($dropdown, saved)
+
+    const render = async found => {
+      const query = $input.val().trim().toLowerCase()
+      const values = [...selected.filter(tag => !query || tag.toLowerCase().includes(query)), ...found.map(tag => tag.value)]
+      const tagItems = [...new Set(values)].map(value => ({value, selected: selected.includes(value)}))
+
+      const html = await app.parseAndTranslate('partials/tags/filter-dropdown-left', {tagItems})
+      $dropdown.find('[component="tag/filter/list"]').html(html.find('[component="tag/filter/list"]').html())
+      $dropdown.find('[component="tag/filter/list"] [data-tag=""]').remove()
+
+      const bsDropdown = bootstrap.Dropdown.getInstance($dropdown.find('.dropdown-toggle').get(0))
+      if (bsDropdown) bsDropdown.update()
+    }
+
+    // Without a query, core sends the forum's most used tags.
+    const load = () => {
+      socket.emit('topics.tagFilterSearch', {query: $input.val().trim()}, (err, found) => render(err ? [] : found || []))
+    }
+
+    $dropdown.on('show.bs.dropdown', () => {
+      $input.val('')
+      load()
+    })
+    $dropdown.on('shown.bs.dropdown', () => $input.trigger('focus'))
+    $input.on('input', utils.debounce(load, 300))
+    $search.on('click', e => e.stopPropagation())
+
+    $dropdown.on('click', '[component="tag/filter/list"] [data-tag]', function (e) {
+      e.preventDefault()
+      e.stopPropagation()
+
+      const tag = this.getAttribute('data-tag')
+      selected = selected.includes(tag) ? selected.filter(value => value !== tag) : [...selected, tag]
+      $(this).find('[component="tag/select/icon"]').toggleClass('invisible', !selected.includes(tag))
     })
 
-    $tags.on('itemAdded itemRemoved', () => {
-      if (showingTags) return
+    $dropdown.on('hidden.bs.dropdown', () => {
+      if ([...selected].sort().join() === [...saved].sort().join()) return
 
       const slug = $('.fte-editor-list-select').val()
 
-      socket.emit('plugins.FeaturedTopicsExtended.setAutoFeatureTags', {theirid, slug, tags: $tags.val()}, (err, saved) => {
+      socket.emit('plugins.FeaturedTopicsExtended.setAutoFeatureTags', {theirid, slug, tags: selected.join(',')}, (err, cleaned) => {
         if (err) return alerts.error(err.message)
 
-        // The server cleans tags as NodeBB does, so show what it kept.
-        showTags(saved)
+        // The server cleans tags as NodeBB does, so keep what it kept.
+        saved = cleaned.slice()
+        selected = cleaned.slice()
+        labelTags($dropdown, saved)
         alerts.success('[[fte:autofeature-tags-saved]]')
       })
     })
+  }
+
+  // Names the chosen tags on the dropdown's button.
+  const labelTags = async ($dropdown, tags) => {
+    const label = tags.length ? tags.join(', ') : await translator.translate('[[fte:autofeature-tags-none]]')
+
+    $dropdown.find('.dropdown-toggle').empty().append(
+      $('<span class="text-truncate">').text(label),
+      $('<span class="caret">')
+    )
   }
 
   // The days dropdown shows the list's setting and saves a pick at once.
@@ -267,7 +311,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
         showSort(data.list.sort)
         showAutoFeature(theirid, data.list.autoFeature)
-        showTags(data.list.autoFeatureTags)
+        showTags(theirid, data.list.autoFeatureTags)
         showExpire(data.list.expireDays)
         showPrivate(slug, data.list.isPrivate)
       })
@@ -287,7 +331,6 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       })
     })
 
-    setupTags(theirid)
     setupExpire(theirid)
 
     if (ajaxify.data.isSelf) {
@@ -311,7 +354,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
     $('.fte-editor-list-select').val($('.fte-editor-list-select [selected]').val())
     showAutoFeature(theirid, ajaxify.data.lists[0].autoFeature)
-    if ($('#fte-editor-list-autofeature-tags').length) showTags(ajaxify.data.lists[0].autoFeatureTags)
+    showTags(theirid, ajaxify.data.lists[0].autoFeatureTags)
     showExpire(ajaxify.data.lists[0].expireDays)
     showPrivate(ajaxify.data.lists[0].slug, ajaxify.data.lists[0].isPrivate)
   }
