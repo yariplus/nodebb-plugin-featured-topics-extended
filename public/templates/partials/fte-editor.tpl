@@ -1,14 +1,20 @@
 <div id="fte-editor">
-  <!-- IF isSelf -->
-  <div class="clearfix">
-    <button id="fte-editor-list-add" class="btn btn-primary float-end ms-1">{{tx("fte:new-list")}}</button>
-    <button id="fte-editor-list-delete" class="btn btn-danger float-end">{{tx("fte:delete-list")}}</button>
-  </div>
-  <!-- ENDIF isSelf -->
-
   <div class="row">
     <div class="col-sm-12 col-md-12">
-      <!-- IMPORT partials/fte-list-select.tpl -->
+      <div class="mb-3">
+        <label class="form-label" for="fte-editor-list-select">{{tx("fte:featured-topic-list")}}</label>
+        <div class="input-group">
+          <select id="fte-editor-list-select" class="form-select fte-editor-list-select" name="slug-select">
+            {{{ each lists }}}
+            <option value="{./slug}" {{{ if @first }}}selected="selected"{{{ end }}}>{./userTitle}</option>
+            {{{ end }}}
+          </select>
+          {{{ if isSelf }}}
+          <button id="fte-editor-list-add" class="btn btn-primary" type="button">{{tx("fte:new-list")}}</button>
+          <button id="fte-editor-list-delete" class="btn btn-danger" type="button">{{tx("fte:delete-list")}}</button>
+          {{{ end }}}
+        </div>
+      </div>
 
       <!-- IF isSelf -->
       <!-- IF theirid -->
@@ -20,23 +26,41 @@
       <!-- ENDIF theirid -->
       <div class="mb-3">
         <label class="form-label" for="fte-editor-list-autofeature">{{tx("fte:autofeature-categories")}}</label>
-        <div class="input-group">
-          <input id="fte-editor-list-autofeature" class="form-control" type="text" value="{list.autoFeature}"/>
-          <button id="fte-editor-list-autofeature-save" class="btn btn-success" type="button">{{tx("global:save")}}</button>
-        </div>
+        <!-- Filled in by featured.js with NodeBB's category filter dropdown. -->
+        <div id="fte-editor-list-autofeature"></div>
       </div>
       <div class="mb-3">
         <label class="form-label" for="fte-editor-list-autofeature-tags">{{tx("fte:autofeature-tags")}}</label>
-        <div class="input-group">
-          <input id="fte-editor-list-autofeature-tags" class="form-control" type="text" value="{list.autoFeatureTags}" placeholder="news, announcements"/>
-          <button id="fte-editor-list-autofeature-tags-save" class="btn btn-success" type="button">{{tx("global:save")}}</button>
+        <!-- Made a tag input by featured.js. Each change is saved. -->
+        <div class="form-control p-1">
+          <input id="fte-editor-list-autofeature-tags" type="text" placeholder="{{tx("fte:autofeature-tags-placeholder")}}"/>
         </div>
       </div>
       <div class="mb-3">
         <label class="form-label" for="fte-editor-list-expire">{{tx("fte:expire-days")}}</label>
-        <div class="input-group">
-          <input id="fte-editor-list-expire" class="form-control" type="number" min="0" step="1" value="{list.expireDays}"/>
-          <button id="fte-editor-list-expire-save" class="btn btn-success" type="button">{{tx("global:save")}}</button>
+        <div id="fte-editor-list-expire-group" class="dropdown">
+          <button id="fte-editor-list-expire" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="fte-expire-label text-truncate"></span>
+            <span class="caret"></span>
+          </button>
+          <ul class="dropdown-menu p-1">
+            <li><a class="dropdown-item rounded-1" href="#" data-days="0">{{tx("fte:expire-never")}}</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item rounded-1" href="#" data-days="1">{{tx("fte:expire-one-day")}}</a></li>
+            <li><a class="dropdown-item rounded-1" href="#" data-days="3">{{tx("fte:expire-n-days", "3")}}</a></li>
+            <li><a class="dropdown-item rounded-1" href="#" data-days="7">{{tx("fte:expire-n-days", "7")}}</a></li>
+            <li><a class="dropdown-item rounded-1" href="#" data-days="14">{{tx("fte:expire-n-days", "14")}}</a></li>
+            <li><a class="dropdown-item rounded-1" href="#" data-days="30">{{tx("fte:expire-n-days", "30")}}</a></li>
+            <li><a class="dropdown-item rounded-1" href="#" data-days="90">{{tx("fte:expire-n-days", "90")}}</a></li>
+            <li><a class="dropdown-item rounded-1" href="#" data-days="365">{{tx("fte:expire-n-days", "365")}}</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li class="px-2 py-1">
+              <form class="fte-expire-custom input-group input-group-sm">
+                <input class="form-control" type="number" min="1" step="1" placeholder="{{tx("fte:expire-custom")}}" aria-label="{{tx("fte:expire-custom")}}"/>
+                <button class="btn btn-primary" type="submit">{{tx("fte:expire-set")}}</button>
+              </form>
+            </li>
+          </ul>
         </div>
       </div>
       <!-- ENDIF isSelf -->
