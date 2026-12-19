@@ -17,8 +17,8 @@
         </div>
 
         <div class="user-img-container">
-          <!-- IF topics.thumb -->
-          <img src="{topics.thumb}" align="left" itemprop="image" />
+          <!-- IF topics.imageurl -->
+          <img src="{topics.imageurl}" align="left" itemprop="image" />
           <!-- ELSE -->
             <a href="<!-- IF topics.user.userslug -->{config.relative_path}/user/{topics.user.userslug}<!-- ELSE -->#<!-- ENDIF topics.user.userslug -->">
             <!-- IF topics.user.picture -->
@@ -28,7 +28,7 @@
             <!-- ENDIF topics.user.picture -->
             <span component="user/status" class="border border-white border-2 rounded-circle status {topics.user.status}" title="{{tx(concat("global:", topics.user.status))}}" aria-label="{{tx(concat("global:", topics.user.status))}}"></span>
             </a>
-          <!-- ENDIF topics.thumb -->
+          <!-- ENDIF topics.imageurl -->
         </div>
 
         <div class="messageContent">

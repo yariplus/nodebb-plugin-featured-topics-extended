@@ -1,4 +1,4 @@
-<div data-widget="featuredTopicsExBlocks" data-fte-widget="{fteWidget}">
+<div data-widget="featuredTopicsExBlocks">
   <div class="row grid" data-fte-items itemscope itemtype="http://www.schema.org/ItemList">
     <!-- BEGIN topics -->
     <div class="grid-item col-lg-3 col-md-6 col-sm-12 ftx-block-item" data-tid="{topics.tid}">
@@ -12,9 +12,9 @@
               background-position: {backgroundPosition};
               color: {topics.category.color};
               opacity: {backgroundOpacity};
-              <!-- IF topics.thumb -->background-image: url({topics.thumb});<!-- ELSE -->
+              <!-- IF topics.imageurl -->background-image: url('{topics.imageurl}');<!-- ELSE -->
                 <!-- IF topics.category.backgroundImage -->background-image: url({topics.category.backgroundImage});<!-- ENDIF topics.category.backgroundImage -->
-              <!-- ENDIF topics.thumb -->
+              <!-- ENDIF topics.imageurl -->
             <!-- IF topics.category.bgColor -->background-color: {topics.category.bgColor};<!-- ENDIF topics.category.bgColor -->
             "></div>
           </a>
