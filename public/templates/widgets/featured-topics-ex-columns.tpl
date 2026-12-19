@@ -23,7 +23,7 @@
         </li>
         <!-- END lists.topics -->
         <!-- IF !lists.topics.length -->
-        <li class="list-group-item text-muted small">No topics yet.</li>
+        <li class="list-group-item text-muted small">{{tx("fte:no-topics")}}</li>
         <!-- ENDIF !lists.topics.length -->
       </ul>
     </div>

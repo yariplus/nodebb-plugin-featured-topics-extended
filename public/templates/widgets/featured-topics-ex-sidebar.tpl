@@ -21,7 +21,7 @@
       <span>by <a href="<!-- IF topics.user.userslug -->{config.relative_path}/user/{topics.user.userslug}<!-- ELSE -->#<!-- ENDIF topics.user.userslug -->">{topics.user.username}</a></span>
       <!-- IF topics.fteVotes --><span class="ms-2">{{topics.fteVotes}}</span><!-- ENDIF topics.fteVotes -->
       <br>
-			<span class="float-end">posted <a href="{config.relative_path}/topic/{topics.slug}"><span class="timeago" title="{topics.timestampISO}"></span></a></span>
+			<span class="float-end">{{tx("fte:posted")}} <a href="{config.relative_path}/topic/{topics.slug}"><span class="timeago" title="{topics.timestampISO}"></span></a></span>
 		</li>
 		<!-- END topics -->
 	</ul>

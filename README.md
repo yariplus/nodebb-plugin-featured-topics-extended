@@ -66,3 +66,5 @@ Upvote and downvote buttons for each topic's first post can be turned on for eac
 ## Development
 
 `npm test` runs the tests with Node's built-in test runner. They don't need NodeBB: `test/mocks.js` stands in for the NodeBB modules the plugin loads, including an in-memory database.
+
+The plugin's text is in `public/language/<language>/fte.json`. Templates use NodeBB's `{{tx("fte:key")}}` helper, and client scripts use `[[fte:key]]` keys (translated before they're passed to bootbox, which doesn't translate). Keys missing from a language fall back to English.
