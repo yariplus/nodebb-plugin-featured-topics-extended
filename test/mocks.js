@@ -72,6 +72,13 @@ const Topics = {
   getMainPost: async (tid) => ({pid: tid, content: `Post of topic ${tid}`}),
 }
 
+// Admins, by uid.
+const admins = new Set()
+
+const User = {
+  isAdministrator: async uid => admins.has(Number(uid)),
+}
+
 const stubs = {
   winston: {info () {}, warn () {}, error () {}, verbose () {}},
   validator: {
@@ -83,6 +90,7 @@ const stubs = {
     .replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''),
   './src/database': db,
   './src/topics': Topics,
+  './src/user': User,
   './src/pubsub': {on () {}},
   './src/meta': {
     settings: {
@@ -99,4 +107,4 @@ main.require = (id) => Object.prototype.hasOwnProperty.call(stubs, id) ? stubs[i
 
 const lib = (name) => require(path.join(__dirname, '..', 'lib', name))
 
-module.exports = {db, Topics, lib}
+module.exports = {db, Topics, admins, lib}

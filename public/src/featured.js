@@ -1,9 +1,16 @@
-define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, bootbox, utils) {
+define('forum/fte-featured', ['alerts', 'bootbox', 'translator'], function (alerts, bootbox, translator) {
 	let fte = {}
 
+  // Blog and the global lists are always public.
+  const showPrivate = (slug, isPrivate) => {
+    $('#fte-editor-list-private-group').toggleClass('d-none', slug === 'blog')
+    $('#fte-editor-list-private').prop('checked', !!isPrivate)
+  }
+
   fte.setupEditor = (theirid) => {
-    $('#fte-editor-list-add').click(() => {
-      bootbox.prompt('Create a list', list => {
+    // Bootbox doesn't translate, so its text is translated first.
+    $('#fte-editor-list-add').click(async () => {
+      bootbox.prompt(await translator.translate('[[fte:create-list]]'), list => {
         if (!list) return
 
         socket.emit('plugins.FeaturedTopicsExtended.createList', {theirid, list}, (err, created) => {
@@ -11,7 +18,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, b
 
           const {name, slug} = created
 
-          alerts.success(`Created list <b>${utils.escapeHTML(name)}</b>!`)
+          alerts.success(translator.compile('fte:list-created', name))
 
           $('.fte-editor-list-select')
             .append($('<option>').val(slug).text(name))
@@ -21,19 +28,20 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, b
       })
     })
 
-    $('#fte-editor-list-delete').click(() => {
+    $('#fte-editor-list-delete').click(async () => {
       const slug = $('.fte-editor-list-select').val()
-      const list = utils.escapeHTML($('.fte-editor-list-select option:selected').text())
+      // compile escapes the name, so it can't add HTML or break the translation.
+      const list = $('.fte-editor-list-select option:selected').text()
 
-      if (slug === 'news' || slug === 'blog') return alerts.error(`Cannot delete list ${list}.`)
+      if (slug === 'news' || slug === 'blog') return alerts.error(translator.compile('fte:list-cannot-delete', list))
 
-      bootbox.confirm(`Are you sure you want to delete the list <b>${list}</b>?`, confirm => {
+      bootbox.confirm(await translator.translate(translator.compile('fte:list-delete-confirm', list)), confirm => {
         if (!confirm) return
 
         socket.emit('plugins.FeaturedTopicsExtended.deleteList', {theirid, slug}, err => {
           if (err) return alerts.error(err.message)
 
-          alerts.success(`Deleted list <b>${list}</b>!`)
+          alerts.success(translator.compile('fte:list-deleted', list))
 
           $('.fte-editor-list-select option:selected').remove()
           $(`.fte-editor-list-select`).val($(`.fte-editor-list-select option`).first().val())
@@ -57,6 +65,21 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, b
         $('#fte-editor-list-autofeature').val(data.list.autoFeature.join(','))
         $('#fte-editor-list-autofeature-tags').val(data.list.autoFeatureTags.join(', '))
         $('#fte-editor-list-expire').val(data.list.expireDays)
+        showPrivate(slug, data.list.isPrivate)
+      })
+    })
+
+    $('#fte-editor-list-private').change(function () {
+      const isPrivate = $(this).is(':checked')
+      const slug = $('.fte-editor-list-select').val()
+
+      socket.emit('plugins.FeaturedTopicsExtended.setListPrivate', {theirid, slug, isPrivate}, (err, saved) => {
+        if (err) {
+          $(this).prop('checked', !isPrivate)
+          return alerts.error(err.message)
+        }
+
+        alerts.success(saved ? '[[fte:list-made-private]]' : '[[fte:list-made-public]]')
       })
     })
 
@@ -67,7 +90,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, b
       socket.emit('plugins.FeaturedTopicsExtended.setAutoFeature', {theirid, slug, autoFeature}, (err, data) => {
         if (err) return alerts.error(err.message)
 
-        alerts.success('Save auto feature')
+        alerts.success('[[fte:autofeature-categories-saved]]')
       })
     })
 
@@ -79,7 +102,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, b
         if (err) return alerts.error(err.message)
 
         $('#fte-editor-list-autofeature-tags').val(saved.join(', '))
-        alerts.success('Saved auto feature tags')
+        alerts.success('[[fte:autofeature-tags-saved]]')
       })
     })
 
@@ -91,7 +114,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, b
         if (err) return alerts.error(err.message)
 
         $('#fte-editor-list-expire').val(saved)
-        alerts.success(saved ? `Topics older than ${saved} days are hidden` : 'Every topic is shown')
+        alerts.success(saved ? translator.compile('fte:expire-saved', saved) : '[[fte:expire-none]]')
 
         // Reload the topics so the expired ones are marked.
         socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug, page: $('.fte-topic-list').data('page')}, (err, data) => {
@@ -112,7 +135,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, b
       socket.emit('plugins.FeaturedTopicsExtended.unfeatureTopic', {theirid, slug, tid}, (err, data) => {
         if (err) return alerts.error(err.message)
 
-        alerts.success('Unfeatured topic')
+        alerts.success('[[fte:topic-unfeatured]]')
 
         const page = $('.fte-topic-list').data('page')
 
@@ -166,6 +189,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, b
     $('#fte-editor-list-autofeature').val(ajaxify.data.lists[0].autoFeature.join(','))
     $('#fte-editor-list-autofeature-tags').val(ajaxify.data.lists[0].autoFeatureTags.join(', '))
     $('#fte-editor-list-expire').val(ajaxify.data.lists[0].expireDays)
+    showPrivate(ajaxify.data.lists[0].slug, ajaxify.data.lists[0].isPrivate)
     $('.fte-topic-list').data('page', 1)
   }
 

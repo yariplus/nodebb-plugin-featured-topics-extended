@@ -144,11 +144,11 @@ $(window).on('action:ajaxify.end', async () => {
   })
 
   function openTopicsListModal (theirid) {
-    if ($('#featured-topics-ex-modal').length) return alerts.error('Already editing featured topics.')
+    if ($('#featured-topics-ex-modal').length) return alerts.error('[[fte:already-editing]]')
 
     socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopicsLists', {theirid}, (err, lists) => {
       if (err) return alerts.error(err.message)
-      if (!lists || !lists.length) return alerts.error('Unable to get featured topic lists.')
+      if (!lists || !lists.length) return alerts.error('[[fte:no-lists]]')
 
       openModal(theirid, lists)
     })
@@ -157,23 +157,30 @@ $(window).on('action:ajaxify.end', async () => {
   function openModal (theirid, lists) {
     app.loadJQueryUI(async () => {
       const {tid, title} = ajaxify.data
+      const translator = await app.require('translator')
+      // Bootbox doesn't translate, so its text is translated first.
+      const [dialogTitle, cancelLabel, addLabel] = await Promise.all([
+        translator.compile('fte:featuring-topic', title),
+        '[[global:cancel]]',
+        '[[fte:add-topic]]',
+      ].map(text => translator.translate(text)))
 
       if (!tid) return console.log('No tid for featured topic modal.')
 
       Bootbox.dialog({
         size: 'large',
-        title: `Featuring topic: "${title}"`,
+        title: dialogTitle,
         message: await app.parseAndTranslate('modals/fte-listselect', { lists, title }),
         show: true,
         onEscape: true,
         buttons: {
           'cancel': {
-            label: 'Cancel',
+            label: cancelLabel,
             className: 'btn-link',
             callback: () => {}
           },
           'accept': {
-            label: 'Add Topic',
+            label: addLabel,
             className: 'btn-primary',
             callback: () => {
               socket.emit('plugins.FeaturedTopicsExtended.featureTopic', {
@@ -183,7 +190,7 @@ $(window).on('action:ajaxify.end', async () => {
               }, err => {
                 if (err) return alerts.error(err.message)
 
-                alerts.success('Featured Topic')
+                alerts.success('[[fte:topic-featured]]')
               })
             }
           }

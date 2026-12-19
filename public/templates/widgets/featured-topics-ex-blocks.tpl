@@ -23,9 +23,9 @@
               <!-- IF topics.category.icon --><i class="fa {topics.category.icon} fa-4x"></i><!-- ENDIF topics.category.icon -->
             </div>
             <span class="badge" style="display:none;">
-              <i class="fa fa-chevron-up" data-bs-toggle="tooltip" title="Upvotes"></i> <span class="human-readable-number" title="{topics.votes}"></span>&nbsp;
-              <i class="fa fa-pencil" data-bs-toggle="tooltip" title="Posts"></i> <span class="human-readable-number" title=""></span>&nbsp;
-              <i class="fa fa-eye" data-bs-toggle="tooltip" title="Views"></i> <span class="human-readable-number" title=""></span>
+              <i class="fa fa-chevron-up" data-bs-toggle="tooltip" title="{{tx("fte:upvotes")}}"></i> <span class="human-readable-number" title="{topics.votes}"></span>&nbsp;
+              <i class="fa fa-pencil" data-bs-toggle="tooltip" title="{{tx("global:posts")}}"></i> <span class="human-readable-number" title=""></span>&nbsp;
+              <i class="fa fa-eye" data-bs-toggle="tooltip" title="{{tx("global:views")}}"></i> <span class="human-readable-number" title=""></span>
             </span>
           </div>
         </div>
