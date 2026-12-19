@@ -179,3 +179,32 @@ test('only the widgets between news topics are rendered, and only visible ones',
   assert.equal(payload.area.url, '/news')
   assert.deepEqual(payload.templateData.config, {relative_path: ''})
 })
+
+test('a post\'s first image skips emoji', () => {
+  const emoji = '<img class="not-responsive emoji emoji-android emoji--smile" src="/plugins/emoji/smile.png" alt=":smile:">'
+  const cases = [
+    [`<p>${emoji} Look <img src="/assets/a.png" alt=""></p>`, '/assets/a.png'],
+    ['<img src="/e.png" alt=":)" class="emoji"><img src="/b.png">', '/b.png'],
+    ['<img class=\'Emoji\' src="/e.png"><img src=\'/c.png\'>', '/c.png'],
+    // Only the real class and src attributes count, not text inside others.
+    ['<img alt="emoji > src=\'/no.png\'" data-class="emoji" src="/d.png">', '/d.png'],
+    ['<IMG SRC=/e.png>', '/e.png'],
+    [emoji, undefined],
+    ['<p>No images</p>', undefined],
+    [undefined, undefined],
+  ]
+  cases.forEach(([html, expected]) => assert.equal(styles.firstImage(html), expected, html))
+})
+
+test('a topic that opens with an emoji gets its first real image', async () => {
+  const req = {app: {renderAsync: async () => ''}}
+  const topics = [
+    {tid: 1, post: {content: '<p><img class="emoji" src="/plugins/emoji/wave.png" alt=":wave:"> Hi <img src="/assets/a.png"></p>'}},
+    {tid: 2, post: {content: '<p><img class="emoji" src="/plugins/emoji/wave.png" alt=":wave:"> Hi</p>'}},
+  ]
+
+  await styles.render({req, uid: 0, topics, display: {...styles.DEFAULTS, style: 'blocks', excerpt: 0}})
+
+  assert.equal(topics[0].imageurl, '/assets/a.png')
+  assert.equal(topics[1].imageurl, undefined)
+})
