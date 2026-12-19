@@ -219,3 +219,25 @@ test('Blog and global lists are always public (#83)', async () => {
   assert.equal(await featured.canViewList(0, 0, 'announcements'), true)
   assert.equal(await featured.canViewList(0, 1, 'nope'), false)
 })
+
+test('widgets sort newest first, oldest first or by votes', async () => {
+  await featured.createList(0, 'Picks')
+  const votes = {1: [2, 0], 2: [0, 0], 3: [5, 1], 4: [0, 3]}
+  for (const tid of [1, 2, 3, 4]) {
+    Topics.add({tid, timestamp: tid * 1000, upvotes: votes[tid][0], downvotes: votes[tid][1]})
+    await featured.featureTopic(0, tid, 'picks')
+  }
+  const tids = async (sort, count = 3) => (await featured.getWidgetTopics(0, 0, 'picks', count, sort)).map(topic => topic.tid)
+
+  assert.deepEqual(await tids('reverse'), [4, 3, 2])
+  assert.deepEqual(await tids(undefined), [4, 3, 2])
+  assert.deepEqual(await tids('chronological'), [1, 2, 3])
+  assert.deepEqual(await tids('votes'), [3, 1, 2])
+  assert.deepEqual(await tids('votes', 10), [3, 1, 2, 4])
+
+  // Expired topics are left out, as in the list.
+  await featured.setExpireDays(0, 'picks', 1)
+  assert.deepEqual(await tids('chronological'), [])
+
+  assert.deepEqual(await featured.getWidgetTopics(0, 0, 'nope', 3, 'votes'), [])
+})
