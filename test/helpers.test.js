@@ -41,3 +41,16 @@ test('clip shortens HTML to a number of characters', () => {
   assert.ok(clipped.length < 60)
   assert.match(clipped, /<\/p>$/)
 })
+
+test('clipChars counts only the visible text, not the markup', () => {
+  const html = '<p>Hello <a href="https://example.com/a/very/long/link/address/here" rel="nofollow ugc">world</a>, this is the post text.</p>'
+
+  // 39 characters of text: nothing to clip, however long the link address.
+  assert.equal(helpers.clipChars(html, 40), html)
+})
+
+test('clipChars clips the text and closes the tags left open', () => {
+  const clipped = helpers.clipChars('<p>Hello <strong>bold words here</strong> and more text after them.</p>', 15)
+
+  assert.equal(clipped, '<p>Hello <strong>bold w...</strong></p>')
+})
