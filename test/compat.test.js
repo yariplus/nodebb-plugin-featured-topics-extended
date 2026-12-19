@@ -62,7 +62,8 @@ test('the old global display settings move onto every list, once', async () => {
 
   const saved = await db.getObject('settings:featured-topics-extended')
   assert.equal(saved.newsTemplate, undefined)
-  assert.equal(saved.customTemplate, undefined)
+  // No list took the custom template, so it isn't thrown away.
+  assert.equal(saved.customTemplate, '<b>x</b>')
   assert.equal(saved.newsHideAnon, 'on')
 
   // Once: a list changed afterwards keeps its change.
@@ -84,6 +85,58 @@ test('a custom template moves onto the lists as the admin wrote it', async () =>
   assert.equal(list.style, 'custom')
   assert.equal(list.customTemplate, '<b>{topics.title}</b>')
   assert.equal(list.customTrusted, 1)
+})
+
+test('a News widget with the Custom template keeps showing it when the news page had another style', async () => {
+  const compat = lib('compat')
+  const styles = lib('styles')
+  const featured = lib('featured')
+
+  await db.setObject('settings:featured-topics-extended', {newsTemplate: 'Porta', customTemplate: '<b>{topics.title}</b>'})
+  await db.sortedSetAdd('fte:0:lists', 1, 'News')
+  await db.setObject('fte:0:list:News', {name: 'News', slug: 'news'})
+  await db.sortedSetAdd('fte:0:lists', 2, 'Picks')
+  await db.setObject('fte:0:list:Picks', {name: 'Picks', slug: 'picks'})
+  await db.setObject('fte:0:lists:slugs', {news: 'News', picks: 'Picks'})
+  await db.setObject('widgets:global', {
+    sidebar: JSON.stringify([{widget: 'featuredTopicsExNews', data: {slug: 'news', template: 'custom'}}]),
+  })
+
+  await compat.migrate()
+
+  const news = await db.getObject('fte:0:list:News')
+  // The news page keeps its own style; the template is there for the widget.
+  assert.equal(news.style, 'porta')
+  assert.equal(news.customTemplate, '<b>{topics.title}</b>')
+  assert.equal(news.customTrusted, 1)
+  assert.equal((await db.getObject('fte:0:list:Picks')).customTemplate, undefined)
+  assert.equal((await db.getObject('settings:featured-topics-extended')).customTemplate, undefined)
+
+  const widget = JSON.parse((await db.getObject('widgets:global')).sidebar)[0]
+  assert.equal(widget.widget, 'featuredTopicsEx')
+  const display = styles.forWidget(await featured.getListDisplay(0, 'News'), widget.data)
+  assert.equal(display.style, 'custom')
+  assert.equal(display.customTemplate, '<b>{topics.title}</b>')
+})
+
+test('the old custom template stays in the settings if no list took it', async () => {
+  const compat = lib('compat')
+
+  await db.setObject('settings:featured-topics-extended', {newsTemplate: 'Porta', customTemplate: '<b>x</b>'})
+  await db.sortedSetAdd('fte:0:lists', 1, 'News')
+  await db.setObject('fte:0:list:News', {name: 'News', slug: 'news'})
+  await db.setObject('fte:0:lists:slugs', {news: 'News'})
+  // A Custom News widget for a list that's gone.
+  await db.setObject('widgets:global', {
+    sidebar: JSON.stringify([{widget: 'featuredTopicsExNews', data: {slug: 'gone', template: 'custom'}}]),
+  })
+
+  await compat.migrate()
+
+  assert.equal((await db.getObject('fte:0:list:News')).customTemplate, undefined)
+  const saved = await db.getObject('settings:featured-topics-extended')
+  assert.equal(saved.customTemplate, '<b>x</b>')
+  assert.equal(saved.newsTemplate, undefined)
 })
 
 test('placed widgets of every old type become Featured Topics widgets, once', async () => {
