@@ -8,7 +8,17 @@
   // a preview of the style, and only the fields the widget's style uses.
   function init (panel) {
     const group = panel.find('.fte-list-group')
-    if (!group.length || group.children().length || !ajaxify.data.lists) return
+    if (!group.length || !ajaxify.data.lists) return
+    if (group.children().length) {
+      if (panel.get(0).fteReady) return
+      // Core's "Clone from" copies a set-up panel with its jQuery handlers,
+      // which still act on the original panel. A DOM property isn't copied,
+      // so a copy is told apart, loses those handlers and is set up anew.
+      panel.off('.fte')
+      panel.find('.fte-list-columns, .fte-list-preview, .fte-pick').off('.fte')
+      group.empty()
+    }
+    panel.get(0).fteReady = true
 
     const lists = ajaxify.data.lists
     const $slugs = panel.find('[name="slugs"]')
@@ -40,7 +50,7 @@
 
     // One list: a pick replaces it and closes the menu. Columns: picks
     // toggle, the menu stays open, and at least one stays picked.
-    $menu.on('click', '[data-slug]', function (e) {
+    $menu.on('click.fte', '[data-slug]', function (e) {
       e.preventDefault()
       e.stopPropagation()
       const slug = this.dataset.slug
@@ -57,13 +67,13 @@
     })
 
     // Turning columns off keeps the first list.
-    $columns.on('click', () => {
+    $columns.on('click.fte', () => {
       multiple = !multiple
       if (!multiple) chosen = chosen.slice(0, 1)
       update()
     })
 
-    panel.find('.fte-list-preview').on('click', () => preview(panel, effectiveStyles(), multiple))
+    panel.find('.fte-list-preview').on('click.fte', () => preview(panel, effectiveStyles(), multiple))
 
     const $pick = panel.find('.fte-pick')
     const pick = value => {
@@ -71,11 +81,11 @@
       withBootstrap(bootstrap => bootstrap.Dropdown.getOrCreateInstance($pick.find('.dropdown-toggle').get(0)).hide())
       update()
     }
-    $pick.on('click', '[data-value]', function (e) {
+    $pick.on('click.fte', '[data-value]', function (e) {
       e.preventDefault()
       pick(this.dataset.value)
     })
-    $pick.on('click', '.fte-pick-custom button', function () {
+    $pick.on('click.fte', '.fte-pick-custom button', function () {
       const value = parseInt($pick.find('.fte-pick-custom input').val(), 10)
       if (value > 0) pick(value)
       $pick.find('.fte-pick-custom input').val('')
@@ -116,7 +126,7 @@
       panel.find('.sort-custom').toggleClass('hidden', panel.find('[name="sort"]').val() !== 'custom')
     }
 
-    panel.on('change', '[name="style"], [name="sort"]', update)
+    panel.on('change.fte', '[name="style"], [name="sort"]', update)
     update()
   }
 
