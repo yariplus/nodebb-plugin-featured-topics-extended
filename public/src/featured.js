@@ -17,6 +17,10 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     $('#fte-editor-list-private').prop('checked', !!isPrivate)
   }
 
+  const showDescription = (description) => {
+    $('#fte-editor-list-description').val(description || '')
+  }
+
   const showAccess = (access) => {
     $('#fte-editor-list-access').val(access || 'all')
   }
@@ -464,8 +468,20 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
         showExpire(data.list.expireDays)
         showPrivate(slug, data.list.isPrivate)
         showAccess(data.list.access)
+        showDescription(data.list.description)
       })
       showView(slug)
+    })
+
+    $('#fte-editor-list-description').change(function () {
+      const slug = $('.fte-editor-list-select').val()
+
+      socket.emit('plugins.FeaturedTopicsExtended.setListDescription', {theirid, slug, description: $(this).val()}, (err, saved) => {
+        if (err) return alerts.error(err.message)
+
+        $(this).val(saved)
+        alerts.success('[[fte:list-description-saved]]')
+      })
     })
 
     $('#fte-editor-list-access').change(function () {
@@ -524,6 +540,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     showExpire(ajaxify.data.lists[0].expireDays)
     showPrivate(ajaxify.data.lists[0].slug, ajaxify.data.lists[0].isPrivate)
     showAccess(ajaxify.data.lists[0].access)
+    showDescription(ajaxify.data.lists[0].description)
     showView(ajaxify.data.lists[0].slug)
     $('#fte-editor-list-view').each((i, el) => bootstrap.Tooltip.getOrCreateInstance(el))
   }

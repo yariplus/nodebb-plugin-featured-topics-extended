@@ -18,6 +18,11 @@
       </div>
 
       <!-- IF isSelf -->
+      <div class="mb-3">
+        <label class="form-label" for="fte-editor-list-description">{{tx("fte:list-description")}}</label>
+        <textarea id="fte-editor-list-description" class="form-control" rows="2" maxlength="300"></textarea>
+        <div class="form-text">{{tx("fte:list-description-help")}}</div>
+      </div>
       <!-- IF theirid -->
       <div class="mb-3 form-check" id="fte-editor-list-private-group">
         <input id="fte-editor-list-private" class="form-check-input" type="checkbox"/>

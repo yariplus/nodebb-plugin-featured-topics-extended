@@ -10,7 +10,7 @@ There are two types of lists: *User Lists* and *Global Lists*.
 The default user list is "Blog".
 Each user has their own unique set of lists.
 Topics are added manually to a User List by using the `Post Tools` menu on the **FIRST POST** of a topic.
-Lists are managed on the `/user/<user>/featured` page.
+The `/user/<user>/featured` page shows a user's lists, each with its description, how many topics, replies and views it has, and its three newest topics. The user manages their lists from there, with `Manage lists`.
 
 ##### Private Lists
 
@@ -33,7 +33,7 @@ The topics featured in the default `Blog` list are automatically displayed on th
 The default admin list is "News"
 All admins and global moderators share the same set of lists.
 Topics are added manually to a Global List by using the `Topic Tools` menu of a topic.
-Lists are managed on the `/featured` page.
+The `/featured` page shows the Global Lists the same way, and admins and global moderators manage them from there, with `Manage lists` (`/featured?edit`). Each list can have a description, set in the list editor.
 
 ##### News Page
 
@@ -43,11 +43,11 @@ The plugin's ACP settings page sets the news page's title, whether guests can se
 
 ##### List Pages
 
-Every other Global List has a page too, at `/featured/<list>`, shown in the list's own style. The list page's eye button opens it, as it opens a User List's page. These pages share their own widget areas, `Featured List Header` and so on.
+Every other Global List has a page too, at `/featured/<list>`, shown in the list's own style. The list editor's eye button opens it, as it opens a User List's page. These pages share their own widget areas, `Featured List Header` and so on.
 
 ##### Who Can See a Global List
 
-Each Global List can be seen by everyone, by signed in users only, or by admins and global moderators only, set on the `/featured` page. Anyone else gets a 404 on its pages, feed and unread page, doesn't find it on `/featured`, and doesn't see it in widgets: a widget with no lists left for them isn't shown at all.
+Each Global List can be seen by everyone, by signed in users only, or by admins and global moderators only, set in the list editor. Anyone else gets a 404 on its pages, feed and unread page, doesn't find it on `/featured`, and doesn't see it in widgets: a widget with no lists left for them isn't shown at all.
 
 The ACP settings page can also keep the `/featured` pages, each list's page and the Global Lists' unread pages to admins and global moderators. Widgets and the news page still show, as their own settings allow.
 

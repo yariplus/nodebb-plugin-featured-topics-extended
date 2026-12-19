@@ -8,7 +8,7 @@
 					<h5 class="fw-bold tracking-tight settings-header">{{tx("fte:acp.lists")}}</h5>
 
 					<p class="form-text">{{tx("fte:acp.lists-help")}}</p>
-					<a href="{config.relative_path}/featured" class="btn btn-light border mb-3" target="_blank">{{tx("fte:acp.edit-lists")}}</a>
+					<a href="{config.relative_path}/featured?edit" class="btn btn-light border mb-3" target="_blank">{{tx("fte:acp.edit-lists")}}</a>
 
 					<div class="form-check">
 						<input id="userCustomTemplates" class="form-check-input" type="checkbox" name="userCustomTemplates">

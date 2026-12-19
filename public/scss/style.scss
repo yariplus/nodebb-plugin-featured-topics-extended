@@ -412,3 +412,44 @@
   padding-left: 1rem;
   padding-right: 1rem;
 }
+
+// The lists pages: a row per list, its newest topics beside it.
+.fte-lists {
+  .fte-lists-icon {
+    width: 2rem;
+    height: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--bs-border-radius);
+    background-color: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary-text-emphasis);
+  }
+
+  .fte-lists-stat {
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--bs-border-radius);
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+  }
+
+  .fte-lists-row:hover {
+    background-color: var(--bs-tertiary-bg);
+  }
+
+  // Above the row's stretched link, so each topic opens itself.
+  .fte-lists-topic {
+    z-index: 2;
+  }
+
+  @include media-breakpoint-up(md) {
+    .fte-lists-recent {
+      border-left: 1px solid var(--bs-border-color);
+      line-height: 1.75;
+    }
+
+    .fte-lists-recent, .fte-lists-recent-head {
+      padding-left: 1rem;
+    }
+  }
+}
