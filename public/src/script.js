@@ -63,6 +63,7 @@ function setupInfiniteScroll () {
   if (!marker || !marker.dataset.next || !window.IntersectionObserver) return
 
   let loading = false
+  let failed = false
 
   async function loadNext () {
     if (loading) return
@@ -71,37 +72,47 @@ function setupInfiniteScroll () {
     loading = true
     marker.innerHTML = '<i class="fa fa-spinner fa-spin"></i>'
 
-    let data
+    // Once any of the page's topics are on the page, loading it again would
+    // add them twice.
+    let inserted = false
+    let nextpage
     try {
       const res = await fetch(`${config.relative_path}/api${marker.dataset.route}${marker.dataset.next}`, {credentials: 'same-origin'})
       if (!res.ok) throw new Error(res.statusText)
-      data = await res.json()
+      const data = await res.json()
+      if (typeof data.featuredTemplate !== 'string') throw new Error('No featuredTemplate in the response.')
+      nextpage = data.nextpage
+
+      // Add the new page's topics to this page's, in whichever style. A style
+      // marks where its topics go with data-fte-items; Category uses the
+      // theme's topic list. Anything else goes before the marker.
+      const items = '[data-fte-items], [component="category"]'
+      const $new = $('<div>').html(data.featuredTemplate)
+      const $newItems = $new.find(items).first()
+      const $items = $(marker).parent().find(items).first()
+      inserted = true
+      if ($newItems.length && $items.length) {
+        $items.append($newItems.children())
+        // Category's voting buttons wait outside its list for placeListVotes.
+        $(marker).parent().find('[component="fte/list-votes"]').first().append($new.find('[component="fte/list-votes"]').children())
+      } else {
+        $(marker).before($new.children())
+      }
+      $(marker).parent().find('.timeago').timeago()
+      placeListVotes()
     } catch (err) {
       console.error('[fte] Could not load the next page.', err)
-      return loadFailed()
+      return loadFailed(!inserted)
     }
-
-    const {featuredTemplate, nextpage} = data
-
-    // Add the new page's topics to this page's, in whichever style. A style
-    // marks where its topics go with data-fte-items; Category uses the
-    // theme's topic list. Anything else goes before the marker.
-    const items = '[data-fte-items], [component="category"]'
-    const $new = $('<div>').html(featuredTemplate)
-    const $newItems = $new.find(items).first()
-    const $items = $(marker).parent().find(items).first()
-    if ($newItems.length && $items.length) {
-      $items.append($newItems.children())
-      // Category's voting buttons wait outside its list for placeListVotes.
-      $(marker).parent().find('[component="fte/list-votes"]').first().append($new.find('[component="fte/list-votes"]').children())
-    } else {
-      $(marker).before($new.children())
-    }
-    $(marker).parent().find('.timeago').timeago()
-    placeListVotes()
 
     marker.innerHTML = ''
     loading = false
+
+    // A retry worked, so the earlier error no longer applies.
+    if (failed) {
+      failed = false
+      app.require('alerts').then(alerts => alerts.remove('fte-infinite-error'))
+    }
 
     // The last page has no next page, so stop watching for good.
     marker.dataset.next = nextpage || ''
@@ -115,28 +126,42 @@ function setupInfiniteScroll () {
   // Keep the same page to load next. The marker is not observed again here:
   // the observer only fires when the marker leaves and re-enters the view,
   // so a failing server isn't asked again and again. Retry asks right away.
-  async function loadFailed () {
+  // A page that was partly added can't be retried, so that stops for good.
+  async function loadFailed (canRetry) {
     // The user went to another page while this one was loading.
     if (!marker.isConnected) return observer.disconnect()
 
-    const [alerts, translator] = await Promise.all([app.require('alerts'), app.require('translator')])
+    failed = true
+    if (!canRetry) {
+      marker.dataset.next = ''
+      observer.disconnect()
+    }
 
-    // One alert, updated on each failure, instead of a stack of them.
-    alerts.alert({
-      alert_id: 'fte-infinite-error',
-      type: 'danger',
-      title: '[[global:alert.error]]',
-      message: '[[fte:infinite-load-failed]]',
-      timeout: 10000,
-    })
+    try {
+      const [alerts, translator] = await Promise.all([app.require('alerts'), app.require('translator')])
 
-    const label = await translator.translate('[[fte:infinite-retry]]')
-    marker.innerHTML = ''
-    $('<button type="button" class="btn btn-sm btn-outline-secondary">').text(label).on('click', loadNext).appendTo(marker)
+      // One alert, updated on each failure, instead of a stack of them.
+      alerts.alert({
+        alert_id: 'fte-infinite-error',
+        type: 'danger',
+        title: '[[global:alert.error]]',
+        message: canRetry ? '[[fte:infinite-load-failed]]' : '[[fte:infinite-load-stopped]]',
+        timeout: 10000,
+      })
 
-    // Still loading until the button is in place, so a scroll meanwhile
-    // can't start a load that the button would then cover up.
-    loading = false
+      marker.innerHTML = ''
+      if (canRetry) {
+        const label = await translator.translate('[[fte:infinite-retry]]')
+        $('<button type="button" class="btn btn-sm btn-outline-secondary">').text(label).on('click', loadNext).appendTo(marker)
+      }
+    } catch (err) {
+      console.error('[fte] Could not show the load error.', err)
+      marker.innerHTML = ''
+    } finally {
+      // Still loading until the button is in place, so a scroll meanwhile
+      // can't start a load that the button would then cover up.
+      loading = false
+    }
   }
 
   const observer = new IntersectionObserver((entries) => {
