@@ -108,6 +108,28 @@ const privileges = {
   },
 }
 
+// Widget areas, by template and location. A widget with data.hidden isn't
+// visible. Rendering a widget fires its hook, which is recorded and gives
+// the widget's data.html.
+const areas = new Map()
+
+const Widgets = {
+  reset: () => { areas.clear(); Widgets.calls = [] },
+  calls: [],
+  setArea: (template, location, widgets) => areas.set(`${template}:${location}`, widgets),
+  getArea: async (template, location) => areas.get(`${template}:${location}`) || [],
+  checkVisibility: async data => !data.hidden,
+}
+
+const plugins = {
+  hooks: {
+    fire: async (hook, payload) => {
+      Widgets.calls.push({hook, payload})
+      return {...payload, html: payload.data.html}
+    },
+  },
+}
+
 const stubs = {
   winston: {info () {}, warn () {}, error () {}, verbose () {}},
   validator: {
@@ -127,6 +149,9 @@ const stubs = {
   benchpressjs: {compileRender: async () => ''},
   './src/posts': {sanitize: html => html},
   './src/utils': {},
+  './src/widgets': Widgets,
+  './src/plugins': plugins,
+  './src/controllers/api': {loadConfig: async () => ({relative_path: ''})},
 
   './src/meta': {
     config: {},
@@ -144,4 +169,4 @@ main.require = (id) => Object.prototype.hasOwnProperty.call(stubs, id) ? stubs[i
 
 const lib = (name) => require(path.join(__dirname, '..', 'lib', name))
 
-module.exports = {db, Topics, admins, users, unreadable, lib}
+module.exports = {db, Topics, admins, users, unreadable, Widgets, lib}
