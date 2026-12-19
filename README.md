@@ -46,8 +46,8 @@ The plugin's ACP settings page sets the news page's title, whether guests can se
 Each list sets how its page looks, in the Display section of the list manager. The news page shows the `News` list this way, and each user's blog and list pages show their lists.
 
 - **Style:** `Porta`, `Scout` (which can also be shown as a carousel), `Category` (the theme's own topic list), `Compact`, `Blocks`, `Cards` or `Custom`.
-- **Pages:** how many topics a page shows, and how pages are reached: page numbers, previous and next only, infinite scroll (the next page's topics load as you reach the bottom), or none.
-- **Post length:** how many characters of each post to show, counting only its text; blank shows the whole post.
+- **Pagination:** how pages are reached: page numbers, previous and next only, infinite scroll (the next page's topics load as you reach the bottom), or none; and, unless none, how many topics a page shows.
+- **Max post characters:** how many characters of each post to show, counting only its text, or no limit.
 - **Voting buttons:** see below.
 
 `Custom` renders a Benchpress template written in the list manager, given the page's topics as `topics`. Admins can use all of Benchpress. Other users can only use Custom if the ACP setting allows it, and then only plain topic values inside `each topics` and `if` blocks; what their template shows is cleaned like a post, so it can't add scripts.
@@ -62,7 +62,7 @@ The news page, blog pages and user lists each have an RSS feed of their 20 lates
 
 #### Widgets
 
-The `Featured Topics` widget places one or more Global Lists almost anywhere on your forum. Pick the lists to show, and a style: the list's own display, as set on its list page, or any of the styles the News page and User Lists have (Porta, Scout, Category, Compact, Blocks, Cards or the list's Custom template). With a style of its own, the widget also sets the post length, voting buttons, Scout's carousel, and the background for Blocks and Cards. It can show the list's order, the newest or oldest first, the most voted first, or a hand-picked selection of topics, and up to 50 of them.
+The `Featured Topics` widget places one or more Global Lists almost anywhere on your forum. Pick the Featured Topics List to show (several are shown side by side as columns), and a style: Default, the list's own display as set on its list page, or any of the styles the News page and User Lists have (Porta, Scout, Category, Compact, Blocks, Cards or the list's Custom template). With a style of its own, the widget also sets the max post characters, voting buttons, Scout's carousel, and the background for Blocks and Cards. It can show the list's own order (Default), the newest or oldest first, the most voted first, or a hand-picked selection of topics, and up to 50 of them.
 
 With more than one list, the lists are shown side by side, each in a card, such as News next to Announcements. The widget can set how many lists make a row; on small screens they stack.
 

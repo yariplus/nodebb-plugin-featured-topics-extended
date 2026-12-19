@@ -64,8 +64,7 @@
 
       <fieldset id="fte-editor-display" class="border rounded p-3 mb-3">
         <legend class="form-label fs-6 fw-semibold float-none w-auto px-1 mb-0">{{tx("fte:display")}}</legend>
-        <p class="form-text mt-0">{{tx("fte:display-help")}}</p>
-        <div class="row g-3">
+        <div class="row g-3 mt-0">
           <div class="col-sm-6">
             <label class="form-label" for="fte-display-style">{{tx("fte:display-style")}}</label>
             <select id="fte-display-style" class="form-select" data-field="style">
@@ -87,14 +86,57 @@
               <option value="none">{{tx("fte:paginator-none")}}</option>
             </select>
           </div>
-          <div class="col-sm-6">
+          <div class="col-sm-6 fte-display-per-page">
             <label class="form-label" for="fte-display-per-page">{{tx("fte:display-per-page")}}</label>
-            <input id="fte-display-per-page" class="form-control" type="number" min="1" max="100" step="1" data-field="perPage"/>
+            <div class="dropdown fte-pick" data-pick="perPage">
+              <input type="hidden" data-field="perPage"/>
+              <button id="fte-display-per-page" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="fte-pick-label text-truncate"></span>
+                <span class="caret"></span>
+              </button>
+              <ul class="dropdown-menu p-1 w-100">
+              <li><a class="dropdown-item rounded-1" href="#" data-value="3">3</a></li>
+              <li><a class="dropdown-item rounded-1" href="#" data-value="5">5</a></li>
+              <li><a class="dropdown-item rounded-1" href="#" data-value="10">10</a></li>
+              <li><a class="dropdown-item rounded-1" href="#" data-value="20">20</a></li>
+              <li><a class="dropdown-item rounded-1" href="#" data-value="50">50</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li class="px-2 py-1">
+                <form class="fte-pick-custom input-group input-group-sm">
+                  <input class="form-control" type="number" min="1" max="100" step="1" placeholder="{{tx("fte:display-per-page-custom")}}" aria-label="{{tx("fte:display-per-page-custom")}}"/>
+                  <button class="btn btn-primary" type="submit">{{tx("fte:expire-set")}}</button>
+                </form>
+              </li>
+              </ul>
+            </div>
           </div>
-          <div class="col-sm-6">
+          <div class="col-sm-6 fte-display-excerpt">
             <label class="form-label" for="fte-display-excerpt">{{tx("fte:display-excerpt")}}</label>
-            <input id="fte-display-excerpt" class="form-control" type="number" min="0" step="1" placeholder="{{tx("fte:display-excerpt-none")}}" data-field="excerpt"/>
-            <div class="form-text">{{tx("fte:display-excerpt-help")}}</div>
+            <div class="dropdown fte-pick" data-pick="excerpt">
+              <input type="hidden" data-field="excerpt"/>
+              <button id="fte-display-excerpt" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="fte-pick-label text-truncate"></span>
+                <span class="caret"></span>
+              </button>
+              <ul class="dropdown-menu p-1 w-100">
+              <li><a class="dropdown-item rounded-1" href="#" data-value="0">{{tx("fte:display-excerpt-none")}}</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item rounded-1" href="#" data-value="100">100</a></li>
+              <li><a class="dropdown-item rounded-1" href="#" data-value="200">200</a></li>
+              <li><a class="dropdown-item rounded-1" href="#" data-value="300">300</a></li>
+              <li><a class="dropdown-item rounded-1" href="#" data-value="500">500</a></li>
+              <li><a class="dropdown-item rounded-1" href="#" data-value="800">800</a></li>
+              <li><a class="dropdown-item rounded-1" href="#" data-value="1000">1000</a></li>
+              <li><a class="dropdown-item rounded-1" href="#" data-value="2000">2000</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li class="px-2 py-1">
+                <form class="fte-pick-custom input-group input-group-sm">
+                  <input class="form-control" type="number" min="1" max="100000" step="1" placeholder="{{tx("fte:display-excerpt-custom")}}" aria-label="{{tx("fte:display-excerpt-custom")}}"/>
+                  <button class="btn btn-primary" type="submit">{{tx("fte:expire-set")}}</button>
+                </form>
+              </li>
+              </ul>
+            </div>
           </div>
           <div class="col-12 d-flex flex-wrap gap-4">
             <div class="form-check form-switch">
@@ -129,6 +171,7 @@
         <select id="fte-editor-list-sort" class="form-select form-select-sm w-auto" aria-label="{{tx("fte:list-sort")}}" title="{{tx("fte:list-sort")}}">
           <option value="newest">{{tx("fte:sort-newest")}}</option>
           <option value="oldest">{{tx("fte:sort-oldest")}}</option>
+          <option value="votes">{{tx("fte:sort-votes")}}</option>
           <option value="manual">{{tx("fte:sort-manual")}}</option>
         </select>
         {{{ end }}}

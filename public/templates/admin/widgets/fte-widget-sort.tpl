@@ -2,9 +2,10 @@
   <div class="mb-3">
     <label class="form-label">{{tx("fte:acp.widget.sort")}}</label>
     <select class="form-select" name="sort">
-      <option value="reverse">{{tx("fte:acp.widget.sort-list")}}</option>
-      <option value="chronological">{{tx("fte:acp.widget.sort-chronological")}}</option>
-      <option value="votes">{{tx("global:votes")}}</option>
+      <option value="reverse">{{tx("fte:acp.widget.sort-default")}}</option>
+      <option value="newest">{{tx("fte:sort-newest")}}</option>
+      <option value="chronological">{{tx("fte:sort-oldest")}}</option>
+      <option value="votes">{{tx("fte:sort-votes")}}</option>
       <option value="custom">{{tx("fte:acp.widget.sort-custom")}}</option>
     </select>
   </div>

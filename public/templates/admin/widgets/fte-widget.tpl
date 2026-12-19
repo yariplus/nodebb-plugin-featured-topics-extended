@@ -1,16 +1,17 @@
-<!-- The lists, as slugs separated by commas. acp.js fills in a checkbox for each Global List. -->
+<!-- The lists, as slugs separated by commas. acp.js fills in a dropdown of the Global Lists.
+     Menu items are buttons: NodeBB's widget page takes over clicks on links in dropdowns. -->
 <input type="hidden" name="slugs" value="news">
 
 <div class="mb-3">
   <label class="form-label">{{tx("fte:acp.widget.lists")}}</label>
   <div class="fte-list-group"></div>
-  <p class="form-text">{{tx("fte:acp.widget.lists-help")}}</p>
+  <p class="form-text">{{tx("fte:acp.widget.lists-help")}} <a href="{config.relative_path}/featured" target="_blank">{{tx("fte:acp.edit-lists")}} <i class="fa fa-external-link"></i></a></p>
 </div>
 
 <div class="mb-3">
   <label class="form-label">{{tx("fte:display-style")}}</label>
   <select class="form-select" name="style">
-    <option value="list">{{tx("fte:acp.widget.style-list")}}</option>
+    <option value="list">{{tx("fte:acp.widget.style-default")}}</option>
     <option value="porta">{{tx("fte:style-porta")}}</option>
     <option value="scout">{{tx("fte:style-scout")}}</option>
     <option value="category">{{tx("fte:style-category")}}</option>
@@ -19,7 +20,6 @@
     <option value="cards">{{tx("fte:style-cards")}}</option>
     <option value="custom">{{tx("fte:style-custom")}}</option>
   </select>
-  <p class="form-text">{{tx("fte:acp.widget.style-help")}}</p>
 </div>
 
 <!-- IMPORT admin/widgets/fte-widget-sort.tpl -->
@@ -32,8 +32,31 @@
 <div class="fte-widget-own-style">
   <div class="mb-3">
     <label class="form-label">{{tx("fte:display-excerpt")}}</label>
-    <input class="form-control" type="number" min="0" name="excerpt" placeholder="{{tx("fte:display-excerpt-none")}}"/>
-    <p class="form-text">{{tx("fte:display-excerpt-help")}}</p>
+    <div class="dropdown fte-pick">
+      <input type="hidden" name="excerpt"/>
+      <button class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <span class="fte-pick-label text-truncate"></span>
+        <span class="caret"></span>
+      </button>
+      <ul class="dropdown-menu p-1 w-100">
+        <li><button type="button" class="dropdown-item rounded-1" data-value="0">{{tx("fte:display-excerpt-none")}}</button></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><button type="button" class="dropdown-item rounded-1" data-value="100">100</button></li>
+        <li><button type="button" class="dropdown-item rounded-1" data-value="200">200</button></li>
+        <li><button type="button" class="dropdown-item rounded-1" data-value="300">300</button></li>
+        <li><button type="button" class="dropdown-item rounded-1" data-value="500">500</button></li>
+        <li><button type="button" class="dropdown-item rounded-1" data-value="800">800</button></li>
+        <li><button type="button" class="dropdown-item rounded-1" data-value="1000">1000</button></li>
+        <li><button type="button" class="dropdown-item rounded-1" data-value="2000">2000</button></li>
+        <li><hr class="dropdown-divider"></li>
+        <li class="px-2 py-1">
+          <div class="fte-pick-custom input-group input-group-sm">
+            <input class="form-control" type="number" min="1" step="1" placeholder="{{tx("fte:display-excerpt-custom")}}" aria-label="{{tx("fte:display-excerpt-custom")}}"/>
+            <button class="btn btn-primary" type="button">{{tx("fte:expire-set")}}</button>
+          </div>
+        </li>
+      </ul>
+    </div>
   </div>
 
   <div class="form-check mb-2">
