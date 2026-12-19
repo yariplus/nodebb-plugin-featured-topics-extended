@@ -119,7 +119,7 @@ test('placed widgets of every old type become Featured Topics widgets, once', as
     {style: sidebar[0].data.style, slugs: sidebar[0].data.slugs, sort: sidebar[0].data.sort, max: sidebar[0].data.max, votes: sidebar[0].data.votes, title: sidebar[0].data.title},
     {style: 'compact', slugs: 'news', sort: 'votes', max: '4', votes: 'on', title: 'T'})
   assert.equal(sidebar[1].data.html, '<b>keep</b>')
-  assert.deepEqual([sidebar[2].data.style, sidebar[2].data.excerpt, sidebar[2].data.votes], ['blocks', '60', ''])
+  assert.deepEqual([sidebar[2].data.style, sidebar[2].data.excerpt, sidebar[2].data.votes, sidebar[2].data.carousel], ['blocks', '60', 'off', 'off'])
   assert.equal(sidebar[3].data.excerpt, '300', 'Blocks clipped at 50 words by default')
 
   const columns = JSON.parse(global.footer)[0]
@@ -128,10 +128,41 @@ test('placed widgets of every old type become Featured Topics widgets, once', as
   assert.deepEqual([cards.widget, cards.data.style, cards.data.backgroundOpacity], ['featuredTopicsEx', 'cards', '0.5'])
 
   const header = JSON.parse((await db.getObject('widgets:categories.tpl')).header)
-  assert.deepEqual([header[0].data.style, header[0].data.carousel, header[0].data.excerpt, header[0].data.votes], ['scout', 'on', '300', 'on'])
-  assert.equal(header[1].data.style, 'category')
+  // News showed the list's post length and votes: Default.
+  assert.deepEqual([header[0].data.style, header[0].data.carousel, header[0].data.excerpt, header[0].data.votes], ['scout', 'on', '', ''])
+  assert.deepEqual([header[1].data.style, header[1].data.excerpt, header[1].data.votes], ['category', '0', 'off'])
 
   const saved = await db.getObject('settings:featured-topics-extended')
   assert.equal(saved.votesSidebar, undefined)
   assert.equal(saved.newsHideAnon, 'on')
+})
+
+test('Featured Topics widgets placed before Defaults keep their look, once', async () => {
+  const compat = lib('compat')
+
+  const placed = (data) => ({widget: 'featuredTopicsEx', data: {slugs: 'news', title: 'T', ...data}})
+  await db.setObject('widgets:global', {
+    sidebar: JSON.stringify([
+      placed({style: 'list', excerpt: '300', votes: 'on'}),
+      placed({style: 'compact', excerpt: '', votes: 'on'}),
+      placed({style: 'blocks', excerpt: '120'}),
+      {widget: 'html', data: {html: 'keep'}},
+    ]),
+  })
+
+  await compat.migrate()
+
+  const [list, compact, blocks, html] = JSON.parse((await db.getObject('widgets:global')).sidebar)
+  // The Default style showed the list's own display.
+  assert.deepEqual([list.data.excerpt, list.data.votes, list.data.carousel], ['', '', ''])
+  // A style of its own: blank was no limit, unchecked was off.
+  assert.deepEqual([compact.data.excerpt, compact.data.votes, compact.data.carousel], ['0', 'on', 'off'])
+  assert.deepEqual([blocks.data.excerpt, blocks.data.votes], ['120', 'off'])
+  assert.deepEqual(html, {widget: 'html', data: {html: 'keep'}})
+
+  // Once: a widget set to Default since stays Default.
+  await db.setObject('widgets:global', {sidebar: JSON.stringify([placed({style: 'compact', excerpt: '', votes: ''})])})
+  await compat.migrate()
+  const again = JSON.parse((await db.getObject('widgets:global')).sidebar)[0]
+  assert.deepEqual([again.data.excerpt, again.data.votes], ['', ''])
 })

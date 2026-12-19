@@ -242,21 +242,58 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     $display.find('[data-field]').each(function () {
       const value = display[$(this).attr('data-field')]
       if ($(this).is(':checkbox')) $(this).prop('checked', !!value)
-      else $(this).val(value === 0 && $(this).attr('data-field') === 'excerpt' ? '' : value)
+      else $(this).val(value)
     })
     // Lists already using Custom keep it, even where it can't be picked.
     if (!$('#fte-display-style').val()) $('#fte-display-style').val('porta')
     $('#fte-display-template').val(display.customTemplate || '')
-    showDisplayFields(display.style)
+    showPicks()
+    showDisplayFields(display)
   }
 
-  const showDisplayFields = style => {
+  const showDisplayFields = ({style, paginator}) => {
     $('#fte-editor-display .fte-display-carousel').toggleClass('d-none', style !== 'scout')
     $('#fte-editor-display .fte-display-custom').toggleClass('d-none', style !== 'custom')
+    $('#fte-editor-display .fte-display-per-page').toggleClass('d-none', paginator === 'none')
+  }
+
+  // The number dropdowns (topics per page, max post characters) name their
+  // value on the button: a preset's own text, or the number.
+  const showPicks = () => {
+    $('#fte-editor-display .fte-pick').each(function () {
+      const value = String(parseInt($(this).find('[data-field]').val(), 10) || 0)
+      const $item = $(this).find(`[data-value="${value}"]`)
+
+      $(this).find('[data-value]').removeClass('active')
+      $item.addClass('active')
+      $(this).find('.fte-pick-label').text($item.length ? $item.text() : value)
+    })
+  }
+
+  // A pick sets the hidden field, whose change saves it.
+  const setupPicks = () => {
+    const pick = ($pick, value) => {
+      bootstrap.Dropdown.getOrCreateInstance($pick.find('.dropdown-toggle').get(0)).hide()
+      $pick.find('[data-field]').val(value).trigger('change')
+    }
+
+    $('#fte-editor-display').on('click', '.fte-pick [data-value]', function (e) {
+      e.preventDefault()
+      pick($(this).closest('.fte-pick'), this.dataset.value)
+    })
+
+    $('#fte-editor-display').on('submit', '.fte-pick-custom', function (e) {
+      e.preventDefault()
+      const value = parseInt($(this).find('input').val(), 10)
+      if (value > 0) pick($(this).closest('.fte-pick'), value)
+      $(this).find('input').val('')
+    })
   }
 
   const setupDisplay = theirid => {
     const $display = $('#fte-editor-display')
+
+    setupPicks()
 
     $display.on('change', '[data-field]', function () {
       const slug = $('.fte-editor-list-select').val()

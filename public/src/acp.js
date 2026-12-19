@@ -1,35 +1,76 @@
 ;(() => {
 
-  // Prepare a Featured Topics widget's panel: a checkbox for each Global
-  // List, kept in its hidden slugs field, and only the fields its style uses.
+  // Prepare a Featured Topics widget's panel: a dropdown of the Global Lists,
+  // kept in its hidden slugs field, and only the fields its style can use.
   function init (panel) {
     const group = panel.find('.fte-list-group')
     if (!group.length || group.children().length || !ajaxify.data.lists) return
 
     const $slugs = panel.find('[name="slugs"]')
     const chosen = String($slugs.val() || '').split(',').map(slug => slug.trim()).filter(Boolean)
+    const title = list => $('<div>').html(list.userTitle).text()
 
+    const $menu = $('<ul class="dropdown-menu p-1 w-100">')
     ajaxify.data.lists.forEach(list => {
-      const id = `fte-list-${Math.random().toString(36).slice(2)}`
-      $('<div class="form-check">')
-        .append($('<input class="form-check-input" type="checkbox">').attr({id, value: list.slug}).prop('checked', chosen.includes(list.slug)))
-        .append($('<label class="form-check-label">').attr('for', id).text($('<div>').html(list.userTitle).text()))
-        .appendTo(group)
+      $('<li>').append(
+        $('<button type="button" class="dropdown-item rounded-1 d-flex align-items-center gap-2">').attr('data-slug', list.slug).append(
+          $('<i class="fa fa-fw fa-check">').toggleClass('invisible', !chosen.includes(list.slug)),
+          $('<span class="text-truncate">').text(title(list))
+        )
+      ).appendTo($menu)
     })
 
-    const update = () => {
-      const slugs = group.find(':checked').map((i, box) => box.value).get()
-      $slugs.val(slugs.join(','))
+    $('<div class="dropdown">').append(
+      $('<button class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">')
+        .append('<span class="fte-list-label text-truncate"></span>', '<span class="caret"></span>'),
+      $menu
+    ).appendTo(group)
 
+    // Several lists are kept in the lists page's order.
+    $menu.on('click', '[data-slug]', function (e) {
+      e.preventDefault()
+      $(this).find('.fa-check').toggleClass('invisible')
+      update()
+    })
+
+    const $pick = panel.find('.fte-pick')
+    const pick = value => {
+      $pick.find('[name="excerpt"]').val(value)
+      require(['bootstrap'], bootstrap => bootstrap.Dropdown.getOrCreateInstance($pick.find('.dropdown-toggle').get(0)).hide())
+      update()
+    }
+    $pick.on('click', '[data-value]', function (e) {
+      e.preventDefault()
+      pick(this.dataset.value)
+    })
+    $pick.on('click', '.fte-pick-custom button', function () {
+      const value = parseInt($pick.find('.fte-pick-custom input').val(), 10)
+      if (value > 0) pick(value)
+      $pick.find('.fte-pick-custom input').val('')
+    })
+
+    function update () {
+      const slugs = $menu.find('[data-slug]').filter((i, item) => !$(item).find('.fa-check').hasClass('invisible')).map((i, item) => item.dataset.slug).get()
+      $slugs.val(slugs.join(','))
+      const titles = ajaxify.data.lists.filter(list => slugs.includes(list.slug)).map(title)
+      group.find('.fte-list-label').text(titles.join(', ') || '-')
+
+      // Blank is Default, the list's own.
+      const saved = $pick.find('[name="excerpt"]').val()
+      const excerpt = saved === '' || saved === undefined ? '' : String(parseInt(saved, 10) || 0)
+      const $item = $pick.find(`[data-value="${excerpt}"]`)
+      $pick.find('[data-value]').removeClass('active')
+      $item.addClass('active')
+      $pick.find('.fte-pick-label').text($item.length ? $item.text() : excerpt)
+
+      // A Default style may be any, so its fields show too.
       const style = panel.find('[name="style"]').val()
-      panel.find('.fte-widget-own-style').toggleClass('hidden', style === 'list')
-      panel.find('.fte-widget-carousel').toggleClass('hidden', style !== 'scout')
-      panel.find('.fte-widget-background').toggleClass('hidden', style !== 'blocks' && style !== 'cards')
+      panel.find('.fte-widget-carousel').toggleClass('hidden', !['list', 'scout'].includes(style))
+      panel.find('.fte-widget-background').toggleClass('hidden', !['list', 'blocks', 'cards'].includes(style))
       panel.find('.fte-widget-columns').toggleClass('hidden', slugs.length < 2)
       panel.find('.sort-custom').toggleClass('hidden', panel.find('[name="sort"]').val() !== 'custom')
     }
 
-    group.on('change', 'input', update)
     panel.on('change', '[name="style"], [name="sort"]', update)
     update()
   }

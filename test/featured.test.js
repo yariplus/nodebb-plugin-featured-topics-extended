@@ -232,6 +232,11 @@ test('widgets sort newest first, oldest first or by votes', async () => {
   assert.deepEqual(await tids('reverse'), [4, 3, 2])
   assert.deepEqual(await tids(undefined), [4, 3, 2])
   assert.deepEqual(await tids('chronological'), [1, 2, 3])
+  // Newest reads creation times, whatever the list's own order.
+  await featured.setListSort(0, 'picks', 'oldest')
+  assert.deepEqual(await tids('newest'), [4, 3, 2])
+  assert.deepEqual(await tids('reverse'), [1, 2, 3])
+  await featured.setListSort(0, 'picks', 'newest')
   assert.deepEqual(await tids('votes'), [3, 1, 2])
   assert.deepEqual(await tids('votes', 10), [3, 1, 2, 4])
 
@@ -240,6 +245,20 @@ test('widgets sort newest first, oldest first or by votes', async () => {
   assert.deepEqual(await tids('chronological'), [])
 
   assert.deepEqual(await featured.getWidgetTopics(0, 0, 'nope', 3, 'votes'), [])
+})
+
+test('lists can order their topics by votes', async () => {
+  await featured.createList(0, 'Picks')
+  const votes = {1: [2, 0], 2: [0, 0], 3: [5, 1], 4: [0, 3], 5: [2, 0]}
+  for (const tid of [1, 2, 3, 4, 5]) {
+    Topics.add({tid, timestamp: tid * 1000, upvotes: votes[tid][0], downvotes: votes[tid][1]})
+    await featured.featureTopic(0, tid, 'picks')
+  }
+
+  assert.equal(await featured.setListSort(0, 'picks', 'votes'), 'votes')
+  const tids = (await featured.getFeaturedTopics(0, 0, 'Picks', 1, 10)).map(topic => topic.tid)
+  // Most voted first, the newer first among equals.
+  assert.deepEqual(tids, [3, 5, 1, 2, 4])
 })
 
 test('topics can be moved within a Manual list', async () => {
