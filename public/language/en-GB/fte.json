@@ -113,6 +113,7 @@
   "display-custom-template-saved": "Saved the custom template",
   "error.list-not-manual": "Choose Manual order to move topics.",
   "error.list-always-public": "This list is always public.",
+  "error.list-cannot-delete": "This list cannot be deleted.",
   "acp.user-custom-templates": "Let users give their lists a custom template.",
   "acp.user-custom-templates-help": "Admins always can. Other users' templates may only show plain topic values, and the result is cleaned like a post, so they can't add scripts.",
   "error.custom-template-not-allowed": "The template can only use the topic values listed under it, inside each and if blocks.",
