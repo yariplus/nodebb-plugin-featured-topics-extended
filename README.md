@@ -39,9 +39,18 @@ Lists are managed on the `/featured` page.
 
 The topics featured in the default `News` list are automatically displayed on the `/news` page.
 
-The news page is set up on the plugin's ACP settings page: its title, a character limit for posts, whether guests can see it, and its style. The styles are `Porta`, `Scout` (which can also be shown as a carousel) and `Custom`, which renders a template you write on the settings page.
+The plugin's ACP settings page sets the news page's title, whether guests can see it (guests are sent to the categories page, and its nav item is hidden from them), and whether a visit counts as a view of each topic on it.
 
-The same settings choose how many topics a page shows and how pages are reached: page numbers, previous and next only, infinite scroll (the next page's topics load as you reach the bottom), or no paginator. They apply to blog pages too. A Custom template can use any of these by copying the markup from `public/templates/partials/fte-paginator.tpl`.
+##### How Lists Look
+
+Each list sets how its page looks, in the Display section of the list manager. The news page shows the `News` list this way, and each user's blog and list pages show their lists.
+
+- **Style:** `Porta`, `Scout` (which can also be shown as a carousel), `Category` (the theme's own topic list), `Compact`, `Blocks`, `Cards` or `Custom`.
+- **Pages:** how many topics a page shows, and how pages are reached: page numbers, previous and next only, infinite scroll (the next page's topics load as you reach the bottom), or none.
+- **Post length:** how many characters of each post to show, counting only its text; blank shows the whole post.
+- **Voting buttons:** see below.
+
+`Custom` renders a Benchpress template written in the list manager, given the page's topics as `topics`. Admins can use all of Benchpress. Other users can only use Custom if the ACP setting allows it, and then only plain topic values inside `each topics` and `if` blocks; what their template shows is cleaned like a post, so it can't add scripts.
 
 #### Unread Pages
 
@@ -61,7 +70,7 @@ The `Featured Topics Columns` widget shows several Global Lists side by side, on
 
 #### Voting Buttons
 
-Upvote and downvote buttons for each topic's first post can be turned on for each place topics are shown: the news page's Porta, Scout and Custom styles, and the Blocks, Cards, List, Sidebar and Columns widgets. They are set on the plugin's ACP settings page, are off by default, and follow the forum's own settings for reputation and downvotes. Custom templates place the buttons with `{{topics.fteVotes}}`.
+Upvote and downvote buttons for each topic's first post can be turned on for each list's pages, in its display settings, and for the Blocks, Cards, List, Sidebar and Columns widgets on the plugin's ACP settings page. They are off by default, and follow the forum's own settings for reputation and downvotes. Admins' Custom templates place the buttons with `{{topics.fteVotes}}`.
 
 ## Development
 

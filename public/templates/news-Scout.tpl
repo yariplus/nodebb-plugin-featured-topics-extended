@@ -1,4 +1,4 @@
-<div class="row fte-theme-scout">
+<div class="row fte-theme-scout" data-fte-items>
 
   <!-- IF carousel -->
   <div class="glide">
@@ -51,5 +51,4 @@
   </div>
   <!-- END carousel -->
 
-  <!-- IMPORT partials/fte-paginator.tpl -->
 </div>

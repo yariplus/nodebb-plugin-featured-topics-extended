@@ -101,6 +101,9 @@ const stubs = {
   './src/topics': Topics,
   './src/user': User,
   './src/pubsub': {on () {}},
+  nconf: {get: () => ''},
+  benchpressjs: {compileRender: async () => ''},
+  './src/posts': {sanitize: html => html},
   './src/meta': {
     settings: {
       // Like NodeBB, settings are kept in the settings:<hash> object.

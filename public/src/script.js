@@ -75,16 +75,26 @@ function setupInfiniteScroll () {
       const res = await fetch(`${config.relative_path}/api${marker.dataset.route}${marker.dataset.next}`, {credentials: 'same-origin'})
       if (!res.ok) throw new Error(res.statusText)
 
-      const {featuredTemplate} = await res.json()
-      const $page = $('<div>').html(featuredTemplate).children().first()
-      const $nextMarker = $page.find('[component="fte/infinite"]')
+      const {featuredTemplate, nextpage} = await res.json()
 
-      // Add the new page's topics before the marker, leaving out its marker.
-      $nextMarker.remove()
-      $(marker).before($page.children())
+      // Add the new page's topics to this page's, in whichever style. A style
+      // marks where its topics go with data-fte-items; Category uses the
+      // theme's topic list. Anything else goes before the marker.
+      const items = '[data-fte-items], [component="category"]'
+      const $new = $('<div>').html(featuredTemplate)
+      const $newItems = $new.find(items).first()
+      const $items = $(marker).parent().find(items).first()
+      if ($newItems.length && $items.length) {
+        $items.append($newItems.children())
+        // Category's voting buttons wait outside its list for placeListVotes.
+        $(marker).parent().find('[component="fte/list-votes"]').first().append($new.find('[component="fte/list-votes"]').children())
+      } else {
+        $(marker).before($new.children())
+      }
       $(marker).parent().find('.timeago').timeago()
+      placeListVotes()
 
-      marker.dataset.next = $nextMarker.attr('data-next') || ''
+      marker.dataset.next = nextpage || ''
       if (!marker.dataset.next) observer.disconnect()
     } catch (err) {
       console.error('[fte] Could not load the next page.', err)

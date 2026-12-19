@@ -1,4 +1,4 @@
-<div class="fte-theme-porta">
+<div class="fte-theme-porta" data-fte-items>
   <!-- BEGIN topics -->
   <div class="topic section sectionMain recentNews" tid="{topics.tid}">
     <div class="posts">
@@ -67,5 +67,4 @@
 
   <!-- END topics -->
 
-  <!-- IMPORT partials/fte-paginator.tpl -->
 </div>
