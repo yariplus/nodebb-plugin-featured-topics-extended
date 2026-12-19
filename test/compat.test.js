@@ -1,7 +1,7 @@
 const {test, beforeEach} = require('node:test')
 const assert = require('node:assert/strict')
 
-const {db, lib} = require('./mocks')
+const {db, Topics, lib} = require('./mocks')
 const featured = lib('featured')
 const compat = lib('compat')
 
@@ -28,6 +28,43 @@ test('stale auto-feature entries are removed once (#74)', async () => {
   await db.sortedSetAdd('fte:autofeature:4', 0, '0:Showcase')
   await compat.migrate()
   assert.deepEqual(await db.getSortedSetRange('fte:autofeature:4', 0, -1), ['0:Showcase'])
+})
+
+test('what deleted lists left behind is removed once', async () => {
+  await featured.createList(0, 'Showcase')
+  Topics.add({tid: 8, timestamp: 8000})
+  await featured.featureTopic(0, 8, 'showcase')
+  await featured.setAutoFeature(0, 'showcase', [3])
+  // Lists made before 0.13 could have colons in their names; new ones can't.
+  await db.sortedSetAdd('fte:5:lists', 1, 'Picks:tids')
+  await db.setObjectField('fte:5:lists:slugs', 'pickstids', 'Picks:tids')
+  await db.setObject('fte:5:list:Picks:tids', {name: 'Picks:tids', topics: 0, slug: 'pickstids'})
+  const kept = [...db.dump().keys()].sort()
+
+  // What deleting a list before 0.13 left behind, for the forum and a user.
+  await db.sortedSetAdd('fte:0:list:Old:tids', 1, 8)
+  await db.sortedSetAdd('tid:8:featured', 0, '0:Old')
+  await db.sortedSetAdd('fte:0:list:Old:autofeature', 0, 3)
+  await db.sortedSetAdd('fte:5:list:A:b:tids', 1, 9)
+  await db.sortedSetAdd('tid:9:featured', 0, '5:A:b')
+  await db.sortedSetAdd('fte:5:list:A:b:autofeaturetags', 0, 'guide')
+  await db.sortedSetAdd('fte:autofeature:tag:guide', 0, '5:A:b')
+  // A user whose lists are all gone.
+  await db.sortedSetAdd('fte:6:list:Gone:autofeature', 0, 4)
+
+  await compat.migrate()
+
+  // Only the leftovers went: the existing lists, and list `Picks:tids` whose
+  // settings look like the topics of a list `Picks`, are kept.
+  const now = [...db.dump().keys()].filter(key => key !== 'fte:migrations' && !key.startsWith('settings:')).sort()
+  assert.deepEqual(now, kept)
+  assert.deepEqual(await db.getSortedSetRange('tid:8:featured', 0, -1), ['0:Showcase'])
+  assert.equal(await db.isSetMember('fte:migrations', 'orphaned-list-keys'), true)
+
+  // It does not run again.
+  await db.sortedSetAdd('fte:0:list:Old:tids', 1, 8)
+  await compat.migrate()
+  assert.equal(await db.exists('fte:0:list:Old:tids'), true)
 })
 
 test('the old global display settings move onto every list, once', async () => {
