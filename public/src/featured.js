@@ -1,10 +1,61 @@
-define('forum/fte-featured', ['alerts', 'bootbox', 'translator'], function (alerts, bootbox, translator) {
+define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categoryFilter'], function (alerts, bootbox, translator, api, categoryFilter) {
 	let fte = {}
 
   // Blog and the global lists are always public.
   const showPrivate = (slug, isPrivate) => {
     $('#fte-editor-list-private-group').toggleClass('d-none', slug === 'blog')
     $('#fte-editor-list-private').prop('checked', !!isPrivate)
+  }
+
+  // Shows the auto-feature categories in core's category filter dropdown. The
+  // choice is saved when the dropdown closes.
+  const showAutoFeature = async (theirid, cids) => {
+    const $container = $('#fte-editor-list-autofeature')
+    if (!$container.length) return
+
+    const html = await app.parseAndTranslate('partials/category/filter-dropdown-left', {hideAll: true})
+    $container.empty().append(html)
+
+    const $dropdown = $container.find('[component="category/dropdown"]')
+    $dropdown.find('.dropdown-toggle')
+      .removeClass('btn-ghost btn-sm')
+      .addClass('btn-outline-secondary w-100 justify-content-between text-start')
+    labelAutoFeature($dropdown, cids)
+
+    categoryFilter.init($dropdown, {
+      selectedCids: cids.map(String),
+      hideAll: true,
+      // World (cid -1) holds fediverse topics, not new local ones.
+      hideUncategorized: true,
+      updateButton: false,
+      onHidden: ({changed, selectedCids}) => {
+        if (!changed) return
+
+        const slug = $('.fte-editor-list-select').val()
+        const autoFeature = selectedCids.join(',')
+
+        socket.emit('plugins.FeaturedTopicsExtended.setAutoFeature', {theirid, slug, autoFeature}, err => {
+          if (err) return alerts.error(err.message)
+
+          labelAutoFeature($dropdown, selectedCids)
+          alerts.success('[[fte:autofeature-categories-saved]]')
+        })
+      },
+    })
+  }
+
+  // Names the chosen categories on the dropdown's button.
+  const labelAutoFeature = async ($dropdown, cids) => {
+    const categories = await Promise.all(cids.map(cid => api.get(`/categories/${cid}`).catch(() => null)))
+    const names = categories.filter(Boolean).map(c => c.name)
+    // Category names are stored escaped and may hold translation keys, so
+    // they're translated, then decoded and shown as plain text.
+    const label = names.length ? await translator.translate(names.join(', ')) : await translator.translate('[[fte:autofeature-none]]')
+
+    $dropdown.find('.dropdown-toggle').empty().append(
+      $('<span class="text-truncate">').text($('<div>').html(label).text()),
+      $('<span class="caret">')
+    )
   }
 
   fte.setupEditor = (theirid) => {
@@ -62,7 +113,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator'], function (aler
           $('.fte-topic-list').data('page', 1)
         })
 
-        $('#fte-editor-list-autofeature').val(data.list.autoFeature.join(','))
+        showAutoFeature(theirid, data.list.autoFeature)
         $('#fte-editor-list-autofeature-tags').val(data.list.autoFeatureTags.join(', '))
         $('#fte-editor-list-expire').val(data.list.expireDays)
         showPrivate(slug, data.list.isPrivate)
@@ -80,17 +131,6 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator'], function (aler
         }
 
         alerts.success(saved ? '[[fte:list-made-private]]' : '[[fte:list-made-public]]')
-      })
-    })
-
-    $('#fte-editor-list-autofeature-save').click(function () {
-      const autoFeature = $('#fte-editor-list-autofeature').val()
-      const slug = $('.fte-editor-list-select').val()
-
-      socket.emit('plugins.FeaturedTopicsExtended.setAutoFeature', {theirid, slug, autoFeature}, (err, data) => {
-        if (err) return alerts.error(err.message)
-
-        alerts.success('[[fte:autofeature-categories-saved]]')
       })
     })
 
@@ -186,7 +226,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator'], function (aler
     })
 
     $('.fte-editor-list-select').val($('.fte-editor-list-select [selected]').val())
-    $('#fte-editor-list-autofeature').val(ajaxify.data.lists[0].autoFeature.join(','))
+    showAutoFeature(theirid, ajaxify.data.lists[0].autoFeature)
     $('#fte-editor-list-autofeature-tags').val(ajaxify.data.lists[0].autoFeatureTags.join(', '))
     $('#fte-editor-list-expire').val(ajaxify.data.lists[0].expireDays)
     showPrivate(ajaxify.data.lists[0].slug, ajaxify.data.lists[0].isPrivate)

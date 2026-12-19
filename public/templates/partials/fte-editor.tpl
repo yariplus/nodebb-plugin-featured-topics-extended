@@ -1,14 +1,20 @@
 <div id="fte-editor">
-  <!-- IF isSelf -->
-  <div class="clearfix">
-    <button id="fte-editor-list-add" class="btn btn-primary float-end ms-1">{{tx("fte:new-list")}}</button>
-    <button id="fte-editor-list-delete" class="btn btn-danger float-end">{{tx("fte:delete-list")}}</button>
-  </div>
-  <!-- ENDIF isSelf -->
-
   <div class="row">
     <div class="col-sm-12 col-md-12">
-      <!-- IMPORT partials/fte-list-select.tpl -->
+      <div class="mb-3">
+        <label class="form-label" for="fte-editor-list-select">{{tx("fte:featured-topic-list")}}</label>
+        <div class="input-group">
+          <select id="fte-editor-list-select" class="form-select fte-editor-list-select" name="slug-select">
+            {{{ each lists }}}
+            <option value="{./slug}" {{{ if @first }}}selected="selected"{{{ end }}}>{./userTitle}</option>
+            {{{ end }}}
+          </select>
+          {{{ if isSelf }}}
+          <button id="fte-editor-list-add" class="btn btn-primary" type="button">{{tx("fte:new-list")}}</button>
+          <button id="fte-editor-list-delete" class="btn btn-danger" type="button">{{tx("fte:delete-list")}}</button>
+          {{{ end }}}
+        </div>
+      </div>
 
       <!-- IF isSelf -->
       <!-- IF theirid -->
@@ -20,10 +26,8 @@
       <!-- ENDIF theirid -->
       <div class="mb-3">
         <label class="form-label" for="fte-editor-list-autofeature">{{tx("fte:autofeature-categories")}}</label>
-        <div class="input-group">
-          <input id="fte-editor-list-autofeature" class="form-control" type="text" value="{list.autoFeature}"/>
-          <button id="fte-editor-list-autofeature-save" class="btn btn-success" type="button">{{tx("global:save")}}</button>
-        </div>
+        <!-- Filled in by featured.js with NodeBB's category filter dropdown. -->
+        <div id="fte-editor-list-autofeature"></div>
       </div>
       <div class="mb-3">
         <label class="form-label" for="fte-editor-list-autofeature-tags">{{tx("fte:autofeature-tags")}}</label>
