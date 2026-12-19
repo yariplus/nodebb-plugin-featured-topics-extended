@@ -5,7 +5,7 @@
 
   // Prepare a Featured Topics widget's panel: a dropdown of the Global Lists,
   // kept in its hidden slugs field, buttons for columns, the list editor and
-  // a preview, and only the fields the widget's styles use.
+  // a preview of the style, and only the fields the widget's style uses.
   function init (panel) {
     const group = panel.find('.fte-list-group')
     if (!group.length || group.children().length || !ajaxify.data.lists) return
@@ -109,9 +109,10 @@
       $item.addClass('active')
       $pick.find('.fte-pick-label').text($item.length ? $item.text() : excerpt)
 
-      const styles = effectiveStyles()
-      panel.find('.fte-widget-carousel').toggleClass('hidden', !styles.includes('scout'))
-      panel.find('.fte-widget-background').toggleClass('hidden', !styles.some(style => style === 'blocks' || style === 'cards'))
+      // Fields for one style show only when the widget picks that style.
+      const style = panel.find('[name="style"]').val()
+      panel.find('.fte-widget-carousel').toggleClass('hidden', style !== 'scout')
+      panel.find('.fte-widget-background').toggleClass('hidden', style !== 'blocks' && style !== 'cards')
       panel.find('.sort-custom').toggleClass('hidden', panel.find('[name="sort"]').val() !== 'custom')
     }
 

@@ -11,7 +11,6 @@
     <div class="fte-list-group flex-grow-1" style="min-width:0"></div>
     <button type="button" class="btn btn-outline-secondary fte-list-columns" data-bs-toggle="tooltip" title="{{tx("fte:acp.widget.columns-toggle")}}" aria-label="{{tx("fte:acp.widget.columns-toggle")}}" aria-pressed="false"><i class="fa fa-fw fa-table-columns"></i></button>
     <a class="btn btn-outline-secondary" href="{config.relative_path}/featured" target="_blank" data-bs-toggle="tooltip" title="{{tx("fte:acp.edit-lists")}}" aria-label="{{tx("fte:acp.edit-lists")}}"><i class="fa fa-fw fa-pen-to-square"></i></a>
-    <button type="button" class="btn btn-outline-secondary fte-list-preview" data-bs-toggle="tooltip" title="{{tx("fte:acp.widget.preview")}}" aria-label="{{tx("fte:acp.widget.preview")}}"><i class="fa fa-fw fa-image"></i></button>
   </div>
 </div>
 
@@ -24,16 +23,19 @@
 <!-- The display settings, as the list editor has them. Each left at Default is the list's own. -->
 <div class="mb-3">
   <label class="form-label">{{tx("fte:display-style")}}</label>
-  <select class="form-select" name="style">
-    <option value="list">{{tx("fte:acp.widget.default")}}</option>
-    <option value="porta">{{tx("fte:style-porta")}}</option>
-    <option value="scout">{{tx("fte:style-scout")}}</option>
-    <option value="category">{{tx("fte:style-category")}}</option>
-    <option value="compact">{{tx("fte:style-compact")}}</option>
-    <option value="blocks">{{tx("fte:style-blocks")}}</option>
-    <option value="cards">{{tx("fte:style-cards")}}</option>
-    <option value="custom">{{tx("fte:style-custom")}}</option>
-  </select>
+  <div class="d-flex gap-1">
+    <select class="form-select" name="style">
+      <option value="list">{{tx("fte:acp.widget.default")}}</option>
+      <option value="porta">{{tx("fte:style-porta")}}</option>
+      <option value="scout">{{tx("fte:style-scout")}}</option>
+      <option value="category">{{tx("fte:style-category")}}</option>
+      <option value="compact">{{tx("fte:style-compact")}}</option>
+      <option value="blocks">{{tx("fte:style-blocks")}}</option>
+      <option value="cards">{{tx("fte:style-cards")}}</option>
+      <option value="custom">{{tx("fte:style-custom")}}</option>
+    </select>
+    <button type="button" class="btn btn-outline-secondary fte-list-preview" data-bs-toggle="tooltip" title="{{tx("fte:acp.widget.preview")}}" aria-label="{{tx("fte:acp.widget.preview")}}"><i class="fa fa-fw fa-eye"></i></button>
+  </div>
 </div>
 
 <div class="mb-3">
