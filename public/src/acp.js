@@ -199,6 +199,14 @@
     if (data.url.match('admin/extend/widgets')) {
       $('.widget-area').on('mouseup', '> .card > .card-header', function () { init($(this).parent()) })
 
+      // A copy made by Clone from can arrive already open. Set it up before
+      // a click or key reaches its controls, or the copied handlers would
+      // still change the original widget.
+      $('.widget-area').on('mousedown focusin', '> .widget-panel', function () {
+        const panel = $(this)
+        if (!this.fteReady && panel.find('.fte-list-group').children().length) init(panel)
+      })
+
       $('.widget-area').on('click', '.fte-topics-sort', function () {
         const panel = $(this).closest('.widget-panel')
 
