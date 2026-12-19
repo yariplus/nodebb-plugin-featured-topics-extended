@@ -103,11 +103,11 @@
   <div class="mb-3">
     <label class="form-label">{{tx("fte:acp.widget.background-position")}}</label>
     <select class="form-select" name="backgroundPosition">
-      <option value="center">center</option>
-      <option value="top">top</option>
-      <option value="left">left</option>
-      <option value="bottom">bottom</option>
-      <option value="right">right</option>
+      <option value="center">{{tx("fte:acp.widget.position-center")}}</option>
+      <option value="top">{{tx("fte:acp.widget.position-top")}}</option>
+      <option value="left">{{tx("fte:acp.widget.position-left")}}</option>
+      <option value="bottom">{{tx("fte:acp.widget.position-bottom")}}</option>
+      <option value="right">{{tx("fte:acp.widget.position-right")}}</option>
     </select>
   </div>
 

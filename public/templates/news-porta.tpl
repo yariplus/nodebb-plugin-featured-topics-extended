@@ -37,7 +37,7 @@
               <a href="<!-- IF topics.user.userslug -->{config.relative_path}/user/{topics.user.userslug}<!-- ELSE -->#<!-- ENDIF topics.user.userslug -->" itemprop="author" data-username="{topics.user.username}" data-uid="{topics.user.uid}">{topics.user.username}</a>
             </strong>
 
-            <span class="views">({topics.viewcount} Views / {topics.post.votes} Upvotes)</span>
+            <span class="views">({topics.viewcount} {{tx("global:views")}} / {topics.post.votes} {{tx("fte:upvotes")}})</span>
             <!-- IF topics.fteVotes --><span class="ms-2">{{topics.fteVotes}}</span><!-- ENDIF topics.fteVotes -->
             <span class="comments">
               <div class="new"></div>
@@ -50,7 +50,7 @@
 
         <div class="sectionFooter">
           <a class="btn btn-light border" href="{config.relative_path}/topic/{topics.slug}">
-            <i class="fa fa-reply fa-rotate-180"></i> Continue reading...
+            <i class="fa fa-reply fa-rotate-180"></i> {{tx("fte:continue-reading")}}
           </a>
         </div>
 
