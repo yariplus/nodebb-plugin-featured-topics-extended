@@ -9,9 +9,9 @@
             <option value="{./slug}" {{{ if @first }}}selected="selected"{{{ end }}}>{./userTitle}</option>
             {{{ end }}}
           </select>
-          <a id="fte-editor-list-view" class="btn btn-outline-secondary" href="#" data-bs-toggle="tooltip" title="{{tx("fte:view-list")}}" aria-label="{{tx("fte:view-list")}}"><i class="fa fa-fw fa-eye"></i></a>
+          <a id="fte-editor-list-view" class="btn btn-primary" href="#" data-bs-toggle="tooltip" title="{{tx("fte:view-list")}}" aria-label="{{tx("fte:view-list")}}"><i class="fa fa-fw fa-eye"></i></a>
           {{{ if isSelf }}}
-          <button id="fte-editor-list-add" class="btn btn-primary" type="button">{{tx("fte:new-list")}}</button>
+          <button id="fte-editor-list-add" class="btn btn-success" type="button">{{tx("fte:new-list")}}</button>
           <button id="fte-editor-list-delete" class="btn btn-danger" type="button">{{tx("fte:delete-list")}}</button>
           {{{ end }}}
         </div>
