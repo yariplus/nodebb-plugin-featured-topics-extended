@@ -153,12 +153,26 @@ $(window).on('action:ajaxify.end', async () => {
     glide.mount()
   })
 
+  // True from the click until the modal is shown. The modal only exists after
+  // a socket call and some translating, so a fast double click would
+  // otherwise get past the check below and open two modals.
+  let openingModal = false
+
   function openTopicsListModal (theirid) {
     if ($('#featured-topics-ex-modal').length) return alerts.error('[[fte:already-editing]]')
+    if (openingModal) return
+
+    openingModal = true
 
     socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopicsLists', {theirid}, (err, lists) => {
-      if (err) return alerts.error(err.message)
-      if (!lists || !lists.length) return alerts.error('[[fte:no-lists]]')
+      if (err) {
+        openingModal = false
+        return alerts.error(err.message)
+      }
+      if (!lists || !lists.length) {
+        openingModal = false
+        return alerts.error('[[fte:no-lists]]')
+      }
 
       openModal(theirid, lists)
     })
@@ -166,46 +180,54 @@ $(window).on('action:ajaxify.end', async () => {
 
   function openModal (theirid, lists) {
     app.loadJQueryUI(async () => {
-      const {tid, title} = ajaxify.data
-      const translator = await app.require('translator')
-      // Bootbox doesn't translate, so its text is translated first.
-      const [dialogTitle, cancelLabel, addLabel] = await Promise.all([
-        translator.compile('fte:featuring-topic', title),
-        '[[global:cancel]]',
-        '[[fte:add-topic]]',
-      ].map(text => translator.translate(text)))
+      try {
+        const {tid, title} = ajaxify.data
+        const translator = await app.require('translator')
+        // Bootbox doesn't translate, so its text is translated first.
+        const [dialogTitle, cancelLabel, addLabel] = await Promise.all([
+          translator.compile('fte:featuring-topic', title),
+          '[[global:cancel]]',
+          '[[fte:add-topic]]',
+        ].map(text => translator.translate(text)))
 
-      if (!tid) return console.log('No tid for featured topic modal.')
+        if (!tid) return console.log('No tid for featured topic modal.')
 
-      Bootbox.dialog({
-        size: 'large',
-        title: dialogTitle,
-        message: await app.parseAndTranslate('modals/fte-listselect', { lists, title }),
-        show: true,
-        onEscape: true,
-        buttons: {
-          'cancel': {
-            label: cancelLabel,
-            className: 'btn-link',
-            callback: () => {}
-          },
-          'accept': {
-            label: addLabel,
-            className: 'btn-primary',
-            callback: () => {
-              socket.emit('plugins.FeaturedTopicsExtended.featureTopic', {
-                tid,
-                theirid,
-                slug: $('#fte-topic-list-select').val()
-              }, err => {
-                if (err) return alerts.error(err.message)
+        const dialog = Bootbox.dialog({
+          size: 'large',
+          title: dialogTitle,
+          message: await app.parseAndTranslate('modals/fte-listselect', { lists, title }),
+          show: true,
+          onEscape: true,
+          buttons: {
+            'cancel': {
+              label: cancelLabel,
+              className: 'btn-link',
+              callback: () => {}
+            },
+            'accept': {
+              label: addLabel,
+              className: 'btn-primary',
+              callback: () => {
+                socket.emit('plugins.FeaturedTopicsExtended.featureTopic', {
+                  tid,
+                  theirid,
+                  slug: $('#fte-topic-list-select').val()
+                }, err => {
+                  if (err) return alerts.error(err.message)
 
-                alerts.success('[[fte:topic-featured]]')
-              })
+                  alerts.success('[[fte:topic-featured]]')
+                })
+              }
             }
           }
-        }
-      })
+        })
+
+        // The id is what the open check looks for. Bootbox removes the
+        // element when the modal is hidden, so the id goes with it.
+        dialog.attr('id', 'featured-topics-ex-modal')
+      } finally {
+        openingModal = false
+      }
     })
   }
 })
