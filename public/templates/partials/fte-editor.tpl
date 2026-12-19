@@ -65,10 +65,21 @@
       </div>
       <!-- ENDIF isSelf -->
 
-      <label class="form-label">{{tx("fte:list-topics")}}</label>
-      <table class="table table-bordered table-striped">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+        <span class="form-label mb-0">{{tx("fte:list-topics")}}</span>
+        {{{ if isSelf }}}
+        <select id="fte-editor-list-sort" class="form-select form-select-sm w-auto" aria-label="{{tx("fte:list-sort")}}" title="{{tx("fte:list-sort")}}">
+          <option value="newest">{{tx("fte:sort-newest")}}</option>
+          <option value="oldest">{{tx("fte:sort-oldest")}}</option>
+          <option value="manual">{{tx("fte:sort-manual")}}</option>
+        </select>
+        {{{ end }}}
+      </div>
+      <div class="table-responsive">
+      <table id="fte-editor-topics" class="table table-bordered table-striped">
         <thead>
           <tr>
+            {{{ if isSelf }}}<th class="fte-w1 fte-order-col"><span class="visually-hidden">{{tx("fte:order")}}</span></th>{{{ end }}}
             <th>{{tx("fte:topic")}}</th>
             <th class="fte-m16">{{tx("fte:category")}}</th>
             <th class="fte-m16">{{tx("fte:date")}}</th>
@@ -78,15 +89,8 @@
         <tbody class="fte-topic-list">
           <!-- IMPORT partials/fte-topic-list.tpl -->
         </tbody>
-        <tfoot>
-          <tr>
-            <td colspan="4">
-              <button class="btn btn-light border fte-topics-list-prev" type="button" style="float:left;">&lt;</button>
-              <button class="btn btn-light border fte-topics-list-next" type="button" style="float:right;">&gt;</button>
-            </td>
-          </tr>
-        </tfoot>
       </table>
+      </div>
     </div>
   </div>
 </div>

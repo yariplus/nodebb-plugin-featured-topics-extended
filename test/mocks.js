@@ -39,7 +39,11 @@ const db = {
   },
   isSetMember: async (key, value) => !!store.get(key)?.has(String(value)),
 
-  sortedSetAdd: async (key, score, value) => { zset(key).set(String(value), Number(score)) },
+  // Like NodeBB's, takes one score and value, or arrays of them.
+  sortedSetAdd: async (key, score, value) => {
+    if (!Array.isArray(score)) return zset(key).set(String(value), Number(score))
+    score.forEach((s, i) => zset(key).set(String(value[i]), Number(s)))
+  },
   sortedSetRemove: async (key, value) => {
     const set = store.get(key)
     if (!set) return
@@ -52,6 +56,7 @@ const db = {
     .filter(([, score]) => score >= bound(min, -Infinity) && score <= bound(max, Infinity)).length,
   getSortedSetRange: async (key, start, stop) => slice(sorted(key), start, stop).map(([value]) => value),
   getSortedSetRevRange: async (key, start, stop) => slice(sorted(key).reverse(), start, stop).map(([value]) => value),
+  getSortedSetRevRangeWithScores: async (key, start, stop) => slice(sorted(key).reverse(), start, stop).map(([value, score]) => ({value, score})),
   getSortedSetRangeByScore: async (key, start, count, min, max) => {
     const items = sorted(key)
       .filter(([, score]) => score >= bound(min, -Infinity) && score <= bound(max, Infinity))

@@ -241,3 +241,103 @@ test('widgets sort newest first, oldest first or by votes', async () => {
 
   assert.deepEqual(await featured.getWidgetTopics(0, 0, 'nope', 3, 'votes'), [])
 })
+
+test('topics can be moved within a Manual list', async () => {
+  await featured.createList(1, 'Picks')
+  assert.equal(await featured.setListSort(1, 'picks', 'manual'), 'manual')
+  for (const tid of [1, 2, 3, 4]) {
+    Topics.add({tid, timestamp: tid * 1000})
+    await featured.featureTopic(1, tid, 'picks')
+  }
+  const order = async () => (await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 10)).map(topic => topic.tid)
+
+  assert.deepEqual(await order(), [4, 3, 2, 1])
+
+  assert.equal(await featured.moveTopic(1, 'picks', 1, {index: 0}), 0)
+  assert.deepEqual(await order(), [1, 4, 3, 2])
+
+  assert.equal(await featured.moveTopic(1, 'picks', 4, {offset: 1}), 2)
+  assert.deepEqual(await order(), [1, 3, 4, 2])
+
+  assert.equal(await featured.moveTopic(1, 'picks', 2, {after: 1}), 1)
+  assert.deepEqual(await order(), [1, 2, 3, 4])
+
+  assert.equal(await featured.moveTopic(1, 'picks', 4, {before: 2}), 1)
+  assert.deepEqual(await order(), [1, 4, 2, 3])
+
+  // Past either end, a topic goes to that end.
+  assert.equal(await featured.moveTopic(1, 'picks', 1, {offset: -1}), 0)
+  assert.equal(await featured.moveTopic(1, 'picks', 3, {offset: 5}), 3)
+  assert.equal(await featured.moveTopic(1, 'picks', 3, {index: -5}), 0)
+  assert.deepEqual(await order(), [3, 1, 4, 2])
+
+  // A topic featured on a Manual list goes at the top, even an old one.
+  Topics.add({tid: 5, timestamp: 500})
+  await featured.featureTopic(1, 5, 'picks')
+  assert.deepEqual(await order(), [5, 3, 1, 4, 2])
+
+  await assert.rejects(featured.moveTopic(1, 'picks', 99, {index: 0}))
+  await assert.rejects(featured.moveTopic(1, 'picks', 1, {after: 99}))
+})
+
+test('expiry goes by creation time after topics are moved', async () => {
+  const DAY = 24 * 60 * 60 * 1000
+  await featured.createList(1, 'Picks')
+  Topics.add({tid: 1, timestamp: Date.now() - 10 * DAY})
+  Topics.add({tid: 2, timestamp: Date.now() - DAY})
+  Topics.add({tid: 3, timestamp: Date.now() - 2 * DAY})
+  for (const tid of [1, 2, 3]) await featured.featureTopic(1, tid, 'picks')
+
+  // The old topic moves to the top, taking the newest score.
+  await featured.setListSort(1, 'picks', 'manual')
+  await featured.moveTopic(1, 'picks', 1, {index: 0})
+  await featured.setExpireDays(1, 'picks', 7)
+
+  const shown = await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 10)
+  assert.deepEqual(shown.map(topic => topic.tid), [2, 3])
+  assert.equal(await featured.countFeaturedTopics(1, 'Picks'), 2)
+  assert.equal(await featured.countFeaturedTopics(1, 'Picks', {expired: true}), 3)
+
+  // Paging counts only the topics shown.
+  const second = await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 2, 1)
+  assert.deepEqual(second.map(topic => topic.tid), [3])
+})
+
+test('a list can be newest first, oldest first or manual', async () => {
+  await featured.createList(1, 'Picks')
+  for (const tid of [1, 2, 3]) {
+    Topics.add({tid, timestamp: tid * 1000})
+    await featured.featureTopic(1, tid, 'picks')
+  }
+  const order = async () => (await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 10)).map(topic => topic.tid)
+
+  // Newest first is the default, and a list says which it is.
+  assert.equal((await featured.getFeaturedTopicsListBySlug(0, 1, 'picks')).sort, 'newest')
+  assert.ok((await featured.getFeaturedTopicsLists(1, 1)).every(list => list.sort === 'newest'))
+  assert.deepEqual(await order(), [3, 2, 1])
+
+  assert.equal(await featured.setListSort(1, 'picks', 'oldest'), 'oldest')
+  assert.deepEqual(await order(), [1, 2, 3])
+  assert.deepEqual((await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 2, 2)).map(topic => topic.tid), [3])
+
+  // Topics can only be moved in a Manual list.
+  await assert.rejects(featured.moveTopic(1, 'picks', 1, {index: 0}), /list-not-manual/)
+
+  // Manual starts newest first, and keeps its order when switched away and back.
+  await featured.setListSort(1, 'picks', 'manual')
+  assert.deepEqual(await order(), [3, 2, 1])
+  await featured.moveTopic(1, 'picks', 1, {index: 0})
+  assert.deepEqual(await order(), [1, 3, 2])
+
+  await featured.setListSort(1, 'picks', 'newest')
+  assert.deepEqual(await order(), [3, 2, 1])
+  await featured.setListSort(1, 'picks', 'manual')
+  assert.deepEqual(await order(), [1, 3, 2])
+
+  // Anything else means newest first.
+  assert.equal(await featured.setListSort(1, 'picks', 'sideways'), 'newest')
+
+  // The editor can ask for the whole list.
+  const all = await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 2, {all: true})
+  assert.equal(all.length, 3)
+})

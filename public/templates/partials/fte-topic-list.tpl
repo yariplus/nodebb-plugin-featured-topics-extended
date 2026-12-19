@@ -1,5 +1,16 @@
 <!-- BEGIN topics -->
-<tr<!-- IF topics.expired --> class="text-muted"<!-- ENDIF topics.expired -->>
+<tr data-tid="{topics.tid}"<!-- IF topics.expired --> class="text-muted"<!-- ENDIF topics.expired -->>
+  {{{ if isSelf }}}
+  <td class="fte-w1 fte-order-col align-middle px-1">
+    <div class="d-flex align-items-center">
+      <span class="fte-drag text-secondary px-1" style="cursor: grab;" title="{{tx("fte:drag-to-reorder")}}" aria-hidden="true"><i class="fa fa-fw fa-grip-vertical"></i></span>
+      <div class="d-flex flex-column">
+        <button class="fte-move-up btn btn-link btn-sm p-0 lh-1" type="button" title="{{tx("fte:move-up")}}" aria-label="{{tx("fte:move-up")}}"><i class="fa fa-fw fa-chevron-up"></i></button>
+        <button class="fte-move-down btn btn-link btn-sm p-0 lh-1" type="button" title="{{tx("fte:move-down")}}" aria-label="{{tx("fte:move-down")}}"><i class="fa fa-fw fa-chevron-down"></i></button>
+      </div>
+    </div>
+  </td>
+  {{{ end }}}
   <td>
     <a href="{config.relative_path}/topic/{topics.slug}<!-- IF topics.bookmark -->/{topics.bookmark}<!-- ENDIF topics.bookmark -->" itemprop="url">{topics.title}</a>
     <!-- IF topics.expired --><span class="badge text-bg-secondary ms-1">{{tx("fte:expired")}}</span><!-- ENDIF topics.expired -->
