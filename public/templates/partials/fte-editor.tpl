@@ -9,14 +9,20 @@
             <option value="{./slug}" {{{ if @first }}}selected="selected"{{{ end }}}>{./userTitle}</option>
             {{{ end }}}
           </select>
+          <a id="fte-editor-list-view" class="btn btn-primary" href="#" data-bs-toggle="tooltip" title="{{tx("fte:view-list")}}" aria-label="{{tx("fte:view-list")}}"><i class="fa fa-fw fa-eye"></i></a>
           {{{ if isSelf }}}
-          <button id="fte-editor-list-add" class="btn btn-primary" type="button">{{tx("fte:new-list")}}</button>
+          <button id="fte-editor-list-add" class="btn btn-success" type="button">{{tx("fte:new-list")}}</button>
           <button id="fte-editor-list-delete" class="btn btn-danger" type="button">{{tx("fte:delete-list")}}</button>
           {{{ end }}}
         </div>
       </div>
 
       <!-- IF isSelf -->
+      <div class="mb-3">
+        <label class="form-label" for="fte-editor-list-description">{{tx("fte:list-description")}}</label>
+        <textarea id="fte-editor-list-description" class="form-control" rows="2" maxlength="300"></textarea>
+        <div class="form-text">{{tx("fte:list-description-help")}}</div>
+      </div>
       <!-- IF theirid -->
       <div class="mb-3 form-check" id="fte-editor-list-private-group">
         <input id="fte-editor-list-private" class="form-check-input" type="checkbox"/>
@@ -24,6 +30,17 @@
         <div class="form-text">{{tx("fte:list-private-help")}}</div>
       </div>
       <!-- ENDIF theirid -->
+      <!-- IF !theirid -->
+      <div class="mb-3">
+        <label class="form-label" for="fte-editor-list-access">{{tx("fte:list-access")}}</label>
+        <select id="fte-editor-list-access" class="form-select">
+          <option value="all">{{tx("fte:list-access-all")}}</option>
+          <option value="registered">{{tx("fte:list-access-registered")}}</option>
+          <option value="staff">{{tx("fte:list-access-staff")}}</option>
+        </select>
+        <div class="form-text">{{tx("fte:list-access-help")}}</div>
+      </div>
+      <!-- ENDIF !theirid -->
       <div class="mb-3">
         <label class="form-label" for="fte-editor-list-autofeature">{{tx("fte:autofeature-categories")}}</label>
         <!-- Filled in by featured.js with NodeBB's category filter dropdown. -->

@@ -1,7 +1,7 @@
 const {test, beforeEach} = require('node:test')
 const assert = require('node:assert/strict')
 
-const {db, Topics, admins, users, lib} = require('./mocks')
+const {db, Topics, admins, users, unreadable, lib} = require('./mocks')
 const featured = lib('featured')
 
 const keys = () => [...db.dump().keys()].sort()
@@ -685,4 +685,56 @@ test('auto-feature keeps the saved score of a topic already on a list', async ()
   await featured.featureTopic(1, 5, 'picks', {auto: true})
 
   assert.equal(await db.sortedSetScore('fte:1:list:Picks:tids', 5), 42)
+})
+
+test('a global list can be hidden from guests, or from all but admins and global moderators', async () => {
+  const settings = lib('settings')
+  await featured.createList(0, 'Staff')
+  await featured.createList(0, 'Members')
+  admins.add(1)
+
+  await featured.setListAccess('staff', 'staff')
+  await featured.setListAccess('members', 'registered')
+  await assert.rejects(featured.setListAccess('members', 'nobody'))
+
+  const slugs = async uid => (await featured.getFeaturedTopicsLists(uid, 0)).map(list => list.slug).sort()
+  assert.deepEqual(await slugs(0), ['news'])
+  assert.deepEqual(await slugs(2), ['members', 'news'])
+  assert.deepEqual(await slugs(1), ['members', 'news', 'staff'])
+
+  assert.equal(await featured.canViewList(0, 0, 'members'), false)
+  assert.equal(await featured.canViewList(2, 0, 'members'), true)
+  assert.equal(await featured.canViewList(2, 0, 'staff'), false)
+  assert.equal(await featured.canViewList(1, 0, 'staff'), true)
+
+  // The ACP setting keeps the /featured pages to admins and global moderators.
+  assert.equal(await featured.canOpenGlobalPages(2), true)
+  await db.setObject('settings:featured-topics-extended', {featuredStaffOnly: 'on'})
+  await settings.sync()
+  assert.equal(await featured.canOpenGlobalPages(2), false)
+  assert.equal(await featured.canOpenGlobalPages(1), true)
+  await db.setObject('settings:featured-topics-extended', {featuredStaffOnly: 'off'})
+  await settings.sync()
+  admins.delete(1)
+})
+
+test('a list has a description, and a summary of the topics a user can read', async () => {
+  await featured.createList(0, 'Guides')
+  assert.equal(await featured.setListDescription(0, 'guides', '  How   to\nplay  '), 'How to play')
+  assert.equal((await featured.setListDescription(0, 'guides', 'x'.repeat(400))).length, featured.DESCRIPTION_MAX)
+
+  Topics.add({tid: 1, title: 'Old', slug: '1/old', timestamp: 1000, postcount: 3, viewcount: 10})
+  Topics.add({tid: 2, title: 'New', slug: '2/new', timestamp: 3000, postcount: 1, viewcount: 5})
+  Topics.add({tid: 3, title: 'Gone', slug: '3/gone', timestamp: 4000, postcount: 9, viewcount: 9, deleted: 1})
+  Topics.add({tid: 99, title: 'Secret', slug: '99/secret', timestamp: 5000, postcount: 9, viewcount: 9})
+  for (const tid of [1, 2, 3, 99]) await featured.featureTopic(0, tid, 'guides')
+  unreadable.add('99')
+
+  const summary = await featured.getListSummary(1, 0, 'Guides', 1)
+  unreadable.delete('99')
+
+  assert.equal(summary.topicCount, 2)
+  assert.equal(summary.replyCount, 2)
+  assert.equal(summary.viewCount, 15)
+  assert.deepEqual(summary.recent.map(topic => topic.title), ['New'])
 })

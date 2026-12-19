@@ -8,12 +8,18 @@
 					<h5 class="fw-bold tracking-tight settings-header">{{tx("fte:acp.lists")}}</h5>
 
 					<p class="form-text">{{tx("fte:acp.lists-help")}}</p>
-					<a href="{config.relative_path}/featured" class="btn btn-light border mb-3" target="_blank">{{tx("fte:acp.edit-lists")}}</a>
+					<a href="{config.relative_path}/featured?edit" class="btn btn-light border mb-3" target="_blank">{{tx("fte:acp.edit-lists")}}</a>
 
 					<div class="form-check">
 						<input id="userCustomTemplates" class="form-check-input" type="checkbox" name="userCustomTemplates">
 						<label for="userCustomTemplates" class="form-check-label">{{tx("fte:acp.user-custom-templates")}}</label>
 						<p class="form-text">{{tx("fte:acp.user-custom-templates-help")}}</p>
+					</div>
+
+					<div class="form-check">
+						<input id="featuredStaffOnly" class="form-check-input" type="checkbox" name="featuredStaffOnly">
+						<label for="featuredStaffOnly" class="form-check-label">{{tx("fte:acp.featured-staff-only")}}</label>
+						<p class="form-text">{{tx("fte:acp.featured-staff-only-help")}}</p>
 					</div>
 				</div>
 

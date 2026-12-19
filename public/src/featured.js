@@ -11,10 +11,27 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   // list is loading.
   const isShown = slug => slug === shownSlug && $('.fte-editor-list-select').val() === shownSlug
 
-  // Blog and the global lists are always public.
+  // Blog is always public. Global lists have who can see them instead.
   const showPrivate = (slug, isPrivate) => {
     $('#fte-editor-list-private-group').toggleClass('d-none', slug === 'blog')
     $('#fte-editor-list-private').prop('checked', !!isPrivate)
+  }
+
+  const showDescription = (description) => {
+    $('#fte-editor-list-description').val(description || '')
+  }
+
+  const showAccess = (access) => {
+    $('#fte-editor-list-access').val(access || 'all')
+  }
+
+  // The eye button opens the list's own page.
+  const showView = (slug) => {
+    const {userslug, theirid} = ajaxify.data
+    let route
+    if (theirid && userslug) route = slug === 'blog' ? `/user/${userslug}/blog` : `/user/${userslug}/featured/${slug}`
+    else route = slug === 'news' ? '/news' : `/featured/${slug}`
+    $('#fte-editor-list-view').attr('href', `${config.relative_path}${route}`)
   }
 
   // Shows the auto-feature categories in core's category filter dropdown. The
@@ -450,6 +467,31 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
         showTags(theirid, slug, data.list.autoFeatureTags)
         showExpire(data.list.expireDays)
         showPrivate(slug, data.list.isPrivate)
+        showAccess(data.list.access)
+        showDescription(data.list.description)
+        showView(slug)
+      })
+    })
+
+    $('#fte-editor-list-description').change(function () {
+      const slug = shownSlug
+
+      socket.emit('plugins.FeaturedTopicsExtended.setListDescription', {theirid, slug, description: $(this).val()}, (err, saved) => {
+        if (err) return alerts.error(err.message)
+
+        if (isShown(slug)) $(this).val(saved)
+        alerts.success('[[fte:list-description-saved]]')
+      })
+    })
+
+    $('#fte-editor-list-access').change(function () {
+      const access = $(this).val()
+      const slug = shownSlug
+
+      socket.emit('plugins.FeaturedTopicsExtended.setListAccess', {slug, access}, (err) => {
+        if (err) return alerts.error(err.message)
+
+        alerts.success('[[fte:list-access-saved]]')
       })
     })
 
@@ -497,6 +539,10 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     showTags(theirid, shownSlug, ajaxify.data.lists[0].autoFeatureTags)
     showExpire(ajaxify.data.lists[0].expireDays)
     showPrivate(ajaxify.data.lists[0].slug, ajaxify.data.lists[0].isPrivate)
+    showAccess(ajaxify.data.lists[0].access)
+    showDescription(ajaxify.data.lists[0].description)
+    showView(ajaxify.data.lists[0].slug)
+    $('#fte-editor-list-view').each((i, el) => bootstrap.Tooltip.getOrCreateInstance(el))
   }
 
 	fte.init = function () {
