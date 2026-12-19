@@ -26,7 +26,7 @@
             <!-- ELSE -->
             <div component="user/picture" data-uid="{topics.user.uid}" class="user-icon" style="background-color: {topics.user.icon:bgColor};">{topics.user.icon:text}</div>
             <!-- ENDIF topics.user.picture -->
-            <i component="user/status" class="fa fa-circle status {topics.user.status}" title="[[global:{topics.user.status}]]"></i>
+            <i component="user/status" class="fa fa-circle status {topics.user.status}" title="{{tx(concat("global:", topics.user.status))}}"></i>
             </a>
           <!-- ENDIF topics.thumb -->
         </div>
@@ -41,7 +41,7 @@
             <!-- IF topics.fteVotes --><span class="ms-2">{{topics.fteVotes}}</span><!-- ENDIF topics.fteVotes -->
             <span class="comments">
               <div class="new"></div>
-              <a href="{config.relative_path}/topic/{topics.slug}">{topics.replies} Replies <i class="fa fa-comment"></i></a>
+              <a href="{config.relative_path}/topic/{topics.slug}">{{tx("fte:replies", topics.replies)}} <i class="fa fa-comment"></i></a>
             </span>
           </div>
           <div class="content newsText">{{topics.post.content}}</div>
