@@ -121,10 +121,12 @@ test('placed widgets of every old type become Featured Topics widgets, once', as
   assert.equal(sidebar[1].data.html, '<b>keep</b>')
   assert.deepEqual([sidebar[2].data.style, sidebar[2].data.excerpt, sidebar[2].data.votes, sidebar[2].data.carousel], ['blocks', '60', 'off', 'off'])
   assert.equal(sidebar[3].data.excerpt, '300', 'Blocks clipped at 50 words by default')
+  assert.equal(sidebar[3].data.max, '10', 'Max Topics left blank showed 10')
 
   const columns = JSON.parse(global.footer)[0]
   assert.deepEqual([columns.widget, columns.data.style, columns.data.slugs, columns.data.columns, columns.data.votes], ['featuredTopicsEx', 'compact', 'news, announcements', '2', 'on'])
   assert.equal(columns.data.multiple, 'on')
+  assert.equal(columns.data.max, '3')
   const cards = JSON.parse(global.drafts)[0]
   assert.deepEqual([cards.widget, cards.data.style, cards.data.backgroundOpacity], ['featuredTopicsEx', 'cards', '0.5'])
 
