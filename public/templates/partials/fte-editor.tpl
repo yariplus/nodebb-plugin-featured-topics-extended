@@ -31,10 +31,8 @@
       </div>
       <div class="mb-3">
         <label class="form-label" for="fte-editor-list-autofeature-tags">{{tx("fte:autofeature-tags")}}</label>
-        <!-- Made a tag input by featured.js. Each change is saved. -->
-        <div class="form-control p-1">
-          <input id="fte-editor-list-autofeature-tags" type="text" placeholder="{{tx("fte:autofeature-tags-placeholder")}}"/>
-        </div>
+        <!-- Filled in by featured.js with NodeBB's tag filter dropdown. -->
+        <div id="fte-editor-list-autofeature-tags"></div>
       </div>
       <div class="mb-3">
         <label class="form-label" for="fte-editor-list-expire">{{tx("fte:expire-days")}}</label>
