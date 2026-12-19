@@ -156,21 +156,28 @@ $(window).on('action:ajaxify.end', async () => {
   // True from the click until the modal is shown. The modal only exists after
   // a socket call and some translating, so a fast double click would
   // otherwise get past the check below and open two modals.
-  let openingModal = false
+  // It holds a timer that clears it after 10 seconds, in case a callback
+  // never comes and the button would stay dead until the next page.
+  let openingModal = null
+
+  function doneOpening () {
+    clearTimeout(openingModal)
+    openingModal = null
+  }
 
   function openTopicsListModal (theirid) {
     if ($('#featured-topics-ex-modal').length) return alerts.error('[[fte:already-editing]]')
     if (openingModal) return
 
-    openingModal = true
+    openingModal = setTimeout(doneOpening, 10000)
 
     socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopicsLists', {theirid}, (err, lists) => {
       if (err) {
-        openingModal = false
+        doneOpening()
         return alerts.error(err.message)
       }
       if (!lists || !lists.length) {
-        openingModal = false
+        doneOpening()
         return alerts.error('[[fte:no-lists]]')
       }
 
@@ -192,7 +199,10 @@ $(window).on('action:ajaxify.end', async () => {
 
         if (!tid) return console.log('No tid for featured topic modal.')
 
-        const dialog = Bootbox.dialog({
+        Bootbox.dialog({
+          // The id is what the open check looks for. Bootbox removes the
+          // element when the modal is hidden, so the id goes with it.
+          id: 'featured-topics-ex-modal',
           size: 'large',
           title: dialogTitle,
           message: await app.parseAndTranslate('modals/fte-listselect', { lists, title }),
@@ -221,12 +231,8 @@ $(window).on('action:ajaxify.end', async () => {
             }
           }
         })
-
-        // The id is what the open check looks for. Bootbox removes the
-        // element when the modal is hidden, so the id goes with it.
-        dialog.attr('id', 'featured-topics-ex-modal')
       } finally {
-        openingModal = false
+        doneOpening()
       }
     })
   }
