@@ -1,7 +1,7 @@
 # Featured Topics Extended
 Featured Topics Extended is a plugin for creating lists of topics and featuring them on different areas of the forum.
 
-Requires NodeBB 4.0.0 or greater.
+Requires NodeBB 4.14.0 or greater.
 
 There are two types of lists: *User Lists* and *Global Lists*.
 
@@ -11,6 +11,10 @@ The default user list is "Blog".
 Each user has their own unique set of lists.
 Topics are added manually to a User List by using the `Post Tools` menu on the **FIRST POST** of a topic.
 Lists are managed on the `/user/<user>/featured` page.
+
+##### Private Lists
+
+A user can make any of their lists private on its list page, except Blog, which is always public. Only the user and admins can see a private list: its page, RSS feed and unread page answer 404 to everyone else, and it's left out of the lists others see on `/user/<user>/featured`. Lists are public when created. Global Lists are always public.
 
 ##### Auto-featuring
 

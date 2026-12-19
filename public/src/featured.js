@@ -1,6 +1,12 @@
 define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, bootbox, utils) {
 	let fte = {}
 
+  // Blog and the global lists are always public.
+  const showPrivate = (slug, isPrivate) => {
+    $('#fte-editor-list-private-group').toggleClass('d-none', slug === 'blog')
+    $('#fte-editor-list-private').prop('checked', !!isPrivate)
+  }
+
   fte.setupEditor = (theirid) => {
     $('#fte-editor-list-add').click(() => {
       bootbox.prompt('Create a list', list => {
@@ -57,6 +63,21 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, b
         $('#fte-editor-list-autofeature').val(data.list.autoFeature.join(','))
         $('#fte-editor-list-autofeature-tags').val(data.list.autoFeatureTags.join(', '))
         $('#fte-editor-list-expire').val(data.list.expireDays)
+        showPrivate(slug, data.list.isPrivate)
+      })
+    })
+
+    $('#fte-editor-list-private').change(function () {
+      const isPrivate = $(this).is(':checked')
+      const slug = $('.fte-editor-list-select').val()
+
+      socket.emit('plugins.FeaturedTopicsExtended.setListPrivate', {theirid, slug, isPrivate}, (err, saved) => {
+        if (err) {
+          $(this).prop('checked', !isPrivate)
+          return alerts.error(err.message)
+        }
+
+        alerts.success(saved ? '[[fte:list-made-private]]' : '[[fte:list-made-public]]')
       })
     })
 
@@ -166,6 +187,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'utils'], function (alerts, b
     $('#fte-editor-list-autofeature').val(ajaxify.data.lists[0].autoFeature.join(','))
     $('#fte-editor-list-autofeature-tags').val(ajaxify.data.lists[0].autoFeatureTags.join(', '))
     $('#fte-editor-list-expire').val(ajaxify.data.lists[0].expireDays)
+    showPrivate(ajaxify.data.lists[0].slug, ajaxify.data.lists[0].isPrivate)
     $('.fte-topic-list').data('page', 1)
   }
 

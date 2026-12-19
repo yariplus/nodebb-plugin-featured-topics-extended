@@ -1,7 +1,7 @@
 const {test, beforeEach} = require('node:test')
 const assert = require('node:assert/strict')
 
-const {db, Topics, lib} = require('./mocks')
+const {db, Topics, admins, lib} = require('./mocks')
 const featured = lib('featured')
 
 const keys = () => [...db.dump().keys()].sort()
@@ -175,4 +175,45 @@ test('deleting a list that does not exist does nothing', async () => {
   await featured.deleteList(1, 'nope')
 
   assert.deepEqual(keys(), before)
+})
+
+test('lists start public, and can be made private (#83)', async () => {
+  admins.clear()
+  admins.add(9)
+
+  await featured.createList(1, 'Picks')
+  assert.equal(await featured.canViewList(0, 1, 'picks'), true)
+
+  assert.equal(await featured.setListPrivate(1, 'picks', true), true)
+
+  // The owner and admins see it, nobody else does.
+  assert.equal(await featured.canViewList(1, 1, 'picks'), true)
+  assert.equal(await featured.canViewList(9, 1, 'picks'), true)
+  assert.equal(await featured.canViewList(2, 1, 'picks'), false)
+  assert.equal(await featured.canViewList(0, 1, 'picks'), false)
+
+  const names = async uid => (await featured.getFeaturedTopicsLists(uid, 1)).map(list => [list.name, list.isPrivate])
+  assert.deepEqual(await names(1), [['Blog', false], ['Picks', true]])
+  assert.deepEqual(await names(9), [['Blog', false], ['Picks', true]])
+  assert.deepEqual(await names(2), [['Blog', false]])
+  assert.equal((await featured.getFeaturedTopicsListBySlug(1, 1, 'picks')).isPrivate, true)
+
+  assert.equal(await featured.setListPrivate(1, 'picks', false), false)
+  assert.deepEqual(await names(0), [['Blog', false], ['Picks', false]])
+})
+
+test('Blog and global lists are always public (#83)', async () => {
+  await featured.createDefaultFeaturedList(1)
+  await featured.createList(0, 'Announcements')
+
+  await assert.rejects(featured.setListPrivate(1, 'blog', true))
+  await assert.rejects(featured.setListPrivate(0, 'announcements', true))
+  await assert.rejects(featured.setListPrivate(1, 'nope', true))
+
+  // Even if the flag were set in the database.
+  await db.setObjectField('fte:1:list:Blog', 'private', 1)
+  await db.setObjectField('fte:0:list:Announcements', 'private', 1)
+  assert.equal(await featured.canViewList(0, 1, 'blog'), true)
+  assert.equal(await featured.canViewList(0, 0, 'announcements'), true)
+  assert.equal(await featured.canViewList(0, 1, 'nope'), false)
 })

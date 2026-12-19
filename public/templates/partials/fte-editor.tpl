@@ -11,6 +11,13 @@
       <!-- IMPORT partials/fte-list-select.tpl -->
 
       <!-- IF isSelf -->
+      <!-- IF theirid -->
+      <div class="mb-3 form-check" id="fte-editor-list-private-group">
+        <input id="fte-editor-list-private" class="form-check-input" type="checkbox"/>
+        <label class="form-check-label" for="fte-editor-list-private">{{tx("fte:list-private")}}</label>
+        <div class="form-text">{{tx("fte:list-private-help")}}</div>
+      </div>
+      <!-- ENDIF theirid -->
       <div class="mb-3">
         <label class="form-label" for="fte-editor-list-autofeature">Automatically feature new topics in these categories.</label>
         <div class="input-group">
