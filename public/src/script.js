@@ -64,51 +64,83 @@ function setupInfiniteScroll () {
 
   let loading = false
 
-  const observer = new IntersectionObserver(async (entries) => {
-    if (!entries.some(entry => entry.isIntersecting) || loading) return
+  async function loadNext () {
+    if (loading) return
     if (!marker.isConnected || !marker.dataset.next) return observer.disconnect()
 
     loading = true
     marker.innerHTML = '<i class="fa fa-spinner fa-spin"></i>'
 
+    let data
     try {
       const res = await fetch(`${config.relative_path}/api${marker.dataset.route}${marker.dataset.next}`, {credentials: 'same-origin'})
       if (!res.ok) throw new Error(res.statusText)
-
-      const {featuredTemplate, nextpage} = await res.json()
-
-      // Add the new page's topics to this page's, in whichever style. A style
-      // marks where its topics go with data-fte-items; Category uses the
-      // theme's topic list. Anything else goes before the marker.
-      const items = '[data-fte-items], [component="category"]'
-      const $new = $('<div>').html(featuredTemplate)
-      const $newItems = $new.find(items).first()
-      const $items = $(marker).parent().find(items).first()
-      if ($newItems.length && $items.length) {
-        $items.append($newItems.children())
-        // Category's voting buttons wait outside its list for placeListVotes.
-        $(marker).parent().find('[component="fte/list-votes"]').first().append($new.find('[component="fte/list-votes"]').children())
-      } else {
-        $(marker).before($new.children())
-      }
-      $(marker).parent().find('.timeago').timeago()
-      placeListVotes()
-
-      marker.dataset.next = nextpage || ''
-      if (!marker.dataset.next) observer.disconnect()
+      data = await res.json()
     } catch (err) {
       console.error('[fte] Could not load the next page.', err)
-      observer.disconnect()
+      return loadFailed()
     }
+
+    const {featuredTemplate, nextpage} = data
+
+    // Add the new page's topics to this page's, in whichever style. A style
+    // marks where its topics go with data-fte-items; Category uses the
+    // theme's topic list. Anything else goes before the marker.
+    const items = '[data-fte-items], [component="category"]'
+    const $new = $('<div>').html(featuredTemplate)
+    const $newItems = $new.find(items).first()
+    const $items = $(marker).parent().find(items).first()
+    if ($newItems.length && $items.length) {
+      $items.append($newItems.children())
+      // Category's voting buttons wait outside its list for placeListVotes.
+      $(marker).parent().find('[component="fte/list-votes"]').first().append($new.find('[component="fte/list-votes"]').children())
+    } else {
+      $(marker).before($new.children())
+    }
+    $(marker).parent().find('.timeago').timeago()
+    placeListVotes()
 
     marker.innerHTML = ''
     loading = false
 
+    // The last page has no next page, so stop watching for good.
+    marker.dataset.next = nextpage || ''
+    if (!marker.dataset.next) return observer.disconnect()
+
     // Observing again re-checks the marker, which may still be in view.
-    if (marker.dataset.next) {
-      observer.unobserve(marker)
-      observer.observe(marker)
-    }
+    observer.unobserve(marker)
+    observer.observe(marker)
+  }
+
+  // Keep the same page to load next. The marker is not observed again here:
+  // the observer only fires when the marker leaves and re-enters the view,
+  // so a failing server isn't asked again and again. Retry asks right away.
+  async function loadFailed () {
+    // The user went to another page while this one was loading.
+    if (!marker.isConnected) return observer.disconnect()
+
+    const [alerts, translator] = await Promise.all([app.require('alerts'), app.require('translator')])
+
+    // One alert, updated on each failure, instead of a stack of them.
+    alerts.alert({
+      alert_id: 'fte-infinite-error',
+      type: 'danger',
+      title: '[[global:alert.error]]',
+      message: '[[fte:infinite-load-failed]]',
+      timeout: 10000,
+    })
+
+    const label = await translator.translate('[[fte:infinite-retry]]')
+    marker.innerHTML = ''
+    $('<button type="button" class="btn btn-sm btn-outline-secondary">').text(label).on('click', loadNext).appendTo(marker)
+
+    // Still loading until the button is in place, so a scroll meanwhile
+    // can't start a load that the button would then cover up.
+    loading = false
+  }
+
+  const observer = new IntersectionObserver((entries) => {
+    if (entries.some(entry => entry.isIntersecting)) loadNext()
   }, {rootMargin: '400px'})
 
   observer.observe(marker)

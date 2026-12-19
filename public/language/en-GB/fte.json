@@ -55,6 +55,8 @@
   "posted": "posted",
   "upvotes": "Upvotes",
   "no-topics": "No topics yet.",
+  "infinite-load-failed": "Could not load more topics. Scroll down again or press Retry to try again.",
+  "infinite-retry": "Retry",
   "no-unread": "There are no unread topics in %1.",
   "feed-news-description": "%1 from %2",
   "feed-user-description": "Featured topics from %1",
