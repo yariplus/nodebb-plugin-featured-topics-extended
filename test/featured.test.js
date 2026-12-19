@@ -6,6 +6,16 @@ const featured = lib('featured')
 
 const keys = () => [...db.dump().keys()].sort()
 
+// Lists made before 0.13 could have colons in their names, which new lists
+// can't. Write one the way createList used to.
+const createOldList = async (theirid, list, slug) => {
+  await db.sortedSetAdd(`fte:${theirid}:lists`, Date.now(), list)
+  await db.sortedSetAdd(`fte:${theirid}:lists:bytopics`, 0, list)
+  await db.sortedSetAdd(`fte:${theirid}:lists:byslug`, 0, `${slug}:${list}`)
+  await db.setObjectField(`fte:${theirid}:lists:slugs`, slug, list)
+  await db.setObject(`fte:${theirid}:list:${list}`, {name: list, topics: 0, slug, created: Date.now()})
+}
+
 beforeEach(() => {
   db.reset()
   Topics.reset()
@@ -39,6 +49,63 @@ test('list names are escaped for display', async () => {
 
   assert.equal(list.name, 'Tips & <b>Tricks</b>')
   assert.equal(list.userTitle, 'Tips &amp; &lt;b&gt;Tricks&lt;/b&gt;')
+})
+
+test('a list name is trimmed', async () => {
+  assert.deepEqual(await featured.createList(1, '  Picks  '), {name: 'Picks', slug: 'picks'})
+  assert.equal(await featured.getListNameBySlug(1, 'picks'), 'Picks')
+})
+
+test('a list name whose slug is taken is refused, and the old list kept', async () => {
+  await featured.createDefaultFeaturedList(2)
+  Topics.add({tid: 5})
+  await featured.featureTopic(2, 5, 'blog')
+  const before = keys()
+
+  for (const name of ['Blog', 'Blog!', 'BLOG', ' blog ']) {
+    await assert.rejects(featured.createList(2, name), {message: '[[fte:error.list-name-taken]]'})
+  }
+
+  assert.deepEqual(keys(), before)
+  assert.equal(await featured.getListNameBySlug(2, 'blog'), 'Blog')
+  assert.equal(await featured.countFeaturedTopics(2, 'Blog'), 1)
+
+  // Another owner can still use the name.
+  await featured.createList(3, 'Blog!')
+})
+
+test('a list name with a colon is refused before anything is written', async () => {
+  await featured.createList(1, 'Games')
+  Topics.add({tid: 5})
+  await featured.featureTopic(1, 5, 'games')
+  const before = keys()
+
+  await assert.rejects(featured.createList(1, 'Games:tids'), {message: '[[fte:error.list-name-colon]]'})
+
+  assert.deepEqual(keys(), before)
+  assert.deepEqual(await db.getSortedSetRange('fte:1:list:Games:tids', 0, -1), ['5'])
+})
+
+test('an empty list name, or one without a slug, is refused', async () => {
+  const before = keys()
+
+  for (const name of [undefined, null, 5, {}, '', '   ']) {
+    await assert.rejects(featured.createList(1, name), {message: '[[fte:error.list-name-empty]]'})
+  }
+  await assert.rejects(featured.createList(1, '!!!'), {message: '[[fte:error.list-name-no-slug]]'})
+
+  assert.deepEqual(keys(), before)
+})
+
+test('the default list is not made over a list that took its slug', async () => {
+  // Older versions let a list take the Blog list's slug.
+  await db.sortedSetAdd('fte:2:lists', 1, 'BLOG')
+  await db.setObjectField('fte:2:lists:slugs', 'blog', 'BLOG')
+  await db.setObject('fte:2:list:BLOG', {name: 'BLOG', slug: 'blog', topics: 0, created: 1})
+
+  const lists = await featured.getFeaturedTopicsLists(0, 2)
+
+  assert.deepEqual(lists.map(list => list.name), ['BLOG'])
 })
 
 test('featuring and unfeaturing a topic', async () => {
@@ -235,7 +302,7 @@ test('deleting a user removes all their lists, Blog too', async () => {
   const before = keys()
 
   await featured.createDefaultFeaturedList(1)
-  await featured.createList(1, 'Picks: Best')
+  await createOldList(1, 'Picks: Best', 'picks-best')
   await featured.featureTopic(1, 5, 'blog')
   await featured.featureTopic(1, 5, 'picks-best')
   await featured.setAutoFeature(1, 'blog', [3])
@@ -493,7 +560,7 @@ test('a list can be newest first, oldest first or manual', async () => {
 
 test('a purged topic is taken off every list it is on', async () => {
   await featured.createList(1, 'Picks')
-  await featured.createList(2, 'Odd: name')
+  await createOldList(2, 'Odd: name', 'odd-name')
   await featured.createDefaultFeaturedList(0)
   for (const tid of [1, 2]) {
     Topics.add({tid, timestamp: tid * 1000})
