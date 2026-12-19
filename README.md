@@ -1,7 +1,7 @@
 # Featured Topics Extended
 Featured Topics Extended is a plugin for creating lists of topics and featuring them on different areas of the forum.
 
-Requires NodeBB 4.0.0 or greater.
+Requires NodeBB 4.14.0 or greater.
 
 There are two types of lists: *User Lists* and *Global Lists*.
 
