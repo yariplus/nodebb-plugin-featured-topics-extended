@@ -148,7 +148,7 @@ const stubs = {
   nconf: {get: () => ''},
   benchpressjs: {compileRender: async () => ''},
   './src/posts': {sanitize: html => html},
-  './src/utils': {},
+  './src/utils': {decodeHTMLEntities: require('./nodebb').decodeHTMLEntities},
   './src/widgets': Widgets,
   './src/plugins': plugins,
   './src/controllers/api': {loadConfig: async () => ({relative_path: ''})},

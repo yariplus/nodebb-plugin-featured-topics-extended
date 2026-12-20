@@ -2,6 +2,7 @@ const {test} = require('node:test')
 const assert = require('node:assert/strict')
 
 const {lib, Widgets} = require('./mocks')
+const nodebb = require('./nodebb')
 const styles = lib('styles')
 
 test('a list with no display settings gets the defaults', () => {
@@ -111,6 +112,46 @@ test('image URLs are kept only when safe in CSS url()', () => {
     assert.doesNotMatch(out, /[()'";\\\s<>]/, url)
     assert.match(out, /^(?:(?:https?:)?\/\/[^/\\]|\/[^/\\])/, url)
   })
+})
+
+test('entities without a semicolon cannot end url() after the template escapes the URL', () => {
+  // What a style attribute holds once the browser decodes Benchpress's escape.
+  const BROWSER = {'&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#x27;': "'", '&#x60;': '`', '&#x3D;': '='}
+  const inStyle = url => nodebb.escape(url).replace(/&(?:amp|lt|gt|quot|#x27|#x60|#x3D);/g, entity => BROWSER[entity])
+  const UNSAFE = /['"();\\\s]/
+
+  const css = ';position&#58fixed&#59inset&#58&#48&#59z-index&#58&#57&#57&#57&#57&#59background&#58red'
+  const payloads = [
+    `https://evil.example/a.png?&#39&#41${css}`,
+    `https://evil.example/a.png?&#x27&#x29${css}`,
+    `https://evil.example/a.png?&#X27&#X29${css}`,
+    `/a.png?&apos&#41${css}`,
+    `/a.png?&quot&#41${css}`,
+    `/a.png?&QUOT;&#41${css}`,
+    `/a.png?&amp;#39&amp;#41${css}`,
+    `/a.png?&amp;amp;#39&amp;amp;#x29${css}`,
+    `/a.png?&#38;#39&#38;#x29${css}`,
+    `/a.png?&#38;apos&#38;quot${css}`,
+    `/a.png?x=&#65575&#65577${css}`,
+    '/a.png#&#39&#41;color:red',
+  ]
+  payloads.forEach(url => {
+    const out = styles.cssUrl(url)
+    assert.ok(out, url)
+    // The escape and the browser give back exactly the URL, with nothing in
+    // it that could end url('...') or the declaration.
+    assert.equal(inStyle(out), out, url)
+    assert.doesNotMatch(out, UNSAFE, url)
+  })
+
+  // The post that showed it: markdown makes the image's src from the link.
+  const post = '<p><img src="' + payloads[0].replace(/&/g, '&amp;') + '" alt="x"></p>'
+  assert.doesNotMatch(inStyle(styles.cssUrl(styles.firstImage(post))), UNSAFE)
+
+  // Query strings keep their `&`.
+  const query = 'https://example.com/a.png?w=1&h=2&b=3'
+  assert.equal(styles.cssUrl('https://example.com/a.png?w=1&amp;h=2&b=3'), query)
+  assert.equal(inStyle(query), query)
 })
 
 test('a topic gets a safe image URL from its post, or none', async () => {
