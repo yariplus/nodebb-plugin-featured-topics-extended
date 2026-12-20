@@ -166,6 +166,7 @@ const stubs = {
   nconf: {get: key => key === 'isPrimary' ? true : ''},
   benchpressjs: {compileRender: async () => ''},
   './src/posts': {sanitize: html => html},
+  './src/translator': {translate: async text => text},
   './src/utils': {
     decodeHTMLEntities: require('./nodebb').decodeHTMLEntities,
     // A short form of NodeBB's tag cleaning: lower case, trimmed.

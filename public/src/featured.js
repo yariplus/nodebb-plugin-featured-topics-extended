@@ -21,8 +21,9 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     $('#fte-editor-list-description').val(description || '')
   }
 
+  // The saved value is kept, to show again if a change isn't saved.
   const showAccess = (access) => {
-    $('#fte-editor-list-access').val(access || 'all')
+    $('#fte-editor-list-access').val(access || 'all').data('saved', access || 'all')
   }
 
   // The eye button opens the list's own page.
@@ -51,6 +52,9 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       .addClass('btn-outline-secondary w-100 justify-content-between text-start')
     labelAutoFeature($dropdown, cids)
 
+    // What the list has saved, to show again if a change isn't saved.
+    let saved = cids
+
     categoryFilter.init($dropdown, {
       selectedCids: cids.map(String),
       hideAll: true,
@@ -66,8 +70,14 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
         const autoFeature = selectedCids.join(',')
 
         socket.emit('plugins.FeaturedTopicsExtended.setAutoFeature', {theirid, slug, autoFeature}, err => {
-          if (err) return alerts.error(err.message)
+          if (err) {
+            // Core's dropdown already counts the choice as its starting
+            // point, so it's built again with the saved categories ticked.
+            if (isShown(slug)) showAutoFeature(theirid, slug, saved)
+            return alerts.error(err.message)
+          }
 
+          saved = selectedCids
           labelAutoFeature($dropdown, selectedCids)
           alerts.success('[[fte:autofeature-categories-saved]]')
         })
@@ -494,8 +504,12 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       const slug = shownSlug
 
       socket.emit('plugins.FeaturedTopicsExtended.setListAccess', {slug, access}, (err) => {
-        if (err) return alerts.error(err.message)
+        if (err) {
+          if (isShown(slug)) $(this).val($(this).data('saved'))
+          return alerts.error(err.message)
+        }
 
+        if (isShown(slug)) $(this).data('saved', access)
         alerts.success('[[fte:list-access-saved]]')
       })
     })
