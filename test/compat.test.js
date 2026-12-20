@@ -128,10 +128,10 @@ test('a custom template moves onto the lists as the admin wrote it, rendered san
   // Rendered like any other custom template: allowed values only, then sanitized.
   const benchpress = require.main.require('benchpressjs')
   const Posts = require.main.require('./src/posts')
-  const {compileRender} = benchpress
+  const {runtime} = benchpress
   const {sanitize} = Posts
   let given
-  benchpress.compileRender = async (template, data) => { given = data; return '<b>A</b><script>x()</script>' }
+  benchpress.runtime = (helpers, data) => { given = data; return '<b>A</b><script>x()</script>' }
   Posts.sanitize = html => html.replace(/<script>.*?<\/script>/g, '')
   try {
     const topics = [{tid: 1, title: 'A', fteVotes: '<b>votes</b>', post: {content: ''}}]
@@ -139,7 +139,7 @@ test('a custom template moves onto the lists as the admin wrote it, rendered san
     assert.equal(html, '<b>A</b>')
     assert.equal(given.topics[0].fteVotes, '', 'votes are off, so no buttons')
   } finally {
-    benchpress.compileRender = compileRender
+    benchpress.runtime = runtime
     Posts.sanitize = sanitize
   }
 })
@@ -340,4 +340,13 @@ test('the display settings are marked moved before the old ones are dropped', as
   assert.ok(checked.some(key => Array.isArray(key) && key.includes('fte:5:lists')))
   assert.ok(!checked.includes('fte:5:lists'))
   assert.equal((await db.getObject('fte:5:list:Blog')).style, 'porta')
+})
+
+test('list create locks left by a stop are cleared at startup', async () => {
+  await db.setObjectField(featured.LOCKS, 'lists:1', 1)
+
+  await compat.migrate()
+
+  assert.equal(await db.exists(featured.LOCKS), false)
+  await featured.createList(1, 'Picks')
 })

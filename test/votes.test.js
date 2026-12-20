@@ -29,3 +29,11 @@ test('the voting buttons have titles in the user\'s language', async () => {
   assert.match(topics[0].fteVotes, /title="Voter &quot;contre&quot;"/)
   assert.doesNotMatch(topics[0].fteVotes, /\[\[/)
 })
+
+test('a remote post\'s id is escaped in the buttons', async () => {
+  const topics = [{tid: 'b5a3c1de-0f4e-4b8a-9c3d-2e1f0a9b8c7d', post: {pid: 'https://remote.example/notes/"1"&x', votes: 0}}]
+  await votes.addVoteButtonsIf(true, topics, 1)
+
+  assert.match(topics[0].fteVotes, /data-pid="https:\/\/remote\.example\/notes\/&quot;1&quot;&amp;x"/)
+  assert.match(topics[0].fteVotes, /data-tid="b5a3c1de-0f4e-4b8a-9c3d-2e1f0a9b8c7d"/)
+})

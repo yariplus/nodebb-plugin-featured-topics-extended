@@ -98,7 +98,7 @@ test('an ActivityPub topic, with a UUID tid, can be featured', async () => {
     assert.deepEqual(await featured.getRecentlyActiveTids(1, 'Blog', 5), [tid])
     assert.deepEqual((await featured.getFeaturedTopics(0, 1, 'Blog', 1, 10)).map(topic => topic.tid), [tid])
     assert.deepEqual((await featured.getWidgetTopics(0, 1, 'blog', 5, 'newest')).map(topic => topic.tid), [tid])
-    assert.equal((await featured.getListSummary(0, 1, 'Blog')).topicCount, 1)
+    assert.equal((await featured.getListSummary(1, 1, 'Blog')).topicCount, 1)
   }
 })
 
@@ -112,6 +112,22 @@ test('featuring needs a positive whole tid or a UUID', async () => {
 
   assert.deepEqual(await tids(), [])
   assert.equal(await db.exists('tid:junk:featured'), false)
+})
+
+test('moving and unfeaturing need a positive whole tid or a UUID too', async () => {
+  await withBlog()
+  Topics.add({tid: 5, timestamp: 1000})
+  await sockets.featureTopic({uid: 1}, {theirid: 1, slug: 'blog', tid: 5})
+  const before = keys()
+
+  for (const tid of [undefined, '', 'junk', '-5', '0', 1.5, 'x'.repeat(1000), {}]) {
+    await assert.rejects(sockets.moveTopic({uid: 1}, {theirid: 1, slug: 'blog', tid, offset: 1}), /invalid-tid/)
+    await assert.rejects(sockets.unfeatureTopic({uid: 1}, {theirid: 1, slug: 'blog', tid}), /invalid-tid/)
+  }
+
+  assert.deepEqual(keys(), before)
+  await sockets.unfeatureTopic({uid: 1}, {theirid: 1, slug: 'blog', tid: '5'})
+  assert.deepEqual(await tids(), [])
 })
 
 test('featuring a topic that does not exist is refused', async () => {

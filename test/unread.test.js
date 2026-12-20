@@ -10,7 +10,6 @@ const mocked = main.require
 const pageStubs = {
   './src/privileges': {topics: {filterTids: async (privilege, tids) => tids}},
   './src/pagination': {create: () => ({})},
-  './src/translator': {translate: async text => text},
   './src/controllers/helpers': {notAllowed: () => 'not allowed', buildBreadcrumbs: crumbs => crumbs},
   './src/controllers/404': {handle404: () => '404'},
 }

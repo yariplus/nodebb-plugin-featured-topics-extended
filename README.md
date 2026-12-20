@@ -10,6 +10,7 @@ There are two types of lists: *User Lists* and *Global Lists*.
 The default user list is "Blog".
 Each user has their own unique set of lists.
 Topics are added manually to a User List by using the `Post Tools` menu on the **FIRST POST** of a topic.
+Each user can have up to 50 lists, counting Blog, and each list can hold up to 500 topics. When auto-featuring adds a topic to a full list, the oldest topic drops off to make room. Global Lists have no such limits.
 The `/user/<user>/featured` page shows all of a user's lists, with each list's description, topic, reply and view counts, and its three newest topics. Users manage their lists from there with `Manage lists`.
 
 ##### Private Lists
@@ -60,7 +61,7 @@ Each list controls how its page looks, from the Display section of the list mana
 - **Max post characters:** how many characters of each post to show (only the text counts), or no limit.
 - **Voting buttons:** see below.
 
-`Custom` renders a Benchpress template that you write in the list manager, with the page's topics passed in as `topics`. Admins can always use it on any list. Other users can only use it if the ACP setting allows it, and while it's off their lists use the default style. All templates, including admins', can only show plain topic values inside `each topics` and `if` blocks, and the output is sanitized like a post, so templates can't add scripts. `{{topics.fteVotes}}` adds a topic's voting buttons when the list's Voting buttons setting is on (otherwise it's empty). On the news page and global list pages, `{{{ each widgets.contentbetween }}}{{widgets.contentbetween.html}}{{{ end }}}` adds the Content Between widgets unchanged. If a saved template uses anything else (for example, one from 0.12), the list shows the default style until the template is fixed.
+`Custom` renders a Benchpress template that you write in the list manager, with the page's topics passed in as `topics`. Admins can always use it on any list. Other users can only use it if the ACP setting allows it, and while it's off their lists use the default style. All templates, including admins', can only show plain topic values inside `each topics` and `if` blocks, and the output is sanitized like a post, so templates can't add scripts. `{{topics.fteVotes}}` adds a topic's voting buttons when the list's Voting buttons setting is on (otherwise it's empty). On the news page and global list pages, `{{{ each widgets.contentbetween }}}{{widgets.contentbetween.html}}{{{ end }}}` adds the Content Between widgets unchanged. A template can use at most 100 values, and the post's content at most twice, so a page can't grow too big to show. If a saved template uses anything else (for example, one from 0.12), the list shows the default style until the template is fixed.
 
 #### Unread Pages
 

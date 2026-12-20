@@ -95,15 +95,15 @@ test('a widget shows its global list\'s custom template at Default, and has no C
 const withRender = async (render, fn) => {
   const benchpress = require.main.require('benchpressjs')
   const Posts = require.main.require('./src/posts')
-  const {compileRender} = benchpress
+  const {runtime} = benchpress
   const {sanitize} = Posts
   const calls = {rendered: [], sanitized: []}
-  benchpress.compileRender = async (template, data) => { calls.rendered.push({template, data}); return render(data) }
+  benchpress.runtime = (helpers, data, compiled) => { calls.rendered.push({template: compiled.template, data}); return render(data) }
   Posts.sanitize = html => { calls.sanitized.push(html); return html.replace(/<script>.*?<\/script>/g, '') }
   try {
     await fn(calls)
   } finally {
-    benchpress.compileRender = compileRender
+    benchpress.runtime = runtime
     Posts.sanitize = sanitize
   }
 }
@@ -466,3 +466,67 @@ test('allowed tokens cannot be joined into others by the text around one', () =>
   }
 })
 
+
+test('a template can show only so many values, and the post only twice', () => {
+  const each = body => `{{{ each topics }}}${body}{{{ end }}}`
+
+  assert.doesNotThrow(() => styles.checkUserTemplate(each('{{topics.post.content}}{{{ if topics.title }}}{{topics.post.content}}{{{ end }}}')))
+  assert.throws(() => styles.checkUserTemplate(each('{{topics.post.content}}'.repeat(styles.TEMPLATE_CONTENT_MAX + 1))), {message: `[[fte:error.custom-template-too-much-content, ${styles.TEMPLATE_CONTENT_MAX}]]`})
+
+  // Every kind of value counts.
+  const many = count => each('{{topics.post.content}} {{topics.fteVotes}} {config.relative_path} ' + '{topics.title} '.repeat(count - 3))
+  assert.doesNotThrow(() => styles.checkUserTemplate(many(styles.TEMPLATE_VALUES_MAX)))
+  assert.throws(() => styles.checkUserTemplate(many(styles.TEMPLATE_VALUES_MAX + 1)), {message: `[[fte:error.custom-template-too-many-values, ${styles.TEMPLATE_VALUES_MAX}]]`})
+  // Conditions and blocks aren't values.
+  assert.doesNotThrow(() => styles.checkUserTemplate(each('{{{ if topics.title }}}-{{{ end }}}'.repeat(styles.TEMPLATE_VALUES_MAX + 1))))
+})
+
+test('a custom template that renders far too much shows the default style', async () => {
+  await withRender(() => 'x'.repeat(styles.RENDERED_MAX + 1), async (calls) => {
+    const rendered = []
+    const req = {app: {renderAsync: async (template) => { rendered.push(template); return '<p>porta</p>' }}}
+    const display = styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}{topics.title}{{{ end }}}<p>big</p>'})
+
+    assert.equal(await styles.render({req, uid: 0, topics: [], display}), '<p>porta</p>')
+    assert.deepEqual(rendered, ['news-porta'])
+    assert.equal(calls.sanitized.length, 0, 'it is not sanitized')
+  })
+})
+
+test('a custom template\'s text is not translated', async () => {
+  await withRender(() => '<p>[[global:home]] and [[fte:x, y]]</p>', async () => {
+    const display = styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}{topics.title}{{{ end }}}<p>tx</p>'})
+    const html = await styles.render({req: {}, uid: 0, topics: [], display})
+
+    assert.equal(html, '<p>&lsqb;&lsqb;global:home&rsqb;&rsqb; and &lsqb;&lsqb;fte:x, y&rsqb;&rsqb;</p>')
+  })
+})
+
+test('compiled custom templates are kept only up to a limit', async () => {
+  await withRender(() => '', async (calls) => {
+    for (let i = 0; i < 150; i++) {
+      const display = styles.getDisplay({style: 'custom', customTemplate: `{{{ each topics }}}{topics.title}{{{ end }}}<p>${i}</p>`})
+      await styles.render({req: {}, uid: 0, topics: [], display})
+    }
+
+    assert.equal(calls.rendered.length, 150)
+    assert.equal(calls.rendered[149].template, '{{{ each topics }}}{topics.title}{{{ end }}}<p>149</p>')
+    assert.ok(styles.compiledCount() <= 100)
+  })
+})
+
+test('a category background image is kept only when safe, without changing the category', async () => {
+  const rendered = []
+  const req = {app: {renderAsync: async (template, data) => { rendered.push(data); return '' }}}
+  const shared = {cid: 1, backgroundImage: 'https://remote.example/a.png);position:fixed'}
+  const topics = [
+    {tid: 1, category: shared},
+    {tid: 2, category: {cid: 2, backgroundImage: '/assets/uploads/category/a.png'}},
+  ]
+
+  await styles.render({req, uid: 0, topics, display: {...styles.DEFAULTS, style: 'blocks'}})
+
+  assert.doesNotMatch(rendered[0].topics[0].category.backgroundImage, /[()'";\s]/)
+  assert.equal(rendered[0].topics[1].category.backgroundImage, '/assets/uploads/category/a.png')
+  assert.equal(shared.backgroundImage, 'https://remote.example/a.png);position:fixed', 'the shared category is copied, not changed')
+})
