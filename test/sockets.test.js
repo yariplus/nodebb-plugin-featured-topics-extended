@@ -1,7 +1,7 @@
 const {test, beforeEach} = require('node:test')
 const assert = require('node:assert/strict')
 
-const {db, Topics, admins, users, unreadable, deniedPrivileges, lib} = require('./mocks')
+const {db, Topics, admins, users, unreadable, deniedPrivileges, categories, hiddenCids, lib} = require('./mocks')
 const featured = lib('featured')
 const sockets = lib('sockets')
 
@@ -21,6 +21,8 @@ beforeEach(() => {
   users.clear()
   unreadable.clear()
   deniedPrivileges.clear()
+  categories.clear()
+  hiddenCids.clear()
 })
 
 test('reading lists makes none for ids that are not users', async () => {
@@ -128,4 +130,51 @@ test('featuring a topic the user cannot read is refused', async () => {
   await assert.rejects(sockets.featureTopic({uid: 1}, {theirid: 1, slug: 'blog', tid: 5}), /no-privileges/)
 
   assert.deepEqual(await tids(), [])
+})
+
+test('featuring on a list that no longer exists is refused', async () => {
+  await withBlog()
+  Topics.add({tid: 5, timestamp: 1000})
+
+  await assert.rejects(sockets.featureTopic({uid: 1}, {theirid: 1, slug: 'gone', tid: 5}), /List gone does not exist/)
+
+  assert.equal(await db.exists('tid:5:featured'), false)
+  assert.equal(await db.exists('fte:1:list:null:tids'), false)
+})
+
+test('auto-feature keeps only local categories that exist and the user can read', async () => {
+  await withBlog()
+  categories.add(3)
+  categories.add(4)
+  categories.add(5)
+  hiddenCids.add(5)
+
+  await sockets.setAutoFeature({uid: 1}, {theirid: 1, slug: 'blog', autoFeature: '3, 3, 4, 5, 99, 0, -4, 4abc, https://remote.example/c/1'})
+
+  assert.deepEqual(await featured.getAutoFeature(1, 'blog'), ['3', '4'])
+  assert.deepEqual(await featured.getAutoFeatureLists(5, []), [])
+  assert.equal(await db.exists('fte:autofeature:99'), false)
+  assert.equal(await db.exists('fte:autofeature:5'), false)
+})
+
+test('auto-feature on a list that does not exist is refused and writes nothing', async () => {
+  await withBlog()
+  categories.add(3)
+  const before = keys()
+
+  await assert.rejects(sockets.setAutoFeature({uid: 1}, {theirid: 1, slug: 'gone', autoFeature: '3'}), /List gone does not exist/)
+  await assert.rejects(sockets.setAutoFeatureTags({uid: 1}, {theirid: 1, slug: 'gone', tags: 'guide'}), /List gone does not exist/)
+
+  assert.deepEqual(keys(), before)
+})
+
+test('auto-feature tags are capped', async () => {
+  await withBlog()
+  const tags = n => Array.from({length: n}, (_, i) => `tag${i}`).join(',')
+
+  assert.equal((await sockets.setAutoFeatureTags({uid: 1}, {theirid: 1, slug: 'blog', tags: tags(50)})).length, 50)
+  await assert.rejects(sockets.setAutoFeatureTags({uid: 1}, {theirid: 1, slug: 'blog', tags: tags(51)}), /autofeature-too-many-tags, 50/)
+
+  // Duplicates count once.
+  assert.equal((await sockets.setAutoFeatureTags({uid: 1}, {theirid: 1, slug: 'blog', tags: `${tags(50)},tag0,TAG1`})).length, 50)
 })
