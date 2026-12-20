@@ -259,3 +259,62 @@ test('Featured Topics widgets placed before Defaults keep their look, once', asy
   const again = JSON.parse((await db.getObject('widgets:global')).sidebar)[0]
   assert.deepEqual([again.data.excerpt, again.data.votes], ['', ''])
 })
+
+test('only the primary process runs the migrations', async () => {
+  const nconf = require.main.require('nconf')
+  const get = nconf.get
+
+  await db.setObject('settings:featured-topics-extended', {newsTemplate: 'Porta'})
+  await db.sortedSetAdd('fte:0:lists', 1, 'News')
+  await db.setObject('fte:0:list:News', {name: 'News', slug: 'news'})
+
+  nconf.get = key => key === 'isPrimary' ? false : ''
+  try {
+    await compat.migrate()
+  } finally {
+    nconf.get = get
+  }
+
+  assert.equal(await db.exists('fte:migrations'), false)
+  assert.equal((await db.getObject('fte:0:list:News')).style, undefined)
+  assert.equal((await db.getObject('settings:featured-topics-extended')).newsTemplate, 'Porta')
+
+  await compat.migrate()
+  assert.equal((await db.getObject('fte:0:list:News')).style, 'porta')
+})
+
+test('the display settings are marked moved before the old ones are dropped', async () => {
+  await db.setObject('settings:featured-topics-extended', {newsTemplate: 'Porta'})
+  await db.sortedSetAdd('fte:0:lists', 1, 'News')
+  await db.setObject('fte:0:list:News', {name: 'News', slug: 'news'})
+  await db.sortedSetAdd('users:joindate', 1, '5')
+  await db.sortedSetAdd('fte:5:lists', 1, 'Blog')
+  await db.setObject('fte:5:list:Blog', {name: 'Blog', slug: 'blog'})
+
+  // Once the old values are gone, a run that read them would give every
+  // list the default style.
+  const deleteObjectFields = db.deleteObjectFields
+  const exists = db.exists
+  let flagged
+  const checked = []
+  db.deleteObjectFields = async (key, fields) => {
+    if (fields.includes('newsTemplate')) flagged = await db.isSetMember('fte:migrations', 'per-list-display')
+    return deleteObjectFields(key, fields)
+  }
+  db.exists = async key => {
+    checked.push(key)
+    return exists(key)
+  }
+  try {
+    await compat.migrate()
+  } finally {
+    db.deleteObjectFields = deleteObjectFields
+    db.exists = exists
+  }
+
+  assert.equal(flagged, true)
+  // The users' lists are looked up together, not one by one.
+  assert.ok(checked.some(key => Array.isArray(key) && key.includes('fte:5:lists')))
+  assert.ok(!checked.includes('fte:5:lists'))
+  assert.equal((await db.getObject('fte:5:list:Blog')).style, 'porta')
+})

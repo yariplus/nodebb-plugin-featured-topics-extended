@@ -22,7 +22,7 @@ const db = {
   reset: () => store.clear(),
   dump: () => store,
 
-  exists: async key => store.has(key),
+  exists: async key => Array.isArray(key) ? key.map(key => store.has(key)) : store.has(key),
   // Glob patterns with `*`, like NodeBB's.
   scan: async ({match}) => {
     const glob = new RegExp('^' + match.replace(/[.+^$?{}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$')
@@ -163,7 +163,7 @@ const stubs = {
   './src/user': User,
   './src/privileges': privileges,
   './src/pubsub': {on () {}},
-  nconf: {get: () => ''},
+  nconf: {get: key => key === 'isPrimary' ? true : ''},
   benchpressjs: {compileRender: async () => ''},
   './src/posts': {sanitize: html => html},
   './src/utils': {
