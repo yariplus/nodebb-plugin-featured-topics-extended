@@ -105,12 +105,23 @@ const unreadable = new Set()
 // Global privileges nobody has, like view:users. Anything else, everyone has.
 const deniedPrivileges = new Set()
 
+// Local categories that exist, and those nobody may read, by cid.
+const categories = new Set()
+const hiddenCids = new Set()
+
+const Categories = {
+  exists: async cids => cids.map(cid => categories.has(Number(cid))),
+}
+
 const privileges = {
   global: {
     can: async (privilege) => !deniedPrivileges.has(privilege),
   },
   topics: {
     filterTids: async (privilege, tids) => tids.filter(tid => !unreadable.has(String(tid))),
+  },
+  categories: {
+    filterCids: async (privilege, cids) => cids.filter(cid => !hiddenCids.has(Number(cid))),
   },
 }
 
@@ -148,13 +159,18 @@ const stubs = {
     .replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''),
   './src/database': db,
   './src/topics': Topics,
+  './src/categories': Categories,
   './src/user': User,
   './src/privileges': privileges,
   './src/pubsub': {on () {}},
   nconf: {get: () => ''},
   benchpressjs: {compileRender: async () => ''},
   './src/posts': {sanitize: html => html},
-  './src/utils': {decodeHTMLEntities: require('./nodebb').decodeHTMLEntities},
+  './src/utils': {
+    decodeHTMLEntities: require('./nodebb').decodeHTMLEntities,
+    // A short form of NodeBB's tag cleaning: lower case, trimmed.
+    cleanUpTag: (tag, maxLength) => String(tag || '').trim().toLowerCase().slice(0, maxLength || 15),
+  },
   './src/widgets': Widgets,
   './src/plugins': plugins,
   './src/controllers/api': {loadConfig: async () => ({relative_path: ''})},
@@ -175,4 +191,4 @@ main.require = (id) => Object.prototype.hasOwnProperty.call(stubs, id) ? stubs[i
 
 const lib = (name) => require(path.join(__dirname, '..', 'lib', name))
 
-module.exports = {db, Topics, admins, users, unreadable, deniedPrivileges, Widgets, lib}
+module.exports = {db, Topics, admins, users, unreadable, deniedPrivileges, categories, hiddenCids, Widgets, lib}

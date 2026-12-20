@@ -124,10 +124,11 @@ test('featuring and unfeaturing a topic', async () => {
   assert.equal(await db.exists('tid:5:featured'), false)
 })
 
-test('featuring into a list that does not exist does nothing', async () => {
-  Topics.add({tid: 5})
+test('featuring into a list that does not exist throws, but auto-featuring only skips it', async () => {
+  Topics.add({tid: 5, timestamp: 1000})
 
-  await featured.featureTopic(1, 5, 'nope')
+  await assert.rejects(featured.featureTopic(1, 5, 'nope'), /List nope does not exist/)
+  await featured.featureTopic(1, 5, 'nope', {auto: true})
 
   assert.equal(await db.exists('tid:5:featured'), false)
 })
@@ -737,4 +738,14 @@ test('a list has a description, and a summary of the topics a user can read', as
   assert.equal(summary.replyCount, 2)
   assert.equal(summary.viewCount, 15)
   assert.deepEqual(summary.recent.map(topic => topic.title), ['New'])
+})
+
+test('auto-feature setters refuse a list that does not exist', async () => {
+  await assert.rejects(featured.setAutoFeature(1, 'gone', [3]), /List gone does not exist/)
+  await assert.rejects(featured.setAutoFeatureTags(1, 'gone', ['guide']), /List gone does not exist/)
+
+  assert.equal(await db.exists('fte:autofeature:3'), false)
+  assert.equal(await db.exists('fte:autofeature:tag:guide'), false)
+  assert.equal(await db.exists('fte:1:list:null:autofeature'), false)
+  assert.equal(await db.exists('fte:1:list:null:autofeaturetags'), false)
 })
