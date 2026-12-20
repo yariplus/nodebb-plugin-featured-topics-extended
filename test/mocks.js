@@ -99,7 +99,7 @@ const User = {
   isAdminOrGlobalMod: async uid => admins.has(Number(uid)),
 }
 
-// Topics nobody may read, by tid as a string.
+// Topics only admins may read, by tid as a string.
 const unreadable = new Set()
 
 // Global privileges nobody has, like view:users. Anything else, everyone has.
@@ -118,7 +118,7 @@ const privileges = {
     can: async (privilege) => !deniedPrivileges.has(privilege),
   },
   topics: {
-    filterTids: async (privilege, tids) => tids.filter(tid => !unreadable.has(String(tid))),
+    filterTids: async (privilege, tids, uid) => admins.has(Number(uid)) ? tids : tids.filter(tid => !unreadable.has(String(tid))),
   },
   categories: {
     filterCids: async (privilege, cids) => cids.filter(cid => !hiddenCids.has(Number(cid))),
