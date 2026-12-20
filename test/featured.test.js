@@ -783,3 +783,36 @@ test('pages and counts only hold the topics the viewer can read', async () => {
     admins.clear()
   }
 })
+
+test('a list name longer than the limit is refused', async () => {
+  users.add(1)
+  const before = keys()
+
+  await assert.rejects(featured.createList(1, 'a'.repeat(featured.LIST_NAME_MAX + 1)), {message: `[[fte:error.list-name-too-long, ${featured.LIST_NAME_MAX}]]`})
+  assert.deepEqual(keys(), before)
+
+  assert.deepEqual(await featured.createList(1, 'a'.repeat(featured.LIST_NAME_MAX)), {name: 'a'.repeat(featured.LIST_NAME_MAX), slug: 'a'.repeat(featured.LIST_NAME_MAX)})
+})
+
+test('a user can have at most USER_LISTS_MAX lists, the global lists have no limit', async () => {
+  users.add(1)
+  await featured.createDefaultFeaturedList(1)
+  for (let i = 1; i < featured.USER_LISTS_MAX; i++) await featured.createList(1, `List ${i}`)
+
+  await assert.rejects(featured.createList(1, 'One more'), {message: `[[fte:error.too-many-lists, ${featured.USER_LISTS_MAX}]]`})
+  assert.ok(!await featured.getListNameBySlug(1, 'one-more'))
+
+  // Deleting one makes room again.
+  await featured.deleteList(1, 'list-1')
+  await featured.createList(1, 'One more')
+
+  for (let i = 0; i <= featured.USER_LISTS_MAX; i++) await featured.createList(0, `Global ${i}`)
+})
+
+test('a user at the limit still gets their Blog', async () => {
+  users.add(1)
+  for (let i = 0; i < featured.USER_LISTS_MAX; i++) await featured.createList(1, `List ${i}`)
+
+  const lists = await featured.getFeaturedTopicsLists(1, 1)
+  assert.ok(lists.some(list => list.slug === 'blog'))
+})

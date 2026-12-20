@@ -144,11 +144,14 @@
   "error.list-name-colon": "List names can't contain a colon.",
   "error.list-name-no-slug": "The list name needs at least one letter or number.",
   "error.list-name-taken": "You already have a list with that name.",
+  "error.list-name-too-long": "List names can be at most %1 characters long.",
+  "error.too-many-lists": "You can have at most %1 lists.",
   "error.autofeature-too-many-tags": "A list can auto-feature at most %1 tags.",
   "acp.user-custom-templates": "Let users give their lists a custom template.",
   "acp.user-custom-templates-help": "Admins always can. Other users' templates may only show plain topic values, and the result is cleaned like a post, so they can't add scripts.",
   "acp.featured-staff-only": "Only admins and global moderators can open the Featured Topics pages",
   "acp.featured-staff-only-help": "Hides /featured, each global list's page at /featured/list-name and the unread pages from everyone else. Widgets and the news page still show.",
+  "error.custom-template-too-long": "The template can be at most %1 characters long.",
   "error.custom-template-not-allowed": "The template can only use the topic values listed under it, inside each and if blocks.",
   "error.custom-template-disabled": "Custom templates are turned off for users' lists."
 }

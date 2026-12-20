@@ -304,3 +304,20 @@ test('a topic that opens with an emoji gets its first real image', async () => {
   assert.equal(topics[0].imageurl, '/assets/a.png')
   assert.equal(topics[1].imageurl, undefined)
 })
+
+test('allowed tokens cannot be joined into others by the text around one', () => {
+  const templates = [
+    '{{topics.post.con{topics.tid}tent}}',
+    '{{{ if topics.ti{topics.tid}d }}}x{{{ end }}}',
+    '{{{ each top{config.relative_path}ics }}}{{{ end }}}',
+    '<!-- IF topics.t{topics.tid}id -->x<!-- ENDIF topics.tid -->',
+  ]
+  for (const template of templates) {
+    assert.throws(() => styles.checkUserTemplate(template), {message: '[[fte:error.custom-template-not-allowed]]'}, template)
+  }
+})
+
+test('a user template longer than the limit is refused', () => {
+  assert.throws(() => styles.checkUserTemplate('x'.repeat(styles.USER_TEMPLATE_MAX + 1)), {message: `[[fte:error.custom-template-too-long, ${styles.USER_TEMPLATE_MAX}]]`})
+  styles.checkUserTemplate('{{{ each topics }}}<p>{topics.title}</p>{{{ end }}}' + 'x'.repeat(100))
+})

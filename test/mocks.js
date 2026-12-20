@@ -59,6 +59,7 @@ const db = {
   isSortedSetMember: async (key, value) => !!store.get(key)?.has(String(value)),
   sortedSetCount: async (key, min, max) => sorted(key)
     .filter(([, score]) => score >= bound(min, -Infinity) && score <= bound(max, Infinity)).length,
+  sortedSetCard: async key => (store.get(key) || new Map()).size,
   getSortedSetRange: async (key, start, stop) => slice(sorted(key), start, stop).map(([value]) => value),
   getSortedSetRevRange: async (key, start, stop) => slice(sorted(key).reverse(), start, stop).map(([value]) => value),
   getSortedSetRevRangeWithScores: async (key, start, stop) => slice(sorted(key).reverse(), start, stop).map(([value, score]) => ({value, score})),
