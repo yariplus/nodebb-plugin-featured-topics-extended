@@ -1,6 +1,6 @@
 'use strict'
 
-// The lists pages: ages and counts in their short forms.
+// Lists pages: show ages and counts in their short forms.
 define('forum/fte-lists', ['utils'], function (utils) {
   return {
     init () {
