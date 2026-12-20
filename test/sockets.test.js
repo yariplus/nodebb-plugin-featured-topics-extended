@@ -51,13 +51,25 @@ test('a user can feature a topic they can read on their own list', async () => {
 })
 
 test('an ActivityPub topic, with a UUID tid, can be featured', async () => {
-  await withBlog()
-  const tid = '6f1d3c2a-8b4e-4f7a-9c1d-2e3f4a5b6c7d'
-  Topics.add({tid, timestamp: 1000})
+  // UUIDs starting with a digit, a letter and 0: parsed as numbers, the
+  // last two would be NaN and 0.
+  for (const tid of ['6f1d3c2a-8b4e-4f7a-9c1d-2e3f4a5b6c7d', 'c2a8b4e1-4f7a-4c1d-9e3f-4a5b6c7d8e9f', '0a1b2c3d-4e5f-4a7b-8c9d-0e1f2a3b4c5d']) {
+    db.reset()
+    Topics.reset()
+    await withBlog()
+    Topics.add({tid, timestamp: Date.now()})
 
-  await sockets.featureTopic({uid: 1}, {theirid: 1, slug: 'blog', tid})
+    await sockets.featureTopic({uid: 1}, {theirid: 1, slug: 'blog', tid})
 
-  assert.deepEqual(await tids(), [tid])
+    assert.deepEqual(await tids(), [tid])
+    // And it is shown wherever the list is read.
+    assert.equal(await featured.countFeaturedTopics(1, 'Blog'), 1, tid)
+    assert.deepEqual(await featured.getFeaturedTids(1, 'Blog', 0, -1), [tid])
+    assert.deepEqual(await featured.getRecentlyActiveTids(1, 'Blog', 5), [tid])
+    assert.deepEqual((await featured.getFeaturedTopics(0, 1, 'Blog', 1, 10)).map(topic => topic.tid), [tid])
+    assert.deepEqual((await featured.getWidgetTopics(0, 1, 'blog', 5, 'newest')).map(topic => topic.tid), [tid])
+    assert.equal((await featured.getListSummary(0, 1, 'Blog')).topicCount, 1)
+  }
 })
 
 test('featuring needs a positive whole tid or a UUID', async () => {
