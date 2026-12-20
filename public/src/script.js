@@ -15,9 +15,9 @@ $(document).on('click', '[component="fte/vote"]', async function () {
     const api = await app.require('api')
 
     if (active) {
-      await api.del(`/posts/${pid}/vote`, {})
+      await api.del(`/posts/${encodeURIComponent(pid)}/vote`, {})
     } else {
-      await api.put(`/posts/${pid}/vote`, {delta})
+      await api.put(`/posts/${encodeURIComponent(pid)}/vote`, {delta})
     }
   } catch (err) {
     return alerts.error(err)
