@@ -46,7 +46,11 @@
     $('<div class="dropdown">').append($toggle, $menu).appendTo(group)
 
     const withBootstrap = fn => require(['bootstrap'], fn)
-    withBootstrap(bootstrap => panel.find('[data-bs-toggle="tooltip"]').each((i, el) => bootstrap.Tooltip.getOrCreateInstance(el)))
+    // Hover only: by default a tooltip also shows while its button has focus,
+    // and a clicked button keeps focus (the preview's gets it back when its
+    // dialog closes), so the tooltip stayed up until something else was clicked.
+    // The buttons have aria-labels for keyboard and screen reader users.
+    withBootstrap(bootstrap => panel.find('[data-bs-toggle="tooltip"]').each((i, el) => bootstrap.Tooltip.getOrCreateInstance(el, {trigger: 'hover'})))
 
     // With one list, picking another replaces it and closes the menu. With
     // columns, each pick toggles, the menu stays open, and at least one list
