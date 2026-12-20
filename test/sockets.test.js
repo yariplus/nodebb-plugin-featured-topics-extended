@@ -5,6 +5,7 @@ const {db, Topics, admins, users, unreadable, deniedPrivileges, categories, hidd
 const featured = lib('featured')
 const sockets = lib('sockets')
 const settings = lib('settings')
+const styles = lib('styles')
 
 const keys = () => [...db.dump().keys()].sort()
 const tids = () => db.getSortedSetRange('fte:1:list:Blog:tids', 0, -1)
@@ -312,4 +313,16 @@ test('an admin\'s custom template is checked like anyone\'s', async () => {
   const list = await db.getObject('fte:0:list:Picks')
   assert.equal(list.customTemplate, '{{{ each topics }}}{topics.title}{{{ end }}}')
   assert.equal(list.customTrusted, undefined, 'the old field goes')
+})
+
+test('a custom template longer than the limit is not saved', async () => {
+  users.add(1)
+  admins.add(1)
+  await featured.createList(0, 'Picks')
+
+  const template = '{{{ each topics }}}{topics.title}{{{ end }}}'
+  await assert.rejects(sockets.setCustomTemplate({uid: 1}, {theirid: 0, slug: 'picks', template: template + 'x'.repeat(styles.TEMPLATE_MAX)}), /custom-template-too-long/)
+  assert.equal((await db.getObject('fte:0:list:Picks')).customTemplate, undefined)
+
+  await sockets.setCustomTemplate({uid: 1}, {theirid: 0, slug: 'picks', template})
 })

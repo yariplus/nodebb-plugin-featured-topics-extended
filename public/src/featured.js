@@ -407,7 +407,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   fte.setupEditor = (theirid) => {
     // Bootbox doesn't translate, so its text is translated first.
     $('#fte-editor-list-add').click(async () => {
-      bootbox.prompt(await translator.translate('[[fte:create-list]]'), list => {
+      // The longest name the server takes: lib/featured.js LIST_NAME_MAX.
+      bootbox.prompt({title: await translator.translate('[[fte:create-list]]'), maxlength: 100, callback: list => {
         // Cancel gives null. The server checks the name and says what's wrong.
         if (list === null) return
 
@@ -428,7 +429,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
           $select.val(slug).change()
         })
-      })
+      }})
     })
 
     $('#fte-editor-list-delete').click(async () => {
