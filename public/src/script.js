@@ -56,6 +56,58 @@ function placeListVotes () {
   })
 }
 
+// Scout's carousel, kept on its element so more slides can be added later.
+async function mountGlide (el, startAt = 1) {
+  const Glide = await app.require('glide')
+  el.fteGlide = new Glide(el, {
+    type: 'carousel',
+    gap: 0,
+    perView: 3,
+    startAt,
+    focusAt: 'center',
+    breakpoints: {
+      768: {
+        perView: 2,
+        focusAt: 1
+      },
+      576: {
+        perView: 1,
+        focusAt: 1
+      }
+    }
+  }).mount()
+}
+
+// Add the next page's items to a style's item container, and tell any JS
+// layout about them.
+async function appendItems ($items, $newItems) {
+  // Scout's carousel: the slides go into the carousel already on the page, not
+  // a second one. Glide only reads its slides when mounted, so mount it again
+  // where it was. One not mounted yet will pick them up when it is.
+  const $slides = $items.find('.glide__slides').first()
+  const $newSlides = $newItems.find('.glide__slides').first()
+  if ($slides.length && $newSlides.length) {
+    const el = $slides.closest('.glide')[0]
+    const glide = el.fteGlide
+    if (glide) glide.destroy()
+    $slides.append($newSlides.children())
+    if (glide) await mountGlide(el, glide.index)
+    return
+  }
+
+  const $added = $newItems.children()
+  $items.append($added)
+
+  // Blocks: Masonry positions its items absolutely, so new ones must be laid
+  // out by it or they sit on top of the first page's. A grid not set up yet
+  // will lay out every item when it is.
+  if ($items.is('.grid')) {
+    const Masonry = await app.require('masonry')
+    const msnry = Masonry.data($items[0])
+    if (msnry) msnry.appended($added.toArray())
+  }
+}
+
 // Infinite scroll on the news and blog pages: load the next page's topics
 // when the marker after the last topic scrolls into view.
 function setupInfiniteScroll () {
@@ -92,7 +144,7 @@ function setupInfiniteScroll () {
       const $items = $(marker).parent().find(items).first()
       inserted = true
       if ($newItems.length && $items.length) {
-        $items.append($newItems.children())
+        await appendItems($items, $newItems)
         // Category's voting buttons wait outside its list for placeListVotes.
         $(marker).parent().find('[component="fte/list-votes"]').first().append($new.find('[component="fte/list-votes"]').children())
       } else {
@@ -186,28 +238,8 @@ $(window).on('action:ajaxify.end', async () => {
   $('.topic').on('click', '.thread-tools .mark-featured', () => openTopicsListModal())
   $('[component="topic"]').on('click', '[component="mark-featured"]', () => openTopicsListModal(app.user.uid))
 
-  $('.glide').each(async (i, el) => {
-    const Glide = await app.require('glide')
-
-    let glide = new Glide(el, {
-      type: 'carousel',
-      gap: 0,
-      perView: 3,
-      startAt: 1,
-      focusAt: 'center',
-      breakpoints: {
-        768: {
-          perView: 2,
-          focusAt: 1
-        },
-        576: {
-          perView: 1,
-          focusAt: 1
-        }
-      }
-    })
-
-    glide.mount()
+  $('.glide').each((i, el) => {
+    mountGlide(el)
   })
 
   // True from the click until the modal is shown. The modal only exists after
