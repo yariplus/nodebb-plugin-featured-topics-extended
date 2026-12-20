@@ -77,12 +77,18 @@ test('a widget setting left at Default is the list\'s own', () => {
   assert.deepEqual([mixed.style, mixed.excerpt, mixed.votes, mixed.carousel], ['scout', 200, true, true])
 })
 
-test('a widget shows its global list\'s custom template unless the template check refuses it', () => {
-  const list = {...styles.DEFAULTS, style: 'porta', customTemplate: '{{{ each topics }}}{topics.title}{{{ end }}}'}
+test('a widget shows its global list\'s custom template at Default, and has no Custom style of its own', () => {
+  const list = {...styles.DEFAULTS, style: 'custom', customTemplate: '{{{ each topics }}}{topics.title}{{{ end }}}'}
 
+  assert.equal(styles.forWidget(list, {}).style, 'custom')
+  assert.equal(styles.forWidget(list, {style: 'list'}).style, 'custom')
+  // A widget's own style replaces the list's.
+  assert.equal(styles.forWidget(list, {style: 'scout'}).style, 'scout')
+  // A widget saved with Custom shows the list's own style.
+  assert.equal(styles.forWidget({...list, style: 'cards'}, {style: 'custom'}).style, 'cards')
   assert.equal(styles.forWidget(list, {style: 'custom'}).style, 'custom')
-  assert.equal(styles.forWidget({...list, customTemplate: '{{tx("global:home")}}'}, {style: 'custom'}).style, 'porta')
-  assert.equal(styles.forWidget({...list, style: 'custom', customTemplate: '{../constructor}'}, {}).style, 'porta')
+  // A template the check refuses falls back.
+  assert.equal(styles.forWidget({...list, customTemplate: '{../constructor}'}, {}).style, 'porta')
 })
 
 // Spies on Benchpress and the sanitizer for a custom template's render.
