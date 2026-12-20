@@ -749,3 +749,37 @@ test('auto-feature setters refuse a list that does not exist', async () => {
   assert.equal(await db.exists('fte:1:list:null:autofeature'), false)
   assert.equal(await db.exists('fte:1:list:null:autofeaturetags'), false)
 })
+
+test('pages and counts only hold the topics the viewer can read', async () => {
+  await featured.createList(0, 'Picks')
+  for (let tid = 1; tid <= 6; tid++) {
+    Topics.add({tid, timestamp: tid * 1000})
+    await featured.featureTopic(0, tid, 'picks')
+  }
+  // The newest three are in a category guests can't read.
+  for (const tid of ['4', '5', '6']) unreadable.add(tid)
+  admins.add(1)
+
+  try {
+    const guest = await featured.getFeaturedPage(0, 0, 'Picks', 1, 2)
+    assert.equal(guest.count, 3)
+    assert.deepEqual(guest.topics.map(topic => topic.tid), [3, 2])
+    assert.deepEqual((await featured.getFeaturedPage(0, 0, 'Picks', 2, 2)).topics.map(topic => topic.tid), [1])
+
+    const admin = await featured.getFeaturedPage(1, 0, 'Picks', 1, 2)
+    assert.equal(admin.count, 6)
+    assert.deepEqual(admin.topics.map(topic => topic.tid), [6, 5])
+
+    // The editor's whole list, too.
+    const all = await featured.getFeaturedPage(0, 0, 'Picks', 1, 2, {all: true, expired: true})
+    assert.deepEqual(all.topics.map(topic => topic.tid), [3, 2, 1])
+
+    // Widgets fill up to their count, whatever the sort.
+    assert.deepEqual((await featured.getWidgetTopics(0, 0, 'picks', 2)).map(topic => topic.tid), [3, 2])
+    assert.deepEqual((await featured.getWidgetTopics(0, 0, 'picks', 2, 'newest')).map(topic => topic.tid), [3, 2])
+    assert.deepEqual((await featured.getWidgetTopics(1, 0, 'picks', 2, 'newest')).map(topic => topic.tid), [6, 5])
+  } finally {
+    unreadable.clear()
+    admins.clear()
+  }
+})
