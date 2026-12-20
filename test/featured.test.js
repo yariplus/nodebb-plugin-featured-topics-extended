@@ -363,14 +363,14 @@ test('lists start public, and can be made private (#83)', async () => {
   admins.clear()
   admins.add(9)
 
-  // Lists are ordered by when they were made: make Blog first.
+  // Lists are sorted by creation time, so create Blog first.
   await featured.createDefaultFeaturedList(1)
   await featured.createList(1, 'Picks')
   assert.equal(await featured.canViewList(0, 1, 'picks'), true)
 
   assert.equal(await featured.setListPrivate(1, 'picks', true), true)
 
-  // The owner and admins see it, nobody else does.
+  // The owner and admins can see it, nobody else can.
   assert.equal(await featured.canViewList(1, 1, 'picks'), true)
   assert.equal(await featured.canViewList(9, 1, 'picks'), true)
   assert.equal(await featured.canViewList(2, 1, 'picks'), false)
@@ -394,7 +394,7 @@ test('Blog and global lists are always public (#83)', async () => {
   await assert.rejects(featured.setListPrivate(0, 'announcements', true))
   await assert.rejects(featured.setListPrivate(1, 'nope', true))
 
-  // Even if the flag were set in the database.
+  // Even if the flag is set in the database.
   await db.setObjectField('fte:1:list:Blog', 'private', 1)
   await db.setObjectField('fte:0:list:Announcements', 'private', 1)
   assert.equal(await featured.canViewList(0, 1, 'blog'), true)
@@ -424,7 +424,7 @@ test('widgets sort newest first, oldest first or by votes', async () => {
   assert.deepEqual(await tids('reverse'), [4, 3, 2])
   assert.deepEqual(await tids(undefined), [4, 3, 2])
   assert.deepEqual(await tids('chronological'), [1, 2, 3])
-  // Newest reads creation times, whatever the list's own order.
+  // Newest uses creation times, regardless of the list's own order.
   await featured.setListSort(0, 'picks', 'oldest')
   assert.deepEqual(await tids('newest'), [4, 3, 2])
   assert.deepEqual(await tids('reverse'), [1, 2, 3])
@@ -432,7 +432,7 @@ test('widgets sort newest first, oldest first or by votes', async () => {
   assert.deepEqual(await tids('votes'), [3, 1, 2])
   assert.deepEqual(await tids('votes', 10), [3, 1, 2, 4])
 
-  // Expired topics are left out, as in the list.
+  // Expired topics are skipped, same as in the list.
   await featured.setExpireDays(0, 'picks', 1)
   assert.deepEqual(await tids('chronological'), [])
 
@@ -449,7 +449,7 @@ test('lists can order their topics by votes', async () => {
 
   assert.equal(await featured.setListSort(0, 'picks', 'votes'), 'votes')
   const tids = (await featured.getFeaturedTopics(0, 0, 'Picks', 1, 10)).map(topic => topic.tid)
-  // Most voted first, the newer first among equals.
+  // Most votes first, with ties going to the newer topic.
   assert.deepEqual(tids, [3, 5, 1, 2, 4])
 })
 
@@ -476,7 +476,7 @@ test('topics can be moved within a Manual list', async () => {
   assert.equal(await featured.moveTopic(1, 'picks', 4, {before: 2}), 1)
   assert.deepEqual(await order(), [1, 4, 2, 3])
 
-  // Past either end, a topic goes to that end.
+  // Moving past either end just puts the topic at that end.
   assert.equal(await featured.moveTopic(1, 'picks', 1, {offset: -1}), 0)
   assert.equal(await featured.moveTopic(1, 'picks', 3, {offset: 5}), 3)
   assert.equal(await featured.moveTopic(1, 'picks', 3, {index: -5}), 0)
@@ -503,7 +503,7 @@ test('a topic moves past one the editor does not show', async () => {
   const order = async () => (await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 10)).map(topic => topic.tid)
   assert.deepEqual(await order(), [3, 2, 1])
 
-  // The editor's up and down go before or after the topic it shows next to it.
+  // The editor's up and down buttons move before or after the visible neighbour.
   await featured.moveTopic(1, 'picks', 2, {before: 3})
   assert.deepEqual(await order(), [2, 3, 1])
   await featured.moveTopic(1, 'picks', 3, {after: 1})
@@ -514,7 +514,7 @@ test('topics with the same score can be moved past each other', async () => {
   await featured.createList(1, 'Picks')
   await featured.setListSort(1, 'picks', 'manual')
   for (const tid of [1, 2, 3]) Topics.add({tid, timestamp: tid * 1000})
-  // Featured at the same moment, two topics get the same score.
+  // Two topics featured at the same moment get the same score.
   await db.sortedSetAdd('fte:1:list:Picks:tids', [5, 5, 1], [1, 2, 3])
   const order = async () => (await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 10)).map(topic => topic.tid)
   assert.deepEqual(await order(), [2, 1, 3])
@@ -524,7 +524,7 @@ test('topics with the same score can be moved past each other', async () => {
   assert.equal(await featured.moveTopic(1, 'picks', 1, {after: 2}), 1)
   assert.deepEqual(await order(), [2, 1, 3])
 
-  // Only the topics that moved, or whose score was tied, change score.
+  // Only topics that moved, or had a tied score, get a new score.
   assert.equal(await db.sortedSetScore('fte:1:list:Picks:tids', 3), 1)
 })
 
@@ -691,7 +691,7 @@ test('a soft deleted topic is hidden but keeps its place for a restore', async (
 
   Topics.add({tid: 4, timestamp: 4000, deleted: 1})
 
-  // Hidden from pages, counts, unread, widgets and the editor, and widgets still fill up.
+  // Hidden from pages, counts, unread, widgets and the editor, and widgets still show a full set.
   assert.deepEqual(await order(), [1, 3, 2])
   assert.equal(await featured.countFeaturedTopics(1, 'Picks'), 3)
   assert.equal(await featured.countFeaturedTopics(1, 'Picks', {expired: true}), 3)
@@ -700,7 +700,7 @@ test('a soft deleted topic is hidden but keeps its place for a restore', async (
   assert.deepEqual((await featured.getFeaturedTopicsBySlug(0, 1, 'picks', 1, 10, {expired: true, all: true})).map(topic => topic.tid), [1, 3, 2])
   assert.deepEqual(await db.getSortedSetRange('tid:4:featured', 0, -1), ['1:Picks'])
 
-  // Restored, it's back where it was.
+  // Once restored, it's back in the same spot.
   Topics.add({tid: 4, timestamp: 4000, deleted: 0})
   assert.deepEqual(await order(), [1, 4, 3, 2])
 })
@@ -720,7 +720,7 @@ test('auto-feature leaves alone topics already on the list or taken off it', asy
   await featured.featureTopic(1, 5, 'picks', {auto: true})
   assert.deepEqual(await order(), ['6', '5'])
 
-  // Nor does it bring back a topic the owner took off.
+  // It also doesn't bring back a topic the owner removed.
   await featured.unfeatureTopic(1, 6, 'picks')
   await featured.featureTopic(1, 6, 'picks', {auto: true})
   assert.deepEqual(await order(), ['5'])
@@ -763,7 +763,7 @@ test('a global list can be hidden from guests, or from all but admins and global
   assert.equal(await featured.canViewList(2, 0, 'staff'), false)
   assert.equal(await featured.canViewList(1, 0, 'staff'), true)
 
-  // The ACP setting keeps the /featured pages to admins and global moderators.
+  // The ACP setting limits the /featured pages to admins and global moderators.
   assert.equal(await featured.canOpenGlobalPages(2), true)
   await db.setObject('settings:featured-topics-extended', {featuredStaffOnly: 'on'})
   await settings.sync()
@@ -829,7 +829,7 @@ test('pages and counts only hold the topics the viewer can read', async () => {
     const all = await featured.getFeaturedPage(0, 0, 'Picks', 1, 2, {all: true, expired: true})
     assert.deepEqual(all.topics.map(topic => topic.tid), [3, 2, 1])
 
-    // Widgets fill up to their count, whatever the sort.
+    // Widgets still show their full count, whatever the sort.
     assert.deepEqual((await featured.getWidgetTopics(0, 0, 'picks', 2)).map(topic => topic.tid), [3, 2])
     assert.deepEqual((await featured.getWidgetTopics(0, 0, 'picks', 2, 'newest')).map(topic => topic.tid), [3, 2])
     assert.deepEqual((await featured.getWidgetTopics(1, 0, 'picks', 2, 'newest')).map(topic => topic.tid), [6, 5])

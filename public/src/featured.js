@@ -1,17 +1,17 @@
 define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categoryFilter', 'bootstrap'], function (alerts, bootbox, translator, api, categoryFilter, bootstrap) {
 	let fte = {}
 
-  // The list whose settings and topics the editor shows. Replies can arrive
-  // out of order, so a reply for a list that's no longer picked is dropped,
-  // and the auto-feature dropdowns save to the list they show.
+  // The list currently shown in the editor. Replies can come back out of
+  // order, so replies for a list that's no longer selected are ignored, and
+  // the auto-feature dropdowns save to the list they're showing.
   let shownSlug
   let loads = 0
 
-  // A reply updates the editor only if its list is still shown and no other
+  // Only update the editor if the reply's list is still shown and no other
   // list is loading.
   const isShown = slug => slug === shownSlug && $('.fte-editor-list-select').val() === shownSlug
 
-  // Blog is always public. Global lists have who can see them instead.
+  // Blog is always public. Global lists use the access setting instead.
   const showPrivate = (slug, isPrivate) => {
     $('#fte-editor-list-private-group').toggleClass('d-none', slug === 'blog')
     $('#fte-editor-list-private').prop('checked', !!isPrivate)
@@ -21,7 +21,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     $('#fte-editor-list-description').val(description || '')
   }
 
-  // The saved value is kept, to show again if a change isn't saved.
+  // Remember the saved value so we can put it back if a change fails to save.
   const showAccess = (access) => {
     $('#fte-editor-list-access').val(access || 'all').data('saved', access || 'all')
   }
@@ -35,14 +35,14 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     $('#fte-editor-list-view').attr('href', `${config.relative_path}${route}`)
   }
 
-  // Shows the auto-feature categories in core's category filter dropdown. The
-  // choice is saved when the dropdown closes.
+  // Shows the auto-feature categories using core's category filter dropdown.
+  // The selection is saved when the dropdown closes.
   const showAutoFeature = async (theirid, slug, cids) => {
     const $container = $('#fte-editor-list-autofeature')
     if (!$container.length) return
 
     const html = await app.parseAndTranslate('partials/category/filter-dropdown-left', {hideAll: true})
-    // Another list was shown while the template loaded.
+    // A different list was selected while the template was loading.
     if (slug !== shownSlug) return
     $container.empty().append(html)
 
@@ -52,7 +52,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       .addClass('btn-outline-secondary w-100 justify-content-between text-start')
     labelAutoFeature($dropdown, cids)
 
-    // What the list has saved, to show again if a change isn't saved.
+    // The list's saved value, to put back if a change fails to save.
     let saved = cids
 
     categoryFilter.init($dropdown, {
@@ -60,8 +60,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       hideAll: true,
       // World (cid -1) holds fediverse topics, not new local ones.
       hideUncategorized: true,
-      // Remote categories can't be saved (only local cids are kept), so
-      // they aren't offered.
+      // Remote categories can't be saved (only local cids are stored), so
+      // don't offer them.
       localOnly: true,
       updateButton: false,
       onHidden: ({changed, selectedCids}) => {
@@ -71,8 +71,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
         socket.emit('plugins.FeaturedTopicsExtended.setAutoFeature', {theirid, slug, autoFeature}, err => {
           if (err) {
-            // Core's dropdown already counts the choice as its starting
-            // point, so it's built again with the saved categories ticked.
+            // Core's dropdown treats the current selection as its starting
+            // point, so rebuild it with the saved categories checked.
             if (isShown(slug)) showAutoFeature(theirid, slug, saved)
             return alerts.error(err.message)
           }
@@ -85,14 +85,14 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     })
   }
 
-  // Names the chosen categories on the dropdown's button.
+  // Shows the selected categories' names on the dropdown button.
   const labelAutoFeature = async ($dropdown, cids) => {
     const categories = await Promise.all(cids.map(cid => api.get(`/categories/${cid}`).catch(() => null)))
     const names = categories.filter(Boolean).map(c => c.name)
-    // Category names may be escaped and may hold translation keys, so
-    // they're translated, then their entities decoded and shown as plain
-    // text. Not parsed as HTML: a remote category's name is stored raw, and
-    // even a detached element loads an <img> and runs its onerror.
+    // Category names can be escaped and can contain translation keys, so
+    // translate them, decode the entities, and show them as plain text. Don't
+    // parse them as HTML: remote category names are stored raw, and even a
+    // detached element will load an <img> and run its onerror.
     const label = names.length ? await translator.translate(names.join(', ')) : await translator.translate('[[fte:autofeature-none]]')
 
     $dropdown.find('.dropdown-toggle').empty().append(
@@ -101,11 +101,11 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     )
   }
 
-  // The auto-feature tags use core's tag filter dropdown: tick the forum's
-  // tags, search for more, and the choice is saved when it closes. The list
-  // is filled here rather than by core's tagFilter, so the list's own tags
-  // always show (and can be unticked) even if no topic uses them, and there's
-  // no "All tags" item.
+  // The auto-feature tags use core's tag filter dropdown. You check the
+  // forum's tags or search for more, and the selection is saved when it
+  // closes. We fill the dropdown ourselves instead of using core's tagFilter,
+  // so the list's own tags always show up (and can be unchecked) even if no
+  // topic uses them, and there's no "All tags" option.
   const showTags = async (theirid, slug, tags) => {
     const $container = $('#fte-editor-list-autofeature-tags')
     if (!$container.length) return
@@ -138,7 +138,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       if (bsDropdown) bsDropdown.update()
     }
 
-    // Without a query, core sends the forum's most used tags.
+    // With no search query, core returns the forum's most used tags.
     const load = () => {
       socket.emit('topics.tagFilterSearch', {query: $input.val().trim()}, (err, found) => render(err ? [] : found || []))
     }
@@ -166,7 +166,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       socket.emit('plugins.FeaturedTopicsExtended.setAutoFeatureTags', {theirid, slug, tags: selected.join(',')}, (err, cleaned) => {
         if (err) return alerts.error(err.message)
 
-        // The server cleans tags as NodeBB does, so keep what it kept.
+        // The server cleans tags the same way NodeBB does, so use what it sent back.
         saved = cleaned.slice()
         selected = cleaned.slice()
         labelTags($dropdown, saved)
@@ -175,7 +175,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     })
   }
 
-  // Names the chosen tags on the dropdown's button.
+  // Shows the selected tags on the dropdown button.
   const labelTags = async ($dropdown, tags) => {
     const label = tags.length ? tags.join(', ') : await translator.translate('[[fte:autofeature-tags-none]]')
 
@@ -185,7 +185,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     )
   }
 
-  // The days dropdown shows the list's setting and saves a pick at once.
+  // The days dropdown shows the list's setting and saves as soon as you pick.
   const showExpire = async days => {
     days = parseInt(days, 10) || 0
     const key = !days ? '[[fte:expire-never]]' : days === 1 ? '[[fte:expire-one-day]]' : translator.compile('fte:expire-n-days', days)
@@ -211,7 +211,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
         if (isShown(slug)) showExpire(saved)
         alerts.success(saved ? translator.compile('fte:expire-saved', saved) : '[[fte:expire-none]]')
 
-        // Reload the topics so the expired ones are marked.
+        // Reload the topics so expired ones get marked.
         showTopics(theirid, slug)
       })
     }
@@ -229,8 +229,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     })
   }
 
-  // The editor shows the whole list, in its order, with no pages. Nothing is
-  // shown if another list was picked meanwhile.
+  // The editor shows the whole list in order, without pagination. Does
+  // nothing if a different list was picked in the meantime.
   const showTopics = (theirid, slug) => {
     socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug}, (err, data) => {
       if (!isShown(slug)) return
@@ -243,9 +243,9 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     })
   }
 
-  // Moves a topic, then shows the list again. Where to is relative
-  // ({after} or {before} a tid), so it's right even if the list
-  // shown is out of date.
+  // Moves a topic and then reloads the list. The target is relative
+  // ({after} or {before} a tid), so it still works if the list on screen
+  // is out of date.
   const moveTopic = (theirid, tid, where) => {
     const slug = shownSlug
 
@@ -255,13 +255,13 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     })
   }
 
-  // The move controls show, and dragging works, only in a Manual list.
+  // The move buttons and drag-and-drop only work in a Manual list.
   const showSort = sort => {
     const manual = sort === 'manual'
 
     $('#fte-editor-list-sort').val(sort)
     $('#fte-editor-topics').toggleClass('fte-manual', manual)
-    // jQuery UI loads later; setupReorder reads the class when it does.
+    // jQuery UI loads later, and setupReorder checks the class once it does.
     if ($.fn.sortable && $('.fte-topic-list').sortable('instance')) $('.fte-topic-list').sortable(manual ? 'enable' : 'disable')
   }
 
@@ -278,8 +278,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     })
   }
 
-  // The list's display settings: style, pages, post length, voting buttons,
-  // carousel and custom template.
+  // The list's display settings: style, pagination, post length, voting
+  // buttons, carousel and custom template.
   const showDisplay = display => {
     if (!display) return
     const $display = $('#fte-editor-display')
@@ -289,14 +289,15 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       if ($(this).is(':checkbox')) $(this).prop('checked', !!value)
       else $(this).val(value)
     })
-    // Lists already using Custom keep it, even where it can't be picked.
+    // Lists already set to Custom keep it, even if it can't be selected anymore.
     if (!$('#fte-display-style').val()) $('#fte-display-style').val('porta')
     showPicks()
     showDisplayFields(display)
   }
 
-  // The custom template is only filled when a list is loaded. Saving another
-  // display setting must not throw away a template that is typed but not saved.
+  // The custom template field is only filled in when a list loads. Saving some
+  // other display setting shouldn't wipe out a template that's been typed but
+  // not saved yet.
   const showTemplate = display => {
     $('#fte-display-template').val((display && display.customTemplate) || '')
   }
@@ -307,8 +308,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     $('#fte-editor-display .fte-display-per-page').toggleClass('d-none', paginator === 'none')
   }
 
-  // The number dropdowns (topics per page, max post characters) name their
-  // value on the button: a preset's own text, or the number.
+  // The number dropdowns (topics per page, max post characters) show their
+  // value on the button, either the preset's label or the number.
   const showPicks = () => {
     $('#fte-editor-display .fte-pick').each(function () {
       const value = String(parseInt($(this).find('[data-field]').val(), 10) || 0)
@@ -320,7 +321,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     })
   }
 
-  // A pick sets the hidden field, whose change saves it.
+  // Picking an option sets the hidden field, and changing that saves it.
   const setupPicks = () => {
     const pick = ($pick, value) => {
       bootstrap.Dropdown.getOrCreateInstance($pick.find('.dropdown-toggle').get(0)).hide()
@@ -353,7 +354,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       socket.emit('plugins.FeaturedTopicsExtended.setListDisplay', {theirid, slug, display: {[field]: value}}, (err, saved) => {
         if (err) {
           alerts.error(err.message)
-          // Put the controls back as saved.
+          // Reset the controls to the saved values.
           return socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug}, (err, data) => {
             if (!err && isShown(slug)) showDisplay(data.list.display)
           })
@@ -377,9 +378,10 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
   const setupReorder = theirid => {
     $('#fte-editor').on('click', '.fte-move-up, .fte-move-down', function () {
-      // Relative to the topic shown above or below, not an offset, since the
-      // list can hold topics the editor doesn't show (deleted, unreadable or
-      // purged), and moving past one of those would change nothing visible.
+      // Move relative to the topic above or below instead of by an offset.
+      // The list can contain topics the editor doesn't show (deleted,
+      // unreadable or purged), and moving past one of those would look like
+      // nothing happened.
       const $row = $(this).closest('tr')
       const up = $(this).hasClass('fte-move-up')
       const other = (up ? $row.prev('tr') : $row.next('tr')).data('tid')
@@ -405,11 +407,11 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   }
 
   fte.setupEditor = (theirid) => {
-    // Bootbox doesn't translate, so its text is translated first.
+    // Bootbox doesn't translate, so translate the text ourselves first.
     $('#fte-editor-list-add').click(async () => {
-      // The longest name the server takes: lib/featured.js LIST_NAME_MAX.
+      // Longest name the server accepts (LIST_NAME_MAX in lib/featured.js).
       bootbox.prompt({title: await translator.translate('[[fte:create-list]]'), maxlength: 100, callback: list => {
-        // Cancel gives null. The server checks the name and says what's wrong.
+        // Cancel returns null. The server validates the name and reports any problem.
         if (list === null) return
 
         list = list.trim()
@@ -422,7 +424,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
           alerts.success(translator.compile('fte:list-created', name))
 
-          // Only add the option once, even if the list is already shown.
+          // Don't add the option twice if the list is already there.
           if (!$select.find('option').filter((i, option) => option.value === slug).length) {
             $select.append($('<option>').val(slug).text(name))
           }
@@ -434,10 +436,10 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
     $('#fte-editor-list-delete').click(async () => {
       const slug = $('.fte-editor-list-select').val()
-      // compile escapes the name, so it can't add HTML or break the translation.
+      // compile escapes the name, so it can't inject HTML or break the translation.
       const list = $('.fte-editor-list-select option:selected').text()
 
-      // Only the global News list and a user's Blog are kept.
+      // The global News list and each user's Blog can't be deleted.
       const isDefault = (parseInt(theirid, 10) || 0) ? slug === 'blog' : slug === 'news'
       if (isDefault) return alerts.error(translator.compile('fte:list-cannot-delete', list))
 
@@ -458,13 +460,13 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
     $('.fte-editor-list-select').change(function () {
       const slug = $(this).val()
-      // Only the last pick's reply is shown.
+      // Only show the reply for the most recent selection.
       const loading = ++loads
 
       socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug}, (err, data) => {
         if (loading !== loads) return
         if (err) {
-          // The editor still shows the last list, so the select names it again.
+          // The editor is still showing the previous list, so switch the select back to it.
           $('.fte-editor-list-select').val(shownSlug)
           return alerts.error(err.message)
         }
@@ -571,8 +573,9 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     console.debug.apply(console, ['Loaded featured list:', ajaxify.data.theirid ? ajaxify.data.theirid : "Admin Lists"])
 
     // List pages load this module too, but only the lists page has an editor.
-    // Setting one up without it threw, which stopped NodeBB finishing the
-    // page: no infinite scroll, no voting buttons in the Category style.
+    // Trying to set one up without it threw an error, which stopped NodeBB
+    // from finishing the page (breaking infinite scroll and the voting
+    // buttons in the Category style).
     if (!$('#fte-editor').length || !ajaxify.data.lists || !ajaxify.data.lists.length) return
 
     fte.setupEditor(ajaxify.data.theirid)

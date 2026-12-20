@@ -1,4 +1,4 @@
-// Voting buttons on featured topics. Bound once, for every page.
+// Voting buttons on featured topics. Bound once and used on every page.
 $(document).on('click', '[component="fte/vote"]', async function () {
   const alerts = await app.require('alerts')
 
@@ -23,13 +23,14 @@ $(document).on('click', '[component="fte/vote"]', async function () {
     return alerts.error(err)
   }
 
-  // The API answers with no body, so work out the new state: clicking an
-  // active button removes the vote, and a new vote replaces the opposite one.
+  // The API returns an empty response, so we work out the new state ourselves.
+  // Clicking an active button removes the vote, and a new vote replaces the
+  // opposite one.
   const previous = upvoted ? 1 : (downvoted ? -1 : 0)
   const current = active ? 0 : delta
   const votes = (parseInt($box.find('[component="fte/votes/count"]').text(), 10) || 0) - previous + current
 
-  // The same topic can be on the page more than once.
+  // The same topic can show up on the page more than once.
   $(`[component="fte/votes"][data-pid="${pid}"]`).each((i, box) => {
     updateVotes($(box), {votes, upvote: current === 1, downvote: current === -1})
   })
@@ -42,8 +43,8 @@ function updateVotes ($box, {votes, upvote, downvote}) {
   $box.find('[data-delta="-1"]').toggleClass('text-primary', !!downvote).toggleClass('text-muted', !downvote).attr('aria-pressed', String(!!downvote))
 }
 
-// The List widget uses the theme's topic list, which has no place for the
-// voting buttons: move each into its topic's row.
+// The List widget uses the theme's topic list, which has nowhere to put the
+// voting buttons, so move each one into its topic's row.
 function placeListVotes () {
   $('[data-widget="featuredTopicsExList"]').each((i, widget) => {
     $(widget).find('[component="fte/list-votes"] [component="fte/votes"]').each((j, box) => {
@@ -56,7 +57,7 @@ function placeListVotes () {
   })
 }
 
-// Scout's carousel, kept on its element so more slides can be added later.
+// Scout's carousel. Stored on its element so more slides can be added later.
 async function mountGlide (el, startAt = 1) {
   const Glide = await app.require('glide')
   el.fteGlide = new Glide(el, {
@@ -78,12 +79,13 @@ async function mountGlide (el, startAt = 1) {
   }).mount()
 }
 
-// Add the next page's items to a style's item container, and tell any JS
-// layout about them.
+// Adds the next page's items to a style's container and lets any JS layout
+// know about them.
 async function appendItems ($items, $newItems) {
-  // Scout's carousel: the slides go into the carousel already on the page, not
-  // a second one. Glide only reads its slides when mounted, so mount it again
-  // where it was. One not mounted yet will pick them up when it is.
+  // Scout's carousel: add the slides to the existing carousel instead of
+  // creating a second one. Glide only reads its slides on mount, so remount
+  // it at the same position. If it isn't mounted yet, it'll pick them up
+  // when it is.
   const $slides = $items.find('.glide__slides').first()
   const $newSlides = $newItems.find('.glide__slides').first()
   if ($slides.length && $newSlides.length) {
@@ -98,9 +100,9 @@ async function appendItems ($items, $newItems) {
   const $added = $newItems.children()
   $items.append($added)
 
-  // Blocks: Masonry positions its items absolutely, so new ones must be laid
-  // out by it or they sit on top of the first page's. A grid not set up yet
-  // will lay out every item when it is.
+  // Blocks: Masonry positions items absolutely, so it has to lay out the new
+  // ones or they'll sit on top of the first page. If the grid isn't set up
+  // yet, it'll lay out everything when it is.
   if ($items.is('.grid')) {
     const Masonry = await app.require('masonry')
     const msnry = Masonry.data($items[0])
@@ -108,7 +110,7 @@ async function appendItems ($items, $newItems) {
   }
 }
 
-// Infinite scroll on the news and blog pages: load the next page's topics
+// Infinite scroll on the news and blog pages. Loads the next page of topics
 // when the marker after the last topic scrolls into view.
 function setupInfiniteScroll () {
   const marker = document.querySelector('[component="fte/infinite"]')
@@ -124,8 +126,8 @@ function setupInfiniteScroll () {
     loading = true
     marker.innerHTML = '<i class="fa fa-spinner fa-spin"></i>'
 
-    // Once any of the page's topics are on the page, loading it again would
-    // add them twice.
+    // If any of that page's topics have already been added, loading it again
+    // would add duplicates.
     let inserted = false
     let nextpage
     try {
@@ -135,9 +137,9 @@ function setupInfiniteScroll () {
       if (typeof data.featuredTemplate !== 'string') throw new Error('No featuredTemplate in the response.')
       nextpage = data.nextpage
 
-      // Add the new page's topics to this page's, in whichever style. A style
-      // marks where its topics go with data-fte-items; Category uses the
-      // theme's topic list. Anything else goes before the marker.
+      // Add the new topics to the page, whatever the style. Styles mark
+      // where topics go with data-fte-items, and Category uses the theme's
+      // topic list. Anything else goes before the marker.
       const items = '[data-fte-items], [component="category"]'
       const $new = $('<div>').html(data.featuredTemplate)
       const $newItems = $new.find(items).first()
@@ -145,7 +147,7 @@ function setupInfiniteScroll () {
       inserted = true
       if ($newItems.length && $items.length) {
         await appendItems($items, $newItems)
-        // Category's voting buttons wait outside its list for placeListVotes.
+        // Category's voting buttons sit outside the list until placeListVotes moves them.
         $(marker).parent().find('[component="fte/list-votes"]').first().append($new.find('[component="fte/list-votes"]').children())
       } else {
         $(marker).before($new.children())
@@ -160,27 +162,28 @@ function setupInfiniteScroll () {
     marker.innerHTML = ''
     loading = false
 
-    // A retry worked, so the earlier error no longer applies.
+    // The retry worked, so clear the earlier error.
     if (failed) {
       failed = false
       app.require('alerts').then(alerts => alerts.remove('fte-infinite-error'))
     }
 
-    // The last page has no next page, so stop watching for good.
+    // That was the last page, so stop watching.
     marker.dataset.next = nextpage || ''
     if (!marker.dataset.next) return observer.disconnect()
 
-    // Observing again re-checks the marker, which may still be in view.
+    // Observing again re-checks the marker, since it might still be in view.
     observer.unobserve(marker)
     observer.observe(marker)
   }
 
-  // Keep the same page to load next. The marker is not observed again here:
-  // the observer only fires when the marker leaves and re-enters the view,
-  // so a failing server isn't asked again and again. Retry asks right away.
-  // A page that was partly added can't be retried, so that stops for good.
+  // Try the same page again next time. We don't re-observe the marker here,
+  // because the observer only fires when the marker leaves and comes back
+  // into view, which keeps us from hammering a failing server. The Retry
+  // button tries again right away. If a page was only partly added it can't
+  // be retried, so loading stops.
   async function loadFailed (canRetry) {
-    // The user went to another page while this one was loading.
+    // The user navigated away while this was loading.
     if (!marker.isConnected) return observer.disconnect()
 
     failed = true
@@ -192,7 +195,7 @@ function setupInfiniteScroll () {
     try {
       const [alerts, translator] = await Promise.all([app.require('alerts'), app.require('translator')])
 
-      // One alert, updated on each failure, instead of a stack of them.
+      // Reuse one alert for every failure instead of stacking them up.
       alerts.alert({
         alert_id: 'fte-infinite-error',
         type: 'danger',
@@ -210,8 +213,8 @@ function setupInfiniteScroll () {
       console.error('[fte] Could not show the load error.', err)
       marker.innerHTML = ''
     } finally {
-      // Still loading until the button is in place, so a scroll meanwhile
-      // can't start a load that the button would then cover up.
+      // Stay in the loading state until the button is in place, so scrolling
+      // in the meantime can't start a load that the button then covers up.
       loading = false
     }
   }
@@ -242,11 +245,11 @@ $(window).on('action:ajaxify.end', async () => {
     mountGlide(el)
   })
 
-  // True from the click until the modal is shown. The modal only exists after
-  // a socket call and some translating, so a fast double click would
-  // otherwise get past the check below and open two modals.
+  // Set from the click until the modal shows. The modal only exists after a
+  // socket call and some translation, so without this a quick double click
+  // could get past the check below and open two modals.
   // It holds a timer that clears it after 10 seconds, in case a callback
-  // never comes and the button would stay dead until the next page.
+  // never fires and the button would otherwise stay stuck until a reload.
   let openingModal = null
 
   function doneOpening () {
@@ -279,7 +282,7 @@ $(window).on('action:ajaxify.end', async () => {
       try {
         const {tid, title} = ajaxify.data
         const translator = await app.require('translator')
-        // Bootbox doesn't translate, so its text is translated first.
+        // Bootbox doesn't translate, so translate the text ourselves first.
         const [dialogTitle, cancelLabel, addLabel] = await Promise.all([
           translator.compile('fte:featuring-topic', title),
           '[[global:cancel]]',
@@ -289,8 +292,8 @@ $(window).on('action:ajaxify.end', async () => {
         if (!tid) return console.log('No tid for featured topic modal.')
 
         Bootbox.dialog({
-          // The id is what the open check looks for. Bootbox removes the
-          // element when the modal is hidden, so the id goes with it.
+          // The open check looks for this id. Bootbox removes the element when
+          // the modal closes, so the id disappears with it.
           id: 'featured-topics-ex-modal',
           size: 'large',
           title: dialogTitle,

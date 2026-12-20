@@ -3,17 +3,17 @@
   const STYLES = ['porta', 'scout', 'category', 'compact', 'blocks', 'cards']
   const imageUrl = style => `${config.relative_path}/assets/plugins/nodebb-plugin-featured-topics-extended/images/style-${style}.png`
 
-  // Prepare a Featured Topics widget's panel: a dropdown of the Global Lists,
-  // kept in its hidden slugs field, buttons for columns, the list editor and
-  // a preview of the style, and only the fields the widget's style uses.
+  // Sets up a Featured Topics widget panel: a Global Lists dropdown (stored in
+  // the hidden slugs field), buttons for columns, the list editor and a style
+  // preview, and shows only the fields the chosen style uses.
   function init (panel) {
     const group = panel.find('.fte-list-group')
     if (!group.length || !ajaxify.data.lists) return
     if (group.children().length) {
       if (panel.get(0).fteReady) return
-      // Core's "Clone from" copies a set-up panel with its jQuery handlers,
-      // which still act on the original panel. A DOM property isn't copied,
-      // so a copy is told apart, loses those handlers and is set up anew.
+      // Core's "Clone from" copies a panel along with its jQuery handlers, which
+      // still point at the original panel. DOM properties aren't copied, so
+      // that's how we spot a clone, strip its handlers and set it up again.
       panel.off('.fte')
       panel.find('.fte-list-columns, .fte-list-preview, .fte-pick').off('.fte')
       group.empty()
@@ -28,7 +28,7 @@
 
     let chosen = String($slugs.val() || '').split(',').map(slug => slug.trim()).filter(slug => lists.some(list => list.slug === slug))
     if (!chosen.length && lists.length) chosen = [lists[0].slug]
-    // Widgets saved before the toggle: several lists meant columns.
+    // Widgets saved before the toggle existed: more than one list meant columns.
     let multiple = $multiple.val() === 'on' || chosen.length > 1
 
     const $menu = $('<ul class="dropdown-menu p-1 w-100">')
@@ -48,8 +48,9 @@
     const withBootstrap = fn => require(['bootstrap'], fn)
     withBootstrap(bootstrap => panel.find('[data-bs-toggle="tooltip"]').each((i, el) => bootstrap.Tooltip.getOrCreateInstance(el)))
 
-    // One list: a pick replaces it and closes the menu. Columns: picks
-    // toggle, the menu stays open, and at least one stays picked.
+    // With one list, picking another replaces it and closes the menu. With
+    // columns, each pick toggles, the menu stays open, and at least one list
+    // always stays selected.
     $menu.on('click.fte', '[data-slug]', function (e) {
       e.preventDefault()
       e.stopPropagation()
@@ -66,7 +67,7 @@
       update()
     })
 
-    // Turning columns off keeps the first list.
+    // Turning columns off keeps only the first list.
     $columns.on('click.fte', () => {
       multiple = !multiple
       if (!multiple) chosen = chosen.slice(0, 1)
@@ -91,7 +92,7 @@
       $pick.find('.fte-pick-custom input').val('')
     })
 
-    // The styles the widget shows: its own, or at Default each list's.
+    // The styles the widget uses: its own, or each list's if left at Default.
     function effectiveStyles () {
       const style = panel.find('[name="style"]').val()
       if (style && style !== 'list') return [style]
@@ -99,7 +100,7 @@
     }
 
     function update () {
-      // Several lists are kept in the lists page's order.
+      // Multiple lists are kept in the same order as the lists page.
       chosen = lists.map(list => list.slug).filter(slug => chosen.includes(slug))
       $slugs.val(chosen.join(','))
       $multiple.val(multiple ? 'on' : '')
@@ -111,7 +112,7 @@
       $columns.toggleClass('active', multiple).attr('aria-pressed', String(multiple))
       panel.find('.fte-widget-columns').toggleClass('hidden', !multiple)
 
-      // Blank is Default, the list's own.
+      // Blank means Default, i.e. use the list's setting.
       const saved = $pick.find('[name="excerpt"]').val()
       const excerpt = saved === '' || saved === undefined ? '' : String(parseInt(saved, 10) || 0)
       const $item = $pick.find(`[data-value="${excerpt}"]`)
@@ -119,7 +120,7 @@
       $item.addClass('active')
       $pick.find('.fte-pick-label').text($item.length ? $item.text() : excerpt)
 
-      // Fields for one style show only when the widget picks that style.
+      // Style-specific fields only show when that style is selected.
       const style = panel.find('[name="style"]').val()
       panel.find('.fte-widget-carousel').toggleClass('hidden', style !== 'scout')
       panel.find('.fte-widget-background').toggleClass('hidden', style !== 'blocks' && style !== 'cards')
@@ -130,7 +131,7 @@
     update()
   }
 
-  // An example of each style the widget shows, as columns if it has them.
+  // Shows an example of each style the widget uses, as columns if it has them.
   async function preview (panel, styles, multiple) {
     const translator = await app.require('translator')
     const known = styles.filter(style => STYLES.includes(style))
@@ -157,7 +158,7 @@
 
   // TODO: Make this prettier.
   function resort (panel) {
-    // A custom selection is from the first list.
+    // Custom selections come from the first list.
     const slug = String(panel.find('[name="slugs"]').val() || 'news').split(',')[0]
 
     app.loadJQueryUI(() => {
@@ -165,7 +166,7 @@
         if (err) return app.require('alerts').then(alerts => alerts.error(err.message))
 
         app.parseAndTranslate('modals/fte-topics-sort', { topics: data.topics }, async function (html) {
-          // Bootbox doesn't translate, so the title is translated first.
+          // Bootbox doesn't translate, so translate the title ourselves first.
           const translator = await app.require('translator')
           const box = bootbox.confirm({
             title: await translator.translate('[[fte:acp.widget.topic-order]]'),
@@ -199,9 +200,9 @@
     if (data.url.match('admin/extend/widgets')) {
       $('.widget-area').on('mouseup', '> .card > .card-header', function () { init($(this).parent()) })
 
-      // A copy made by Clone from can arrive already open. Set it up before
-      // a click or key reaches its controls, or the copied handlers would
-      // still change the original widget.
+      // A widget copied with Clone from can show up already open. Set it up
+      // before any click or keypress reaches its controls, otherwise the
+      // copied handlers would still change the original widget.
       $('.widget-area').on('mousedown focusin', '> .widget-panel', function () {
         const panel = $(this)
         if (!this.fteReady && panel.find('.fte-list-group').children().length) init(panel)

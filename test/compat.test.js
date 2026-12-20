@@ -13,7 +13,7 @@ test('stale auto-feature entries are removed once (#74)', async () => {
   await featured.createList(1, 'Picks')
   await featured.setAutoFeature(1, 'picks', [3])
 
-  // Left behind by the old bug: a deleted list, and a category taken off a list.
+  // Leftovers from the old bug: a deleted list, and a category removed from a list.
   await db.sortedSetAdd('fte:autofeature:3', 0, '0:Showcase')
   await db.sortedSetAdd('fte:autofeature:4', 0, '1:Picks')
   await db.sortedSetAdd('fte:autofeature:4', 0, 'garbage')
@@ -54,8 +54,8 @@ test('what deleted lists left behind is removed once', async () => {
 
   await compat.migrate()
 
-  // Only the leftovers went: the existing lists, and list `Picks:tids` whose
-  // settings look like the topics of a list `Picks`, are kept.
+  // Only the leftovers are removed. The existing lists are kept, including
+  // `Picks:tids`, whose settings key looks like the topics key of a list `Picks`.
   const now = [...db.dump().keys()].filter(key => key !== 'fte:migrations' && !key.startsWith('settings:')).sort()
   assert.deepEqual(now, kept)
   assert.deepEqual(await db.getSortedSetRange('tid:8:featured', 0, -1), ['0:Showcase'])
@@ -99,11 +99,11 @@ test('the old global display settings move onto every list, once', async () => {
 
   const saved = await db.getObject('settings:featured-topics-extended')
   assert.equal(saved.newsTemplate, undefined)
-  // No list took the custom template, so it isn't thrown away.
+  // No list got the custom template, so it's kept instead of thrown away.
   assert.equal(saved.customTemplate, '<b>x</b>')
   assert.equal(saved.newsHideAnon, 'on')
 
-  // Once: a list changed afterwards keeps its change.
+  // Only runs once, so a list changed afterwards keeps the change.
   await db.setObject('fte:0:list:News', {style: 'cards'})
   await compat.migrate()
   assert.equal((await db.getObject('fte:0:list:News')).style, 'cards')
@@ -125,7 +125,7 @@ test('a custom template moves onto the lists as the admin wrote it, rendered san
   assert.equal(list.customTemplate, '<b>{topics.title}</b>')
   assert.equal(list.customTrusted, undefined)
 
-  // Rendered like any custom template: only allowed values, then sanitized.
+  // Rendered like any other custom template: allowed values only, then sanitized.
   const benchpress = require.main.require('benchpressjs')
   const Posts = require.main.require('./src/posts')
   const {compileRender} = benchpress
@@ -162,7 +162,7 @@ test('a News widget with the Custom template keeps showing it when the news page
   await compat.migrate()
 
   const news = await db.getObject('fte:0:list:News')
-  // The news page keeps its own style; the template is there for the widget.
+  // The news page keeps its own style. The template is there for the widget.
   assert.equal(news.style, 'porta')
   assert.equal(news.customTemplate, '<b>{topics.title}</b>')
   assert.equal(news.customTrusted, undefined)
@@ -241,7 +241,7 @@ test('placed widgets of every old type become Featured Topics widgets, once', as
   assert.deepEqual([cards.widget, cards.data.style, cards.data.backgroundOpacity], ['featuredTopicsEx', 'cards', '0.5'])
 
   const header = JSON.parse((await db.getObject('widgets:categories.tpl')).header)
-  // News showed the list's post length and votes: Default.
+  // News used the list's post length and votes, so those become Default.
   assert.deepEqual([header[0].data.style, header[0].data.carousel, header[0].data.excerpt, header[0].data.votes], ['scout', 'on', '', ''])
   assert.deepEqual([header[1].data.style, header[1].data.excerpt, header[1].data.votes], ['category', '0', 'off'])
 
@@ -266,14 +266,14 @@ test('Featured Topics widgets placed before Defaults keep their look, once', asy
   await compat.migrate()
 
   const [list, compact, blocks, html] = JSON.parse((await db.getObject('widgets:global')).sidebar)
-  // The Default style showed the list's own display.
+  // The Default style used the list's own display settings.
   assert.deepEqual([list.data.excerpt, list.data.votes, list.data.carousel], ['', '', ''])
-  // A style of its own: blank was no limit, unchecked was off.
+  // With its own style, blank meant no limit and unchecked meant off.
   assert.deepEqual([compact.data.excerpt, compact.data.votes, compact.data.carousel], ['0', 'on', 'off'])
   assert.deepEqual([blocks.data.excerpt, blocks.data.votes], ['120', 'off'])
   assert.deepEqual(html, {widget: 'html', data: {html: 'keep'}})
 
-  // Once: a widget set to Default since stays Default.
+  // Only runs once, so a widget set to Default afterwards stays that way.
   await db.setObject('widgets:global', {sidebar: JSON.stringify([placed({style: 'compact', excerpt: '', votes: ''})])})
   await compat.migrate()
   const again = JSON.parse((await db.getObject('widgets:global')).sidebar)[0]
@@ -311,8 +311,8 @@ test('the display settings are marked moved before the old ones are dropped', as
   await db.sortedSetAdd('fte:5:lists', 1, 'Blog')
   await db.setObject('fte:5:list:Blog', {name: 'Blog', slug: 'blog'})
 
-  // Once the old values are gone, a run that read them would give every
-  // list the default style.
+  // Once the old values are deleted, running this again would reset every
+  // list to the default style.
   const deleteObjectFields = db.deleteObjectFields
   const exists = db.exists
   let flagged
