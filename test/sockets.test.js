@@ -123,6 +123,16 @@ test('featuring a topic that does not exist is refused', async () => {
   assert.equal(await db.exists('tid:99:featured'), false)
 })
 
+test('a missing payload gives a permission error, not a crash', async () => {
+  const methods = ['featureTopic', 'setListSort', 'moveTopic', 'unfeatureTopic', 'createList', 'deleteList',
+    'setAutoFeature', 'setAutoFeatureTags', 'setListPrivate', 'setListAccess', 'setListDescription', 'setExpireDays',
+    'setListDisplay', 'setCustomTemplate']
+
+  for (const method of methods) {
+    await assert.rejects(sockets[method]({uid: 1}, null), /no-privileges/, method)
+  }
+})
+
 test('featuring a topic the user cannot read is refused', async () => {
   await withBlog()
   Topics.add({tid: 5, timestamp: 1000})

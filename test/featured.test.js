@@ -610,6 +610,61 @@ test('a purged topic is taken off every list it is on', async () => {
   assert.equal(await db.exists('tid:1:featured'), true)
 })
 
+test('a purged topic is dropped from every list\'s record of topics taken off it', async () => {
+  await featured.createList(1, 'Picks')
+  await createOldList(2, 'Odd: name', 'odd-name')
+  await featured.createDefaultFeaturedList(0)
+  for (const tid of [1, 2]) {
+    Topics.add({tid, timestamp: tid * 1000})
+    for (const [theirid, slug] of [[1, 'picks'], [2, 'odd-name'], [0, 'news']]) {
+      await featured.featureTopic(theirid, tid, slug)
+      await featured.unfeatureTopic(theirid, tid, slug)
+    }
+  }
+
+  await featured.unfeatureTopicEverywhere(2)
+
+  assert.deepEqual(await db.getSortedSetRange('fte:1:list:Picks:unfeatured', 0, -1), ['1'])
+  assert.deepEqual(await db.getSortedSetRange('fte:2:list:Odd: name:unfeatured', 0, -1), ['1'])
+  assert.deepEqual(await db.getSortedSetRange('fte:0:list:News:unfeatured', 0, -1), ['1'])
+  assert.equal(await db.exists('tid:2:unfeatured'), false)
+  assert.equal(await db.exists('tid:1:unfeatured'), true)
+})
+
+test('a topic featured again, or its list deleted, leaves no record that it was taken off', async () => {
+  await featured.createList(1, 'Picks')
+  await featured.createList(1, 'Other')
+  Topics.add({tid: 5, timestamp: 1000})
+  await featured.featureTopic(1, 5, 'picks')
+  await featured.unfeatureTopic(1, 5, 'picks')
+  await featured.featureTopic(1, 5, 'other')
+  await featured.unfeatureTopic(1, 5, 'other')
+  assert.deepEqual(await db.getSortedSetRange('tid:5:unfeatured', 0, -1), ['1:Other', '1:Picks'])
+
+  await featured.featureTopic(1, 5, 'picks')
+  assert.deepEqual(await db.getSortedSetRange('tid:5:unfeatured', 0, -1), ['1:Other'])
+
+  await featured.deleteList(1, 'other')
+  assert.equal(await db.exists('tid:5:unfeatured'), false)
+})
+
+test('a purged category is no longer auto-featured by any list', async () => {
+  await featured.createList(1, 'Picks')
+  await createOldList(2, 'Odd: name', 'odd-name')
+  await featured.createDefaultFeaturedList(0)
+  await featured.setAutoFeature(1, 'picks', [3, 4])
+  await featured.setAutoFeature(2, 'odd-name', [3])
+  await featured.setAutoFeature(0, 'news', [3, 4])
+
+  await featured.removeCategoryAutoFeature(3)
+
+  assert.equal(await db.exists('fte:autofeature:3'), false)
+  assert.deepEqual(await featured.getAutoFeature(1, 'picks'), ['4'])
+  assert.deepEqual(await featured.getAutoFeature(2, 'odd-name'), [])
+  assert.deepEqual(await featured.getAutoFeature(0, 'news'), ['4'])
+  assert.deepEqual((await featured.getAutoFeatureLists(4, [])).sort(), ['0:News', '1:Picks'])
+})
+
 test('topics purged before that are not counted or shown', async () => {
   await featured.createList(1, 'Picks')
   for (const tid of [1, 2, 3]) {
