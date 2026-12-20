@@ -154,5 +154,9 @@
   "acp.featured-staff-only-help": "Hides /featured, the global list pages at /featured/list-name and their unread pages from everyone else. Widgets and the news page are still shown.",
   "error.custom-template-too-long": "The template can be at most %1 characters long.",
   "error.custom-template-not-allowed": "The template can only use the topic values listed below it, inside each and if blocks.",
-  "error.custom-template-disabled": "Custom templates are turned off for users' lists."
+  "error.custom-template-disabled": "Custom templates are turned off for users' lists.",
+  "error.custom-template-too-many-values": "The template can show at most %1 values.",
+  "error.custom-template-too-much-content": "The template can show the post at most %1 times.",
+  "error.list-full": "A list can hold at most %1 topics. Remove some to make room.",
+  "error.lists-busy": "Your lists are being changed already. Try again in a moment."
 }

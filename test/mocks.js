@@ -35,8 +35,20 @@ const db = {
   getObjectField: async (key, field) => (store.get(key) || {})[field] ?? null,
   setObject: async (key, data) => { store.set(key, {...(store.get(key) || {}), ...data}) },
   setObjectField: async (key, field, value) => db.setObject(key, {[field]: value}),
-  deleteObjectField: async (key, field) => { delete (store.get(key) || {})[field] },
-  deleteObjectFields: async (key, fields) => { fields.forEach(field => delete (store.get(key) || {})[field]) },
+  // Like Redis, an object with no fields left is gone.
+  deleteObjectField: async (key, field) => db.deleteObjectFields(key, [field]),
+  deleteObjectFields: async (key, fields) => {
+    const object = store.get(key)
+    if (!object) return
+    fields.forEach(field => delete object[field])
+    if (!Object.keys(object).length) store.delete(key)
+  },
+  // Like NodeBB's, adds one and returns the new value.
+  incrObjectField: async (key, field) => {
+    const value = (parseInt((store.get(key) || {})[field], 10) || 0) + 1
+    await db.setObjectField(key, field, value)
+    return value
+  },
 
   setAdd: async (key, value) => {
     if (!store.has(key)) store.set(key, new Set())
@@ -165,9 +177,20 @@ const stubs = {
   './src/privileges': privileges,
   './src/pubsub': {on () {}},
   nconf: {get: key => key === 'isPrimary' ? true : ''},
-  benchpressjs: {compileRender: async () => ''},
+  // Custom templates are compiled with precompile and evaluate, and rendered
+  // with runtime. Here a "compiled" template just remembers its source.
+  benchpressjs: {
+    compileRender: async () => '',
+    helpers: {},
+    precompile: async template => template,
+    evaluate: template => Object.assign(() => '', {template}),
+    runtime: (helpers, data, fn) => fn(helpers, data),
+  },
   './src/posts': {sanitize: html => html},
-  './src/translator': {translate: async text => text},
+  './src/translator': {
+    translate: async text => text,
+    escape: text => typeof text === 'string' ? text.replace(/\[\[/g, '&lsqb;&lsqb;').replace(/\]\]/g, '&rsqb;&rsqb;') : text,
+  },
   './src/utils': {
     decodeHTMLEntities: require('./nodebb').decodeHTMLEntities,
     // A short form of NodeBB's tag cleaning: lower case, trimmed.

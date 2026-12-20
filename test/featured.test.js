@@ -871,3 +871,133 @@ test('a user at the limit still gets their Blog', async () => {
   const lists = await featured.getFeaturedTopicsLists(1, 1)
   assert.ok(lists.some(list => list.slug === 'blog'))
 })
+
+test('a full user list refuses topics added by hand, and auto-feature drops the oldest', async () => {
+  const max = featured.USER_LIST_TOPICS_MAX
+  await featured.createList(1, 'Picks')
+  await featured.setAutoFeatureTags(1, 'picks', ['guide'])
+  for (let tid = 1; tid <= max + 2; tid++) Topics.add({tid, timestamp: 1000 + tid})
+  for (let tid = 1; tid <= max; tid++) await featured.featureTopic(1, tid, 'picks')
+
+  await assert.rejects(featured.featureTopic(1, max + 1, 'picks'), {message: `[[fte:error.list-full, ${max}]]`})
+  assert.equal(await db.exists(`tid:${max + 1}:featured`), false)
+
+  // Featuring a topic that's already on the list again is fine.
+  await featured.featureTopic(1, 5, 'picks')
+
+  await featured.featureTopic(1, max + 2, 'picks', {auto: true})
+
+  assert.equal(await db.sortedSetCard('fte:1:list:Picks:tids'), max)
+  assert.equal(await db.isSortedSetMember('fte:1:list:Picks:tids', max + 2), true)
+  assert.equal(await db.isSortedSetMember('fte:1:list:Picks:tids', 1), false)
+  assert.equal(await db.exists('tid:1:featured'), false)
+  // The dropped topic isn't remembered as taken off, so it could come back.
+  assert.equal(await db.exists('fte:1:list:Picks:unfeatured'), false)
+})
+
+test('global lists have no topic limit', async () => {
+  const max = featured.USER_LIST_TOPICS_MAX
+  await featured.createList(0, 'Archive')
+  for (let tid = 1; tid <= max + 1; tid++) {
+    Topics.add({tid, timestamp: 1000 + tid})
+    await featured.featureTopic(0, tid, 'archive')
+  }
+
+  assert.equal(await featured.countFeaturedTopics(0, 'Archive'), max + 1)
+})
+
+test('a user list that grew past the limit before it had one only reads its top topics', async () => {
+  const max = featured.USER_LIST_TOPICS_MAX
+  await featured.createList(1, 'Picks')
+  for (let tid = 1; tid <= max + 10; tid++) {
+    Topics.add({tid, timestamp: 1000 + tid})
+    await db.sortedSetAdd('fte:1:list:Picks:tids', 1000 + tid, tid)
+  }
+
+  const tids = await featured.getFeaturedTids(1, 'Picks', 0, -1)
+  assert.equal(tids.length, max)
+  assert.equal(String(tids[0]), String(max + 10))
+  assert.equal(String(tids.at(-1)), '11')
+  assert.equal((await featured.getListSummary(1, 1, 'Picks')).topicCount, max)
+})
+
+test('unfeaturing a topic that is not on the list writes nothing', async () => {
+  Topics.add({tid: 5, timestamp: 1000})
+  await featured.createList(1, 'Picks')
+  await featured.featureTopic(1, 5, 'picks')
+  const before = keys()
+
+  for (const tid of [6, 'junk', 'x'.repeat(1000)]) await featured.unfeatureTopic(1, tid, 'picks')
+  await featured.unfeatureTopic(1, 5, 'nope')
+
+  assert.deepEqual(keys(), before)
+})
+
+test('list creates sent at the same time run one at a time, and leave no lock', async () => {
+  const results = await Promise.allSettled([featured.createList(1, 'One'), featured.createList(1, 'Two'), featured.createList(1, 'One')])
+
+  assert.equal(results[0].status, 'fulfilled')
+  assert.deepEqual(results.slice(1).map(result => result.reason && result.reason.message), ['[[fte:error.lists-busy]]', '[[fte:error.lists-busy]]'])
+  assert.equal(await db.exists(featured.LOCKS), false)
+
+  // Another user isn't held up, and a create after the first one finishes works.
+  await Promise.all([featured.createList(1, 'Two'), featured.createList(2, 'Two')])
+  // A create that fails clears its lock too.
+  await assert.rejects(featured.createList(1, 'One'), {message: '[[fte:error.list-name-taken]]'})
+  assert.equal(await db.exists(featured.LOCKS), false)
+  await featured.createList(1, 'Three')
+})
+
+test('the default list can be made by two page views at once', async () => {
+  await Promise.all([featured.createDefaultFeaturedList(2), featured.createDefaultFeaturedList(2)])
+
+  assert.deepEqual((await featured.getFeaturedTopicsLists(0, 2)).map(list => list.name), ['Blog'])
+})
+
+test('the list editor gets every topic without its post, and pages get posts', async () => {
+  await featured.createList(1, 'Picks')
+  for (let tid = 1; tid <= 3; tid++) {
+    Topics.add({tid, timestamp: 1000 + tid})
+    await featured.featureTopic(1, tid, 'picks')
+  }
+
+  const all = await featured.getFeaturedTopics(1, 1, 'Picks', 1, 1, {all: true})
+  assert.equal(all.length, 3)
+  assert.ok(all.every(topic => topic.post === undefined))
+
+  const page = await featured.getFeaturedTopics(1, 1, 'Picks', 1, 1)
+  assert.equal(page.length, 1)
+  assert.equal(page[0].post.content, 'Post of topic 3')
+})
+
+test('guests get a list summary kept for a minute, signed in users a fresh one', async () => {
+  const now = Date.now
+  let time = now()
+  Date.now = () => time
+  try {
+    await featured.createList(1, 'Cached')
+    Topics.add({tid: 1, title: 'One', slug: '1/one', timestamp: 1000})
+    await featured.featureTopic(1, 1, 'cached')
+    assert.equal((await featured.getListSummary(0, 1, 'Cached')).topicCount, 1)
+
+    Topics.add({tid: 2, title: 'Two', slug: '2/two', timestamp: 2000})
+    await featured.featureTopic(1, 2, 'cached')
+    const [guest, spider, user] = await Promise.all([
+      featured.getListSummary(0, 1, 'Cached'),
+      featured.getListSummary(-1, 1, 'Cached'),
+      featured.getListSummary(2, 1, 'Cached'),
+    ])
+    assert.equal(guest.topicCount, 1)
+    assert.equal(spider.topicCount, 2, 'spiders have their own entry, as their privileges can differ')
+    assert.equal(user.topicCount, 2)
+
+    // Changing what one view got doesn't change the next one.
+    guest.recent[0].title = 'Changed'
+    assert.equal((await featured.getListSummary(0, 1, 'Cached')).recent[0].title, 'One')
+
+    time += 61 * 1000
+    assert.equal((await featured.getListSummary(0, 1, 'Cached')).topicCount, 2)
+  } finally {
+    Date.now = now
+  }
+})

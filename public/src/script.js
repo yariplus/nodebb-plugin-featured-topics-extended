@@ -30,8 +30,9 @@ $(document).on('click', '[component="fte/vote"]', async function () {
   const current = active ? 0 : delta
   const votes = (parseInt($box.find('[component="fte/votes/count"]').text(), 10) || 0) - previous + current
 
-  // The same topic can show up on the page more than once.
-  $(`[component="fte/votes"][data-pid="${pid}"]`).each((i, box) => {
+  // The same topic can show up on the page more than once. Compare the pids
+  // directly, since an ActivityPub pid is a URL that can't go in a selector as is.
+  $('[component="fte/votes"]').filter((i, box) => box.getAttribute('data-pid') === pid).each((i, box) => {
     updateVotes($(box), {votes, upvote: current === 1, downvote: current === -1})
   })
 })
