@@ -199,7 +199,7 @@ test('only the widgets between news topics are rendered, and only visible ones',
   const req = {baseUrl: '', path: '/api/news', useragent: {isMobile: true}}
   const res = {locals: {isAPI: true}}
 
-  assert.deepEqual(await styles.getBetweenWidgets({req, res, uid: 1}), [])
+  assert.deepEqual(await styles.getBetweenWidgets({req, res, uid: 1, template: 'news'}), [])
   assert.equal(Widgets.calls.length, 0, 'an empty area renders nothing')
 
   Widgets.setArea('news.tpl', 'contentbetween', [
@@ -211,14 +211,69 @@ test('only the widgets between news topics are rendered, and only visible ones',
   Widgets.setArea('global', 'contentbetween', [{widget: 'text', data: {html: '<p>Global</p>'}}])
   Widgets.setArea('news.tpl', 'sidebar', [{widget: 'html', data: {html: '<p>Side</p>'}}])
 
-  assert.deepEqual(await styles.getBetweenWidgets({req, res, uid: 1}), [{html: '<p>Ad</p>'}, {html: '<p>Global</p>'}])
+  assert.deepEqual(await styles.getBetweenWidgets({req, res, uid: 1, template: 'news'}), [{html: '<p>Ad</p>'}, {html: '<p>Global</p>'}])
   assert.deepEqual(Widgets.calls.map(call => call.hook), ['filter:widget.render:html', 'filter:widget.render:text'], 'the sidebar is left to core')
 
   const {payload} = Widgets.calls[0]
   assert.equal(payload.location, 'contentbetween')
   assert.equal(payload.area.template, 'news.tpl')
   assert.equal(payload.area.url, '/news')
+  assert.deepEqual(payload.templateData.template, {name: 'news', news: true})
   assert.deepEqual(payload.templateData.config, {relative_path: ''})
+})
+
+test('a global list page renders its own Content Between widgets', async () => {
+  Widgets.reset()
+  const req = {baseUrl: '', path: '/featured/picks', useragent: {isMobile: false}}
+  const res = {locals: {config: {relative_path: '/forum'}}}
+
+  Widgets.setArea('news.tpl', 'contentbetween', [{widget: 'html', data: {html: '<p>News</p>'}}])
+  Widgets.setArea('fte-list.tpl', 'contentbetween', [{widget: 'html', data: {html: '<p>List</p>'}}])
+
+  assert.deepEqual(await styles.getBetweenWidgets({req, res, uid: 1, template: 'fte-list'}), [{html: '<p>List</p>'}])
+
+  const {payload} = Widgets.calls[0]
+  assert.equal(payload.area.template, 'fte-list.tpl')
+  assert.equal(payload.area.url, '/featured/picks')
+  assert.deepEqual(payload.templateData.template, {name: 'fte-list', 'fte-list': true})
+  assert.deepEqual(payload.templateData.config, {relative_path: '/forum'})
+})
+
+test('only a style with a place between its topics gets the widgets', () => {
+  const custom = {...styles.DEFAULTS, style: 'custom', customTemplate: '{{{ each widgets.contentbetween }}}{{{ end }}}'}
+
+  assert.equal(styles.hasBetweenArea({...styles.DEFAULTS, style: 'porta'}), true)
+  assert.equal(styles.hasBetweenArea(custom), false, 'a user\'s template is not given them')
+  assert.equal(styles.hasBetweenArea({...custom, customTrusted: true}), true)
+  assert.equal(styles.hasBetweenArea({...custom, customTrusted: true, customTemplate: '<p>No widgets</p>'}), false)
+  for (const style of ['scout', 'category', 'compact', 'blocks', 'cards']) {
+    assert.equal(styles.hasBetweenArea({...styles.DEFAULTS, style}), false, style)
+  }
+})
+
+test('core leaves the Content Between area to the plugin on its pages only', async () => {
+  const areas = () => ({header: [{widget: 'html'}], contentbetween: [{widget: 'html'}]})
+  const original = Widgets.getWidgetDataForTemplates
+  Widgets.getWidgetDataForTemplates = async templates => Object.fromEntries(templates.map(template => [template, areas()]))
+
+  try {
+    styles.leaveBetweenToPlugin()
+    const wrapped = Widgets.getWidgetDataForTemplates
+    styles.leaveBetweenToPlugin()
+    assert.equal(Widgets.getWidgetDataForTemplates, wrapped, 'wrapped once')
+
+    for (const template of ['news.tpl', 'fte-list.tpl']) {
+      const data = await Widgets.getWidgetDataForTemplates(['global', template])
+      assert.deepEqual(Object.keys(data[template]), ['header'], template)
+      assert.deepEqual(Object.keys(data.global), ['header'], template)
+    }
+
+    const data = await Widgets.getWidgetDataForTemplates(['global', 'category.tpl'])
+    assert.deepEqual(Object.keys(data['category.tpl']), ['header', 'contentbetween'])
+    assert.deepEqual(Object.keys(data.global), ['header', 'contentbetween'])
+  } finally {
+    Widgets.getWidgetDataForTemplates = original
+  }
 })
 
 test('a post\'s first image skips emoji', () => {
