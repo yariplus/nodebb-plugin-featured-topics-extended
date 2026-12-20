@@ -4,6 +4,7 @@ const assert = require('node:assert/strict')
 const {db, Topics, admins, users, unreadable, deniedPrivileges, categories, hiddenCids, lib} = require('./mocks')
 const featured = lib('featured')
 const sockets = lib('sockets')
+const settings = lib('settings')
 
 const keys = () => [...db.dump().keys()].sort()
 const tids = () => db.getSortedSetRange('fte:1:list:Blog:tids', 0, -1)
@@ -177,4 +178,111 @@ test('auto-feature tags are capped', async () => {
 
   // Duplicates count once.
   assert.equal((await sockets.setAutoFeatureTags({uid: 1}, {theirid: 1, slug: 'blog', tags: `${tags(50)},tag0,TAG1`})).length, 50)
+})
+
+const DAY = 24 * 60 * 60 * 1000
+
+// A global list with settings only its editors should see, and two topics,
+// one older than the list's expiry.
+const withGlobalList = async () => {
+  Topics.add({tid: 5, timestamp: Date.now()})
+  Topics.add({tid: 6, timestamp: Date.now() - 60 * DAY})
+  await featured.createList(0, 'Picks')
+  await featured.featureTopic(0, 5, 'picks')
+  await featured.featureTopic(0, 6, 'picks')
+  await featured.setAutoFeature(0, 'picks', [7])
+  await featured.setAutoFeatureTags(0, 'picks', ['secret'])
+  await featured.setExpireDays(0, 'picks', 30)
+  await featured.setCustomTemplate(0, 'picks', '<p>{title}</p>', true)
+  await featured.setListDescription(0, 'picks', 'Our picks')
+}
+
+test('someone who cannot edit a list gets only what a viewer needs', async () => {
+  await withGlobalList()
+  users.add(2)
+
+  for (const uid of [0, 2]) {
+    const lists = await sockets.getFeaturedTopicsLists({uid}, {theirid: 0})
+    const picks = lists.find(list => list.slug === 'picks')
+    assert.deepEqual(picks, {name: 'Picks', slug: 'picks', userTitle: 'Picks', description: 'Our picks', isPrivate: false, access: 'all'})
+
+    const {list, topics} = await sockets.getFeaturedTopics({uid}, {theirid: 0, slug: 'picks'})
+    assert.deepEqual(list, picks)
+    // Not the expired topic, and no expired marks.
+    assert.deepEqual(topics.map(topic => String(topic.tid)), ['5'])
+    assert.equal(topics[0].expired, undefined)
+  }
+
+  // A user reading another user's lists gets the same.
+  users.add(1)
+  await featured.createDefaultFeaturedList(1)
+  const [blog] = await sockets.getFeaturedTopicsLists({uid: 2}, {theirid: 1})
+  assert.deepEqual(blog, {name: 'Blog', slug: 'blog', userTitle: 'Blog', isPrivate: false})
+  const {list} = await sockets.getFeaturedTopics({uid: 2}, {theirid: 1, slug: 'blog'})
+  assert.deepEqual(list, blog)
+})
+
+test('a viewer gets a page of a list, not the whole list', async () => {
+  for (let tid = 1; tid <= 15; tid++) Topics.add({tid, timestamp: tid * 1000})
+  await featured.createList(0, 'Picks')
+  for (let tid = 1; tid <= 15; tid++) await featured.featureTopic(0, tid, 'picks')
+
+  const read = async (uid, data) => (await sockets.getFeaturedTopics({uid}, {theirid: 0, slug: 'picks', ...data})).topics.length
+
+  assert.equal(await read(0), 10)
+  assert.equal(await read(0, {page: 2}), 5)
+  assert.equal(await read(0, {size: 3}), 3)
+  assert.equal(await read(0, {size: 1000}), 15)
+
+  // Admins editing the list get all of it.
+  admins.add(1)
+  assert.equal(await read(1), 15)
+})
+
+test('the list editor gets the whole list and its settings', async () => {
+  await withGlobalList()
+  admins.add(1)
+
+  const picks = (await sockets.getFeaturedTopicsLists({uid: 1}, {theirid: 0})).find(list => list.slug === 'picks')
+  assert.deepEqual(picks.autoFeature, ['7'])
+  assert.deepEqual(picks.autoFeatureTags, ['secret'])
+  assert.equal(picks.expireDays, 30)
+  assert.equal(picks.display.customTemplate, '<p>{title}</p>')
+
+  const {list, topics} = await sockets.getFeaturedTopics({uid: 1}, {theirid: 0, slug: 'picks'})
+  assert.equal(list.display.customTemplate, '<p>{title}</p>')
+  assert.deepEqual(topics.map(topic => [String(topic.tid), topic.expired]), [['5', false], ['6', true]])
+
+  // A user editing their own lists too.
+  users.add(2)
+  await featured.createDefaultFeaturedList(2)
+  const [blog] = await sockets.getFeaturedTopicsLists({uid: 2}, {theirid: 2})
+  assert.ok('autoFeature' in blog && 'display' in blog)
+})
+
+test('Hide news from guests keeps News from guests\' list reads', async () => {
+  Topics.add({tid: 5, timestamp: Date.now()})
+  await featured.createDefaultFeaturedList(0)
+  await featured.featureTopic(0, 5, 'news')
+  admins.add(1)
+  users.add(2)
+
+  const slugs = async uid => (await sockets.getFeaturedTopicsLists({uid}, {theirid: 0})).map(list => list.slug)
+
+  await db.setObject('settings:featured-topics-extended', {newsHideAnon: 'on'})
+  await settings.sync()
+  try {
+    assert.deepEqual(await slugs(0), [])
+    await assert.rejects(sockets.getFeaturedTopics({uid: 0}, {theirid: 0, slug: 'news'}), /no-privileges/)
+
+    // Signed in users still see it.
+    assert.deepEqual(await slugs(2), ['news'])
+    assert.equal((await sockets.getFeaturedTopics({uid: 2}, {theirid: 0, slug: 'news'})).topics.length, 1)
+    assert.deepEqual(await slugs(1), ['news'])
+  } finally {
+    await db.setObject('settings:featured-topics-extended', {newsHideAnon: 'off'})
+    await settings.sync()
+  }
+
+  assert.deepEqual(await slugs(0), ['news'])
 })
