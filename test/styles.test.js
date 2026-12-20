@@ -72,12 +72,77 @@ test('a widget setting left at Default is the list\'s own', () => {
   assert.deepEqual([mixed.style, mixed.excerpt, mixed.votes, mixed.carousel], ['scout', 200, true, true])
 })
 
-test('a widget shows a user\'s custom template only while users may have them', () => {
-  const list = {...styles.DEFAULTS, style: 'porta', customTemplate: 'x', customTrusted: false}
+test('a widget shows its global list\'s custom template unless the template check refuses it', () => {
+  const list = {...styles.DEFAULTS, style: 'porta', customTemplate: '{{{ each topics }}}{topics.title}{{{ end }}}'}
 
-  assert.equal(styles.forWidget(list, {style: 'custom'}).style, 'porta')
-  assert.equal(styles.forWidget(list, {style: 'custom'}, {allowUserCustom: true}).style, 'custom')
-  assert.equal(styles.forWidget({...list, customTrusted: true}, {style: 'custom'}).style, 'custom')
+  assert.equal(styles.forWidget(list, {style: 'custom'}).style, 'custom')
+  assert.equal(styles.forWidget({...list, customTemplate: '{{tx("global:home")}}'}, {style: 'custom'}).style, 'porta')
+  assert.equal(styles.forWidget({...list, style: 'custom', customTemplate: '{../constructor}'}, {}).style, 'porta')
+})
+
+// Spies on Benchpress and the sanitizer for a custom template's render.
+const withRender = async (render, fn) => {
+  const benchpress = require.main.require('benchpressjs')
+  const Posts = require.main.require('./src/posts')
+  const {compileRender} = benchpress
+  const {sanitize} = Posts
+  const calls = {rendered: [], sanitized: []}
+  benchpress.compileRender = async (template, data) => { calls.rendered.push({template, data}); return render(data) }
+  Posts.sanitize = html => { calls.sanitized.push(html); return html.replace(/<script>.*?<\/script>/g, '') }
+  try {
+    await fn(calls)
+  } finally {
+    benchpress.compileRender = compileRender
+    Posts.sanitize = sanitize
+  }
+}
+
+test('a global list\'s custom template is given only the allowed values and sanitized', async () => {
+  await withRender(() => '<p>Hi</p><script>bad()</script>', async (calls) => {
+    const topics = [{tid: 1, title: 'A', fteVotes: '<b>votes</b>', secret: 'x', user: {username: 'u', email: 'e'}, post: {content: '<p>c</p>', pid: 3}}]
+    const display = {...styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}{topics.title}{{{ end }}}', customTrusted: '1', votes: '1'})}
+    const html = await styles.render({req: {}, uid: 1, topics, display, data: {extra: 'x'}})
+
+    assert.equal(html, '<p>Hi</p>', 'a stored customTrusted is ignored')
+    assert.equal(calls.sanitized.length, 1)
+    const {data} = calls.rendered[0]
+    assert.deepEqual(data.topics, [{tid: 1, title: 'A', user: {username: 'u'}, post: {pid: 3, content: '<p>c</p>'}}])
+    assert.equal(data.extra, undefined)
+  })
+})
+
+test('a stored custom template the check refuses shows the default style', async () => {
+  await withRender(() => 'never', async (calls) => {
+    const rendered = []
+    const req = {app: {renderAsync: async (template) => { rendered.push(template); return '<p>porta</p>' }}}
+    const display = styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}{{topics.fteVotes}}{{{ end }}}'})
+
+    assert.equal(await styles.render({req, uid: 0, topics: [], display}), '<p>porta</p>')
+    assert.deepEqual(rendered, ['news-porta'])
+    assert.equal(calls.rendered.length, 0)
+    assert.equal(styles.withUsableTemplate(display).style, 'porta')
+  })
+})
+
+test('a custom template places the Content Between widgets as they are, only outside tags', async () => {
+  const template = '{{{ each topics }}}{topics.title}{{{ each widgets.contentbetween }}}{{widgets.contentbetween.html}}{{{ end }}}{{{ end }}}'
+  assert.doesNotThrow(() => styles.checkUserTemplate(template))
+  assert.throws(() => styles.checkUserTemplate('<!-- BEGIN widgets.contentbetween --><!-- END widgets.contentbetween -->'), /custom-template-not-allowed/)
+  assert.throws(() => styles.checkUserTemplate('{widgets.contentbetween.html}'), /custom-template-not-allowed/)
+  assert.throws(() => styles.checkUserTemplate('{{widgets.contentbetween.title}}'), /custom-template-not-allowed/)
+
+  const render = ({widgets}) => {
+    const [a, b] = widgets.contentbetween.map(widget => widget.html)
+    return `<div>${a}</div><a title="${b}">x</a><p>${b} fte-between-${'0'.repeat(32)}-0</p>`
+  }
+  await withRender(render, async (calls) => {
+    const display = {...styles.DEFAULTS, style: 'custom', customTemplate: template}
+    const widgets = {contentbetween: [{html: '<script>ad()</script>'}, {html: '<p class="w">Two</p>'}]}
+    const html = await styles.render({req: {}, uid: 0, topics: [], display, data: {widgets}})
+
+    assert.equal(html, `<div><script>ad()</script></div><a title="">x</a><p><p class="w">Two</p> fte-between-${'0'.repeat(32)}-0</p>`)
+    assert.doesNotMatch(calls.sanitized[0], /<script>|class="w"/, 'the widgets are not given to the template')
+  })
 })
 
 test('image URLs are kept only when safe in CSS url()', () => {
@@ -183,8 +248,8 @@ test('a thumbnail URL from core is used as it is on a forum under a path', async
       {post: {content: ''}, thumbs: [{url: '/forum/assets/uploads/files/a.png'}]},
       {post: {content: ''}, thumbs: [{url: 'https://example.com/b.png'}]},
     ]
-    // A user's custom template, so no vote buttons are looked up.
-    const display = {...styles.DEFAULTS, style: 'custom', customTemplate: '', customTrusted: false}
+    // A custom template, so no vote buttons are looked up.
+    const display = {...styles.DEFAULTS, style: 'custom', customTemplate: ''}
     await styles.render({req: {}, uid: 0, topics, display})
 
     assert.equal(topics[0].imageurl, '/forum/assets/uploads/files/a.png')
@@ -243,9 +308,9 @@ test('only a style with a place between its topics gets the widgets', () => {
   const custom = {...styles.DEFAULTS, style: 'custom', customTemplate: '{{{ each widgets.contentbetween }}}{{{ end }}}'}
 
   assert.equal(styles.hasBetweenArea({...styles.DEFAULTS, style: 'porta'}), true)
-  assert.equal(styles.hasBetweenArea(custom), false, 'a user\'s template is not given them')
-  assert.equal(styles.hasBetweenArea({...custom, customTrusted: true}), true)
-  assert.equal(styles.hasBetweenArea({...custom, customTrusted: true, customTemplate: '<p>No widgets</p>'}), false)
+  assert.equal(styles.hasBetweenArea(custom), true)
+  assert.equal(styles.hasBetweenArea({...custom, customTemplate: '<p>No widgets</p>'}), false)
+  assert.equal(styles.hasBetweenArea({...custom, customTemplate: '{{{ each widgets.contentbetween }}}{{widgets.contentbetween.title}}{{{ end }}}'}), false, 'refused by the check')
   for (const style of ['scout', 'category', 'compact', 'blocks', 'cards']) {
     assert.equal(styles.hasBetweenArea({...styles.DEFAULTS, style}), false, style)
   }
@@ -317,7 +382,3 @@ test('allowed tokens cannot be joined into others by the text around one', () =>
   }
 })
 
-test('a user template longer than the limit is refused', () => {
-  assert.throws(() => styles.checkUserTemplate('x'.repeat(styles.USER_TEMPLATE_MAX + 1)), {message: `[[fte:error.custom-template-too-long, ${styles.USER_TEMPLATE_MAX}]]`})
-  styles.checkUserTemplate('{{{ each topics }}}<p>{topics.title}</p>{{{ end }}}' + 'x'.repeat(100))
-})

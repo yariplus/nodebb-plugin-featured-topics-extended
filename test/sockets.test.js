@@ -5,6 +5,7 @@ const {db, Topics, admins, users, unreadable, deniedPrivileges, categories, hidd
 const featured = lib('featured')
 const sockets = lib('sockets')
 const settings = lib('settings')
+const styles = lib('styles')
 
 const keys = () => [...db.dump().keys()].sort()
 const tids = () => db.getSortedSetRange('fte:1:list:Blog:tids', 0, -1)
@@ -123,6 +124,16 @@ test('featuring a topic that does not exist is refused', async () => {
   assert.equal(await db.exists('tid:99:featured'), false)
 })
 
+test('a missing payload gives a permission error, not a crash', async () => {
+  const methods = ['featureTopic', 'setListSort', 'moveTopic', 'unfeatureTopic', 'createList', 'deleteList',
+    'setAutoFeature', 'setAutoFeatureTags', 'setListPrivate', 'setListAccess', 'setListDescription', 'setExpireDays',
+    'setListDisplay', 'setCustomTemplate']
+
+  for (const method of methods) {
+    await assert.rejects(sockets[method]({uid: 1}, null), /no-privileges/, method)
+  }
+})
+
 test('featuring a topic the user cannot read is refused', async () => {
   await withBlog()
   Topics.add({tid: 5, timestamp: 1000})
@@ -193,7 +204,7 @@ const withGlobalList = async () => {
   await featured.setAutoFeature(0, 'picks', [7])
   await featured.setAutoFeatureTags(0, 'picks', ['secret'])
   await featured.setExpireDays(0, 'picks', 30)
-  await featured.setCustomTemplate(0, 'picks', '<p>{title}</p>', true)
+  await featured.setCustomTemplate(0, 'picks', '<p>{title}</p>')
   await featured.setListDescription(0, 'picks', 'Our picks')
 }
 
@@ -285,4 +296,33 @@ test('Hide news from guests keeps News from guests\' list reads', async () => {
   }
 
   assert.deepEqual(await slugs(0), ['news'])
+})
+
+test('an admin\'s custom template is checked like anyone\'s', async () => {
+  users.add(1)
+  admins.add(1)
+  await featured.createList(0, 'Picks')
+  await db.setObject('fte:0:list:Picks', {customTemplate: '<p>old</p>', customTrusted: 1})
+
+  for (const template of ['{{topics.fteVotes}}', '{../constructor}', '{{tx("global:home")}}']) {
+    await assert.rejects(sockets.setCustomTemplate({uid: 1}, {theirid: 0, slug: 'picks', template}), /custom-template-not-allowed/, template)
+  }
+  assert.equal((await db.getObject('fte:0:list:Picks')).customTemplate, '<p>old</p>', 'nothing saved')
+
+  await sockets.setCustomTemplate({uid: 1}, {theirid: 0, slug: 'picks', template: '{{{ each topics }}}{topics.title}{{{ end }}}'})
+  const list = await db.getObject('fte:0:list:Picks')
+  assert.equal(list.customTemplate, '{{{ each topics }}}{topics.title}{{{ end }}}')
+  assert.equal(list.customTrusted, undefined, 'the old field goes')
+})
+
+test('a custom template longer than the limit is not saved', async () => {
+  users.add(1)
+  admins.add(1)
+  await featured.createList(0, 'Picks')
+
+  const template = '{{{ each topics }}}{topics.title}{{{ end }}}'
+  await assert.rejects(sockets.setCustomTemplate({uid: 1}, {theirid: 0, slug: 'picks', template: template + 'x'.repeat(styles.TEMPLATE_MAX)}), /custom-template-too-long/)
+  assert.equal((await db.getObject('fte:0:list:Picks')).customTemplate, undefined)
+
+  await sockets.setCustomTemplate({uid: 1}, {theirid: 0, slug: 'picks', template})
 })
