@@ -46,7 +46,11 @@
     $('<div class="dropdown">').append($toggle, $menu).appendTo(group)
 
     const withBootstrap = fn => require(['bootstrap'], fn)
-    withBootstrap(bootstrap => panel.find('[data-bs-toggle="tooltip"]').each((i, el) => bootstrap.Tooltip.getOrCreateInstance(el)))
+    // Hover only: by default a tooltip also shows while its button has focus,
+    // and a clicked button keeps focus (the preview's gets it back when its
+    // dialog closes), so the tooltip stayed up until something else was clicked.
+    // The buttons have aria-labels for keyboard and screen reader users.
+    withBootstrap(bootstrap => panel.find('[data-bs-toggle="tooltip"]').each((i, el) => bootstrap.Tooltip.getOrCreateInstance(el, {trigger: 'hover'})))
 
     // With one list, picking another replaces it and closes the menu. With
     // columns, each pick toggles, the menu stays open, and at least one list
@@ -136,7 +140,7 @@
     const translator = await app.require('translator')
     const known = styles.filter(style => STYLES.includes(style))
 
-    const $body = $('<div class="d-flex flex-column gap-3">')
+    const $body = $('<div class="d-flex flex-column align-items-center gap-3">')
     if (multiple) $body.append($('<p class="text-muted mb-0">').text(await translator.translate('[[fte:acp.widget.preview-columns]]')))
     for (const style of known) {
       const name = await translator.translate(`[[fte:style-${style}]]`)
@@ -147,13 +151,15 @@
     }
     if (!known.length) $body.append($('<p class="mb-0">').text(await translator.translate('[[fte:acp.widget.preview-custom]]')))
 
-    bootbox.dialog({
+    // The previews are small screenshots, about 520px wide at most, so the
+    // dialog fits them instead of leaving them in a corner of a large one.
+    const dialog = bootbox.dialog({
       title: await translator.translate('[[fte:acp.widget.preview]]'),
       message: $body,
-      size: 'large',
       onEscape: true,
       backdrop: true,
     })
+    dialog.find('.modal-dialog').css('max-width', '600px')
   }
 
   // TODO: Make this prettier.
