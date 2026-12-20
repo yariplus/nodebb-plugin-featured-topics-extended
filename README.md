@@ -60,7 +60,7 @@ Each list sets how its page looks, in the Display section of the list manager. T
 - **Max post characters:** how many characters of each post to show, counting only its text, or no limit.
 - **Voting buttons:** see below.
 
-`Custom` renders a Benchpress template written in the list manager, given the page's topics as `topics`. Admins can always use it on any list; other users only if the ACP setting allows it (while it's off, their lists show the default style). Every template, admins' too, may only show plain topic values inside `each topics` and `if` blocks, and what it shows is cleaned like a post, so it can't add scripts. On the news page and global list pages, `{{{ each widgets.contentbetween }}}{{widgets.contentbetween.html}}{{{ end }}}` places the Content Between widgets, as they are. A saved template that uses anything else (one from 0.12, say) shows the default style instead, until it's changed.
+`Custom` renders a Benchpress template written in the list manager, given the page's topics as `topics`. Admins can always use it on any list; other users only if the ACP setting allows it (while it's off, their lists show the default style). Every template, admins' too, may only show plain topic values inside `each topics` and `if` blocks, and what it shows is cleaned like a post, so it can't add scripts. `{{topics.fteVotes}}` places a topic's voting buttons, when the list's Voting buttons setting is on (otherwise it's empty). On the news page and global list pages, `{{{ each widgets.contentbetween }}}{{widgets.contentbetween.html}}{{{ end }}}` places the Content Between widgets, as they are. A saved template that uses anything else (one from 0.12, say) shows the default style instead, until it's changed.
 
 #### Unread Pages
 
@@ -80,7 +80,7 @@ Before version 0.13.x there was a widget for each style (Sidebar, Blocks, Cards,
 
 #### Voting Buttons
 
-Upvote and downvote buttons for each topic's first post can be turned on for each list's pages, in its display settings, and for each widget in its settings. They are off by default, and follow the forum's own settings for reputation and downvotes. Custom templates don't show them.
+Upvote and downvote buttons for each topic's first post can be turned on for each list's pages, in its display settings, and for each widget in its settings. They are off by default, and follow the forum's own settings for reputation and downvotes. Custom templates show them where they use `{{topics.fteVotes}}`.
 
 ## Development
 

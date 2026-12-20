@@ -137,7 +137,7 @@ test('a custom template moves onto the lists as the admin wrote it, rendered san
     const topics = [{tid: 1, title: 'A', fteVotes: '<b>votes</b>', post: {content: ''}}]
     const html = await styles.render({req: {}, uid: 0, topics, display: await featured.getListDisplay(0, 'News')})
     assert.equal(html, '<b>A</b>')
-    assert.equal(given.topics[0].fteVotes, undefined)
+    assert.equal(given.topics[0].fteVotes, '', 'votes are off, so no buttons')
   } finally {
     benchpress.compileRender = compileRender
     Posts.sanitize = sanitize

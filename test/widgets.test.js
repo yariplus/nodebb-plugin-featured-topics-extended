@@ -54,6 +54,6 @@ test('a custom style shows on a global list whatever the user setting, on a user
   }
 
   // An old template the check refuses falls back, on any list.
-  await db.setObject('fte:0:list:Picks', {customTemplate: '{{topics.fteVotes}}', customTrusted: 1})
+  await db.setObject('fte:0:list:Picks', {customTemplate: '{{topics.title}}', customTrusted: 1})
   assert.equal((await controllers.getEffectiveDisplay(0, 'Picks')).style, 'porta')
 })
