@@ -1,7 +1,7 @@
 const {test, beforeEach} = require('node:test')
 const assert = require('node:assert/strict')
 
-const {db, Topics, admins, users, unreadable, lib} = require('./mocks')
+const {db, Topics, admins, users, unreadable, deniedPrivileges, lib} = require('./mocks')
 const featured = lib('featured')
 const sockets = lib('sockets')
 
@@ -20,6 +20,7 @@ beforeEach(() => {
   admins.clear()
   users.clear()
   unreadable.clear()
+  deniedPrivileges.clear()
 })
 
 test('reading lists makes none for ids that are not users', async () => {
@@ -39,6 +40,31 @@ test('reading a real user\'s lists gives their Blog', async () => {
   const lists = await sockets.getFeaturedTopicsLists({uid: 0}, {theirid: 2})
 
   assert.deepEqual(lists.map(list => list.name), ['Blog'])
+})
+
+test('without view:users, only a user\'s own lists can be read', async () => {
+  users.add(1)
+  users.add(2)
+  await featured.createDefaultFeaturedList(2)
+  deniedPrivileges.add('view:users')
+
+  for (const uid of [0, 1]) {
+    await assert.rejects(sockets.getFeaturedTopicsLists({uid}, {theirid: 2}), /no-privileges/)
+    await assert.rejects(sockets.getFeaturedTopics({uid}, {theirid: 2, slug: 'blog'}), /no-privileges/)
+  }
+
+  const lists = await sockets.getFeaturedTopicsLists({uid: 2}, {theirid: 2})
+  assert.deepEqual(lists.map(list => list.name), ['Blog'])
+  const {topics} = await sockets.getFeaturedTopics({uid: 2}, {theirid: 2, slug: 'blog'})
+  assert.deepEqual(topics, [])
+})
+
+test('without view:users, the global lists can still be read', async () => {
+  deniedPrivileges.add('view:users')
+
+  const lists = await sockets.getFeaturedTopicsLists({uid: 0}, {theirid: 0})
+  assert.ok(lists.some(list => list.slug === 'news'))
+  await sockets.getFeaturedTopics({uid: 0}, {theirid: 0, slug: 'news'})
 })
 
 test('a user can feature a topic they can read on their own list', async () => {
