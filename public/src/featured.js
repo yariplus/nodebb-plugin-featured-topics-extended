@@ -56,6 +56,9 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       hideAll: true,
       // World (cid -1) holds fediverse topics, not new local ones.
       hideUncategorized: true,
+      // Remote categories can't be saved (only local cids are kept), so
+      // they aren't offered.
+      localOnly: true,
       updateButton: false,
       onHidden: ({changed, selectedCids}) => {
         if (!changed) return
@@ -76,12 +79,14 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   const labelAutoFeature = async ($dropdown, cids) => {
     const categories = await Promise.all(cids.map(cid => api.get(`/categories/${cid}`).catch(() => null)))
     const names = categories.filter(Boolean).map(c => c.name)
-    // Category names are stored escaped and may hold translation keys, so
-    // they're translated, then decoded and shown as plain text.
+    // Category names may be escaped and may hold translation keys, so
+    // they're translated, then their entities decoded and shown as plain
+    // text. Not parsed as HTML: a remote category's name is stored raw, and
+    // even a detached element loads an <img> and runs its onerror.
     const label = names.length ? await translator.translate(names.join(', ')) : await translator.translate('[[fte:autofeature-none]]')
 
     $dropdown.find('.dropdown-toggle').empty().append(
-      $('<span class="text-truncate">').text($('<div>').html(label).text()),
+      $('<span class="text-truncate">').text(utils.decodeHTMLEntities(label)),
       $('<span class="caret">')
     )
   }
