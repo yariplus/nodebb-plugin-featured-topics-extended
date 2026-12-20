@@ -109,8 +109,10 @@ test('the old global display settings move onto every list, once', async () => {
   assert.equal((await db.getObject('fte:0:list:News')).style, 'cards')
 })
 
-test('a custom template moves onto the lists as the admin wrote it', async () => {
+test('a custom template moves onto the lists as the admin wrote it, rendered sanitized', async () => {
   const compat = lib('compat')
+  const styles = lib('styles')
+  const featured = lib('featured')
 
   await db.setObject('settings:featured-topics-extended', {newsTemplate: 'custom', customTemplate: '<b>{topics.title}</b>'})
   await db.sortedSetAdd('fte:0:lists', 1, 'News')
@@ -121,7 +123,25 @@ test('a custom template moves onto the lists as the admin wrote it', async () =>
   const list = await db.getObject('fte:0:list:News')
   assert.equal(list.style, 'custom')
   assert.equal(list.customTemplate, '<b>{topics.title}</b>')
-  assert.equal(list.customTrusted, 1)
+  assert.equal(list.customTrusted, undefined)
+
+  // Rendered like any custom template: only allowed values, then sanitized.
+  const benchpress = require.main.require('benchpressjs')
+  const Posts = require.main.require('./src/posts')
+  const {compileRender} = benchpress
+  const {sanitize} = Posts
+  let given
+  benchpress.compileRender = async (template, data) => { given = data; return '<b>A</b><script>x()</script>' }
+  Posts.sanitize = html => html.replace(/<script>.*?<\/script>/g, '')
+  try {
+    const topics = [{tid: 1, title: 'A', fteVotes: '<b>votes</b>', post: {content: ''}}]
+    const html = await styles.render({req: {}, uid: 0, topics, display: await featured.getListDisplay(0, 'News')})
+    assert.equal(html, '<b>A</b>')
+    assert.equal(given.topics[0].fteVotes, undefined)
+  } finally {
+    benchpress.compileRender = compileRender
+    Posts.sanitize = sanitize
+  }
 })
 
 test('a News widget with the Custom template keeps showing it when the news page had another style', async () => {
@@ -145,7 +165,7 @@ test('a News widget with the Custom template keeps showing it when the news page
   // The news page keeps its own style; the template is there for the widget.
   assert.equal(news.style, 'porta')
   assert.equal(news.customTemplate, '<b>{topics.title}</b>')
-  assert.equal(news.customTrusted, 1)
+  assert.equal(news.customTrusted, undefined)
   assert.equal((await db.getObject('fte:0:list:Picks')).customTemplate, undefined)
   assert.equal((await db.getObject('settings:featured-topics-extended')).customTemplate, undefined)
 

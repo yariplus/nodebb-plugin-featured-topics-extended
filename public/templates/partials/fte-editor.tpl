@@ -169,11 +169,10 @@
           <div class="col-12 fte-display-custom">
             <label class="form-label" for="fte-display-template">{{tx("fte:display-custom-template")}}</label>
             <textarea id="fte-display-template" class="form-control font-monospace" rows="10" spellcheck="false"></textarea>
-            {{{ if isAdmin }}}
-            <div class="form-text">{{tx("fte:display-custom-template-help-admin")}}</div>
-            {{{ else }}}
             <div class="form-text">{{tx("fte:display-custom-template-help")}}</div>
             <div class="form-text"><code>{{{ each customFields }}}&#123;{@value}&#125; {{{ end }}}&#123;&#123;topics.post.content&#125;&#125;</code></div>
+            {{{ if isAdmin }}}
+            <div class="form-text">{{tx("fte:display-custom-template-help-between")}}</div>
             {{{ end }}}
             <button id="fte-display-template-save" class="btn btn-primary btn-sm mt-2" type="button">{{tx("fte:display-custom-template-save")}}</button>
           </div>
