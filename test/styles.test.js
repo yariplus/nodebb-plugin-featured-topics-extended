@@ -33,6 +33,8 @@ test('a user template may show plain topic values in each and if blocks', () => 
     '{{{ each topics }}}{{{ if topics.imageurl }}}<img src="{topics.imageurl}">{{{ else }}}-{{{ end }}}{{topics.post.content}}{{{ end }}}',
     '<!-- BEGIN topics --><!-- IF !@last -->{topics.user.username}<!-- ENDIF !@last --><!-- END topics -->',
     '<div style="color: {topics.category.color}">{topics.user.icon:bgColor}</div>',
+    '{{{ each topics }}}{{{ if topics.fteVotes }}}<div>{{topics.fteVotes}}</div>{{{ end }}}{{{ end }}}',
+    '<!-- BEGIN topics -->{{topics.fteVotes}}<!-- IF !topics.fteVotes -->-<!-- ENDIF !topics.fteVotes --><!-- END topics -->',
   ]
   ok.forEach(template => assert.doesNotThrow(() => styles.checkUserTemplate(template), template))
 })
@@ -46,6 +48,9 @@ test('a user template may not reach anything else', () => {
     '{{tx("global:home")}}',
     '{function.buildMetaTag}',
     '{topics.fteVotes}',
+    '{{{topics.fteVotes}}}',
+    '{{topics.fteVotes.length}}',
+    '{{topics.fteVotesX}}',
     '{{topics.title}}',
     '{{{ each constructor }}}{{{ end }}}',
     '{{{ if constructor.constructor("x")() }}}{{{ end }}}',
@@ -100,13 +105,13 @@ const withRender = async (render, fn) => {
 test('a global list\'s custom template is given only the allowed values and sanitized', async () => {
   await withRender(() => '<p>Hi</p><script>bad()</script>', async (calls) => {
     const topics = [{tid: 1, title: 'A', fteVotes: '<b>votes</b>', secret: 'x', user: {username: 'u', email: 'e'}, post: {content: '<p>c</p>', pid: 3}}]
-    const display = {...styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}{topics.title}{{{ end }}}', customTrusted: '1', votes: '1'})}
+    const display = {...styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}{topics.title}{{{ end }}}', customTrusted: '1'})}
     const html = await styles.render({req: {}, uid: 1, topics, display, data: {extra: 'x'}})
 
     assert.equal(html, '<p>Hi</p>', 'a stored customTrusted is ignored')
     assert.equal(calls.sanitized.length, 1)
     const {data} = calls.rendered[0]
-    assert.deepEqual(data.topics, [{tid: 1, title: 'A', user: {username: 'u'}, post: {pid: 3, content: '<p>c</p>'}}])
+    assert.deepEqual(data.topics, [{tid: 1, title: 'A', user: {username: 'u'}, post: {pid: 3, content: '<p>c</p>'}, fteVotes: ''}])
     assert.equal(data.extra, undefined)
   })
 })
@@ -115,7 +120,7 @@ test('a stored custom template the check refuses shows the default style', async
   await withRender(() => 'never', async (calls) => {
     const rendered = []
     const req = {app: {renderAsync: async (template) => { rendered.push(template); return '<p>porta</p>' }}}
-    const display = styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}{{topics.fteVotes}}{{{ end }}}'})
+    const display = styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}{{topics.title}}{{{ end }}}'})
 
     assert.equal(await styles.render({req, uid: 0, topics: [], display}), '<p>porta</p>')
     assert.deepEqual(rendered, ['news-porta'])
@@ -142,6 +147,79 @@ test('a custom template places the Content Between widgets as they are, only out
 
     assert.equal(html, `<div><script>ad()</script></div><a title="">x</a><p><p class="w">Two</p> fte-between-${'0'.repeat(32)}-0</p>`)
     assert.doesNotMatch(calls.sanitized[0], /<script>|class="w"/, 'the widgets are not given to the template')
+  })
+})
+
+// Stands in for the voting buttons: each topic gets buttons naming its tid
+// when `show` is on, like votes.addVoteButtonsIf.
+const withVotes = async (fn) => {
+  const votes = lib('votes')
+  const {addVoteButtonsIf} = votes
+  const shown = []
+  votes.addVoteButtonsIf = async (show, topics) => {
+    shown.push(show)
+    if (show) topics.forEach(topic => { topic.fteVotes = `<span component="fte/votes" data-tid="${topic.tid}"><button component="fte/vote" data-delta="1"></button></span>` })
+  }
+  try {
+    await fn(shown)
+  } finally {
+    votes.addVoteButtonsIf = addVoteButtonsIf
+  }
+}
+
+test('a custom template places each topic\'s voting buttons as they are, only outside tags', async () => {
+  const template = '{{{ each topics }}}<p>{topics.title} {{topics.fteVotes}}</p><a title="{{topics.fteVotes}}">x</a>{{{ end }}}'
+  assert.doesNotThrow(() => styles.checkUserTemplate(template))
+
+  // Like Benchpress: each topic's values in the template's places.
+  const render = ({topics}) => topics.map(topic => `<p>${topic.title} ${topic.fteVotes}</p><a title="${topic.fteVotes}">x</a>`).join('')
+  const topics = () => [{tid: 1, title: 'A', post: {pid: 11, content: ''}}, {tid: 2, title: 'B', post: {pid: 12, content: ''}}]
+
+  await withVotes(async (shown) => {
+    await withRender(render, async (calls) => {
+      const display = {...styles.DEFAULTS, style: 'custom', customTemplate: template, votes: true}
+      const html = await styles.render({req: {}, uid: 1, topics: topics(), display})
+
+      assert.deepEqual(shown, [true])
+      assert.equal(html,
+        '<p>A <span component="fte/votes" data-tid="1"><button component="fte/vote" data-delta="1"></button></span></p><a title="">x</a>' +
+        '<p>B <span component="fte/votes" data-tid="2"><button component="fte/vote" data-delta="1"></button></span></p><a title="">x</a>')
+      assert.doesNotMatch(calls.sanitized[0], /component=/, 'the buttons are not given to the sanitizer')
+    })
+
+    // Off: no buttons, and the value is empty for if blocks.
+    await withRender(render, async (calls) => {
+      const display = {...styles.DEFAULTS, style: 'custom', customTemplate: template, votes: false}
+      const html = await styles.render({req: {}, uid: 1, topics: topics(), display})
+
+      assert.deepEqual(shown, [true, false])
+      assert.equal(html, '<p>A </p><a title="">x</a><p>B </p><a title="">x</a>')
+      assert.deepEqual(calls.rendered[0].data.topics.map(topic => topic.fteVotes), ['', ''])
+    })
+  })
+})
+
+test('a topic cannot put in voting buttons or widgets by writing a marker', async () => {
+  const template = '{{{ each topics }}}{{topics.post.content}}{{topics.fteVotes}}{{{ end }}}'
+  let markers
+  const render = ({topics}) => {
+    markers = topics.map(topic => topic.fteVotes)
+    // The topic's content guesses at markers, the real ones' form included.
+    return topics.map(topic => topic.post.content + topic.fteVotes).join('')
+  }
+
+  await withVotes(async () => {
+    await withRender(render, async () => {
+      const guess = `fte-votes-${'0'.repeat(32)}-0 fte-between-${'a'.repeat(32)}-0`
+      const topics = [{tid: 1, title: 'A', post: {pid: 11, content: `<p>${guess}</p>`}}]
+      const display = {...styles.DEFAULTS, style: 'custom', customTemplate: template, votes: true}
+      const widgets = {contentbetween: [{html: '<script>ad()</script>'}]}
+      const html = await styles.render({req: {}, uid: 1, topics, display, data: {widgets}})
+
+      assert.match(markers[0], /^fte-votes-[0-9a-f]{32}-0$/)
+      assert.ok(!guess.includes(markers[0]))
+      assert.equal(html, `<p>${guess}</p><span component="fte/votes" data-tid="1"><button component="fte/vote" data-delta="1"></button></span>`)
+    })
   })
 })
 

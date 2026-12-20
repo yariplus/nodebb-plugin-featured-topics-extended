@@ -304,7 +304,7 @@ test('an admin\'s custom template is checked like anyone\'s', async () => {
   await featured.createList(0, 'Picks')
   await db.setObject('fte:0:list:Picks', {customTemplate: '<p>old</p>', customTrusted: 1})
 
-  for (const template of ['{{topics.fteVotes}}', '{../constructor}', '{{tx("global:home")}}']) {
+  for (const template of ['{{topics.title}}', '{../constructor}', '{{tx("global:home")}}']) {
     await assert.rejects(sockets.setCustomTemplate({uid: 1}, {theirid: 0, slug: 'picks', template}), /custom-template-not-allowed/, template)
   }
   assert.equal((await db.getObject('fte:0:list:Picks')).customTemplate, '<p>old</p>', 'nothing saved')

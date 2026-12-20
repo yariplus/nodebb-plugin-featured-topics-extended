@@ -170,7 +170,8 @@
             <label class="form-label" for="fte-display-template">{{tx("fte:display-custom-template")}}</label>
             <textarea id="fte-display-template" class="form-control font-monospace" rows="10" spellcheck="false"></textarea>
             <div class="form-text">{{tx("fte:display-custom-template-help")}}</div>
-            <div class="form-text"><code>{{{ each customFields }}}&#123;{@value}&#125; {{{ end }}}&#123;&#123;topics.post.content&#125;&#125;</code></div>
+            <div class="form-text"><code>{{{ each customFields }}}&#123;{@value}&#125; {{{ end }}}&#123;&#123;topics.post.content&#125;&#125; &#123;&#123;topics.fteVotes&#125;&#125;</code></div>
+            <div class="form-text">{{tx("fte:display-custom-template-help-votes")}}</div>
             {{{ if isAdmin }}}
             <div class="form-text">{{tx("fte:display-custom-template-help-between")}}</div>
             {{{ end }}}
