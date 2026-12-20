@@ -203,7 +203,7 @@ const withGlobalList = async () => {
   await featured.setAutoFeature(0, 'picks', [7])
   await featured.setAutoFeatureTags(0, 'picks', ['secret'])
   await featured.setExpireDays(0, 'picks', 30)
-  await featured.setCustomTemplate(0, 'picks', '<p>{title}</p>', true)
+  await featured.setCustomTemplate(0, 'picks', '<p>{title}</p>')
   await featured.setListDescription(0, 'picks', 'Our picks')
 }
 
@@ -295,4 +295,21 @@ test('Hide news from guests keeps News from guests\' list reads', async () => {
   }
 
   assert.deepEqual(await slugs(0), ['news'])
+})
+
+test('an admin\'s custom template is checked like anyone\'s', async () => {
+  users.add(1)
+  admins.add(1)
+  await featured.createList(0, 'Picks')
+  await db.setObject('fte:0:list:Picks', {customTemplate: '<p>old</p>', customTrusted: 1})
+
+  for (const template of ['{{topics.fteVotes}}', '{../constructor}', '{{tx("global:home")}}']) {
+    await assert.rejects(sockets.setCustomTemplate({uid: 1}, {theirid: 0, slug: 'picks', template}), /custom-template-not-allowed/, template)
+  }
+  assert.equal((await db.getObject('fte:0:list:Picks')).customTemplate, '<p>old</p>', 'nothing saved')
+
+  await sockets.setCustomTemplate({uid: 1}, {theirid: 0, slug: 'picks', template: '{{{ each topics }}}{topics.title}{{{ end }}}'})
+  const list = await db.getObject('fte:0:list:Picks')
+  assert.equal(list.customTemplate, '{{{ each topics }}}{topics.title}{{{ end }}}')
+  assert.equal(list.customTrusted, undefined, 'the old field goes')
 })
