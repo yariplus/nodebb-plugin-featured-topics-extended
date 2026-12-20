@@ -102,7 +102,13 @@ const User = {
 // Topics nobody may read, by tid as a string.
 const unreadable = new Set()
 
+// Global privileges nobody has, like view:users. Anything else, everyone has.
+const deniedPrivileges = new Set()
+
 const privileges = {
+  global: {
+    can: async (privilege) => !deniedPrivileges.has(privilege),
+  },
   topics: {
     filterTids: async (privilege, tids) => tids.filter(tid => !unreadable.has(String(tid))),
   },
@@ -169,4 +175,4 @@ main.require = (id) => Object.prototype.hasOwnProperty.call(stubs, id) ? stubs[i
 
 const lib = (name) => require(path.join(__dirname, '..', 'lib', name))
 
-module.exports = {db, Topics, admins, users, unreadable, Widgets, lib}
+module.exports = {db, Topics, admins, users, unreadable, deniedPrivileges, Widgets, lib}
