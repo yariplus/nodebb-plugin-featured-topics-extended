@@ -144,7 +144,7 @@ test('a custom template moves onto the lists as the admin wrote it, rendered san
   }
 })
 
-test('a News widget with the Custom template keeps showing it when the news page had another style', async () => {
+test('a News widget with the Custom template gives the template to its list, and shows the list style', async () => {
   const compat = lib('compat')
   const styles = lib('styles')
   const featured = lib('featured')
@@ -171,8 +171,11 @@ test('a News widget with the Custom template keeps showing it when the news page
 
   const widget = JSON.parse((await db.getObject('widgets:global')).sidebar)[0]
   assert.equal(widget.widget, 'featuredTopicsEx')
+  // Widgets have no Custom style of their own: it shows the list's style, and
+  // the list's template once the list is set to Custom.
+  assert.equal(widget.data.style, 'list')
   const display = styles.forWidget(await featured.getListDisplay(0, 'News'), widget.data)
-  assert.equal(display.style, 'custom')
+  assert.equal(display.style, 'porta')
   assert.equal(display.customTemplate, '<b>{topics.title}</b>')
 })
 

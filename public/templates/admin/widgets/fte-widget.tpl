@@ -32,7 +32,6 @@
       <option value="compact">{{tx("fte:style-compact")}}</option>
       <option value="blocks">{{tx("fte:style-blocks")}}</option>
       <option value="cards">{{tx("fte:style-cards")}}</option>
-      <option value="custom">{{tx("fte:style-custom")}}</option>
     </select>
     <button type="button" class="btn btn-outline-secondary fte-list-preview" data-bs-toggle="tooltip" title="{{tx("fte:acp.widget.preview")}}" aria-label="{{tx("fte:acp.widget.preview")}}"><i class="fa fa-fw fa-eye"></i></button>
   </div>
