@@ -46,7 +46,7 @@ Each list controls how its page looks, from the Display section of the list mana
 The default user list is "Blog".
 Each user has their own unique set of lists.
 Topics are added manually to a User List by using the `Post Tools` menu on the **FIRST POST** of a topic.
-Each user can have up to 50 lists, counting Blog, and each list can hold up to 500 topics. When auto-featuring adds a topic to a full list, the oldest topic drops off to make room. Global Lists have no such limits.
+Each user can have up to 50 lists, counting Blog, and each list can hold up to 500 topics (admins can change that in the plugin's ACP page). When auto-featuring adds a topic to a full list, the oldest topic drops off to make room. Global Lists have no such limits.
 The `/user/<user>/featured` page shows all of a user's lists in the same way as `/featured`. Users manage their lists from there with `Manage lists`.
 
 ##### Private Lists

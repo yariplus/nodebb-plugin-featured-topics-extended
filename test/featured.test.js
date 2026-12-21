@@ -936,6 +936,40 @@ test('a full user list refuses topics added by hand, and auto-feature drops the 
   assert.equal(await db.exists('fte:1:list:Picks:unfeatured'), false)
 })
 
+test('the ACP sets the user list topic limit, within bounds', async () => {
+  const settings = lib('settings')
+  const set = async value => {
+    await db.setObject('settings:featured-topics-extended', {userListTopicsMax: value})
+    await settings.sync()
+  }
+
+  try {
+    assert.equal(featured.getUserListTopicsMax(), 500)
+    await set('3')
+    assert.equal(featured.getUserListTopicsMax(), 3)
+
+    await featured.createList(1, 'Picks')
+    for (let tid = 1; tid <= 4; tid++) Topics.add({tid, timestamp: 1000 + tid})
+    for (let tid = 1; tid <= 3; tid++) await featured.featureTopic(1, tid, 'picks')
+    await assert.rejects(featured.featureTopic(1, 4, 'picks'), {message: '[[fte:error.list-full, 3]]'})
+    await featured.featureTopic(1, 4, 'picks', {auto: true})
+    assert.deepEqual(await db.getSortedSetRevRange('fte:1:list:Picks:tids', 0, -1), ['4', '3', '2'])
+
+    // Lowering it shows only the newest topics until the next add trims the list.
+    await set('2')
+    assert.deepEqual(await featured.getFeaturedTids(1, 'Picks', 0, -1), ['4', '3'])
+
+    await set('999999')
+    assert.equal(featured.getUserListTopicsMax(), featured.USER_LIST_TOPICS_CEILING)
+    for (const bad of ['0', '-5', 'lots', '']) {
+      await set(bad)
+      assert.equal(featured.getUserListTopicsMax(), 500)
+    }
+  } finally {
+    await set('')
+  }
+})
+
 test('global lists have no topic limit', async () => {
   const max = featured.USER_LIST_TOPICS_MAX
   await featured.createList(0, 'Archive')

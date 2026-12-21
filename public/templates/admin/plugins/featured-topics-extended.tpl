@@ -21,6 +21,12 @@
 						<label for="featuredStaffOnly" class="form-check-label">{{tx("fte:acp.featured-staff-only")}}</label>
 						<p class="form-text">{{tx("fte:acp.featured-staff-only-help")}}</p>
 					</div>
+
+					<div class="mt-3">
+						<label class="form-label" for="userListTopicsMax">{{tx("fte:acp.user-list-topics-max")}}</label>
+						<input id="userListTopicsMax" name="userListTopicsMax" type="number" min="1" max="10000" step="1" class="form-control" placeholder="500">
+						<p class="form-text">{{tx("fte:acp.user-list-topics-max-help")}}</p>
+					</div>
 				</div>
 
 				<div class="mb-4">
