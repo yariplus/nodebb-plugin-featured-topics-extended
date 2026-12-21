@@ -162,43 +162,86 @@
     dialog.find('.modal-dialog').css('max-width', '600px')
   }
 
-  // TODO: Make this prettier.
-  function resort (panel) {
-    // Custom selections come from the first list.
+  // Titles come from the server HTML-escaped. DOMParser decodes them without
+  // running anything, so they can go into the page with .text().
+  const decode = html => new DOMParser().parseFromString(String(html), 'text/html').documentElement.textContent
+
+  // Opens the Custom Selection dialog for a widget. It lists every topic in
+  // the widget's first list. Ticked topics are shown, in the order they're
+  // listed here, and the result is saved to the widget's hidden sorted field.
+  // Topics picked before are ticked and come first, in their saved order.
+  async function resort (panel) {
+    const [translator, alerts] = await Promise.all([app.require('translator'), app.require('alerts')])
+    const tx = key => translator.translate(`[[${key}]]`)
+
     const slug = String(panel.find('[name="slugs"]').val() || 'news').split(',')[0]
+    const $sorted = panel.find('[name="sorted"]')
 
-    app.loadJQueryUI(() => {
-      socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {uid: app.user.uid, theirid: 0, slug}, (err, data) => {
-        if (err) return app.require('alerts').then(alerts => alerts.error(err.message))
+    let topics
+    try {
+      ({topics} = await socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid: 0, slug}))
+    } catch (err) {
+      return alerts.error(err.message)
+    }
 
-        app.parseAndTranslate('modals/fte-topics-sort', { topics: data.topics }, async function (html) {
-          // Bootbox doesn't translate, so translate the title ourselves first.
-          const translator = await app.require('translator')
-          const box = bootbox.confirm({
-            title: await translator.translate('[[fte:acp.widget.topic-order]]'),
-            message: $('<a>').append(html).html(),
-            callback: function (confirm) {
-              if (!confirm) return
+    const saved = String($sorted.val() || '').split(',').map(tid => tid.trim()).filter(Boolean)
+    const picked = new Set(saved)
+    const byTid = new Map(topics.map(topic => [String(topic.tid), topic]))
+    const ordered = saved.filter(tid => byTid.has(tid)).map(tid => byTid.get(tid))
+      .concat(topics.filter(topic => !picked.has(String(topic.tid))))
+    // With nothing saved yet, start with every topic ticked.
+    const ticked = topic => !saved.length || picked.has(String(topic.tid))
 
-              let tids = []
-              box.find('.featured-topic').each(function (i) {
-                tids.push(this.getAttribute('data-tid'))
-              })
-              if (!tids.length) return
-              tids = tids.join(',')
+    const [help, empty, up, down, drag, title] = await Promise.all([
+      tx('fte:acp.widget.topic-order-help'), tx('fte:no-topics'), tx('fte:move-up'),
+      tx('fte:move-down'), tx('fte:drag-to-reorder'), tx('fte:acp.widget.topic-order'),
+    ])
 
-              panel.find('[name="sorted"]').val(tids)
-            }
-          }).on("shown.bs.modal", function () {
-            $('span.timeago').timeago()
-            $('.fte-sort-featured').sortable().css('user-select', 'none')
+    const $list = $('<ul class="list-group fte-sort-featured">')
+    for (const topic of ordered) {
+      const id = `fte-sort-${String(topic.tid).replace(/[^\w-]/g, '')}-${Math.random().toString(36).slice(2, 8)}`
+      $list.append($('<li class="list-group-item d-flex align-items-center gap-2 px-2">').attr('data-tid', topic.tid).append(
+        $('<span class="fte-drag text-secondary px-1" style="cursor: grab;" aria-hidden="true">').attr('title', drag).append('<i class="fa fa-fw fa-grip-vertical"></i>'),
+        $('<input type="checkbox" class="form-check-input flex-shrink-0 m-0">').attr('id', id).prop('checked', ticked(topic)),
+        $('<label class="flex-grow-1 text-break">').attr('for', id).append(
+          $('<span class="fw-semibold">').text(decode(topic.title)),
+          ' ',
+          $('<small class="text-muted text-nowrap timeago">').attr('title', topic.timestampISO || '')
+        ),
+        $('<div class="d-flex flex-shrink-0">').append(
+          $('<button type="button" class="fte-sort-up btn btn-light btn-sm"><i class="fa fa-fw fa-chevron-up"></i></button>').attr({title: up, 'aria-label': up}),
+          $('<button type="button" class="fte-sort-down btn btn-light btn-sm"><i class="fa fa-fw fa-chevron-down"></i></button>').attr({title: down, 'aria-label': down})
+        )
+      ))
+    }
 
-            $('.delete-featured').on('click', function () {
-              $(this).closest('li').remove()
-            })
-          })
-        })
-      })
+    const $body = $('<div>').append(
+      $('<p class="form-text mt-0">').text(topics.length ? help : empty),
+      $list
+    )
+
+    const dialog = bootbox.confirm({
+      title,
+      message: $body,
+      callback: confirm => {
+        if (!confirm) return
+        const tids = $list.find('> li').filter((i, li) => $(li).find('input[type="checkbox"]').prop('checked'))
+          .map((i, li) => li.getAttribute('data-tid')).get()
+        $sorted.val(tids.join(','))
+      },
+    })
+
+    // The arrows work on touch screens and with the keyboard, where dragging doesn't.
+    $list.on('click', '.fte-sort-up, .fte-sort-down', function () {
+      const $item = $(this).closest('li')
+      if ($(this).hasClass('fte-sort-up')) $item.prev().before($item)
+      else $item.next().after($item)
+      $(this).trigger('focus')
+    })
+
+    dialog.on('shown.bs.modal', () => {
+      if ($.fn.timeago) $list.find('.timeago').timeago()
+      app.loadJQueryUI(() => $list.sortable({handle: '.fte-drag', axis: 'y', items: '> li'}))
     })
   }
 
