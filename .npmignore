@@ -16,3 +16,6 @@ coverage
 
 # Swagger
 *.jar
+
+# Demo video
+docs/
