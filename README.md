@@ -79,7 +79,7 @@ The `Featured Topics` widget lets you put one or more Global Lists almost anywhe
 
 With more than one list, they're shown side by side in cards, for example News next to Announcements. You can set how many lists go in each row, and on small screens they stack.
 
-Before version 0.13.x there was a separate widget for each style (Sidebar, Blocks, Cards, List, Columns and News). Any that are already placed get converted to the `Featured Topics` widget when the forum starts, and look the same as before.
+Before version 0.13.x there was a separate widget for each style (Sidebar, Blocks, Cards, List, Columns and News). Any that are already placed get converted to the `Featured Topics` widget when the forum starts, and look the same as before. The one exception is a News widget set to the Custom template: the template is copied to its list, but the widget shows the list's own style until you set that list's style to Custom.
 
 #### Voting Buttons
 

@@ -88,3 +88,14 @@ test('the unread page of a long oldest first list shows a new topic at its end',
   assert.equal(rendered.topicCount, 1)
   assert.deepEqual(rendered.topics.map(topic => topic.tid), [1001])
 })
+
+test('guests and spiders get no unread page', async () => {
+  Topics.add({tid: 1, timestamp: 1000})
+  await featured.createList(0, 'Picks')
+  await featured.featureTopic(0, 1, 'Picks')
+
+  const res = {render: () => assert.fail('rendered the page')}
+  for (const uid of [0, -1]) {
+    assert.equal(await unread.renderUnreadPage({uid, params: {listslug: 'picks'}, query: {}}, res), 'not allowed')
+  }
+})
