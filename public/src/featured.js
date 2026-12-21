@@ -379,9 +379,9 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   const setupReorder = theirid => {
     $('#fte-editor').on('click', '.fte-move-up, .fte-move-down', function () {
       // Move relative to the topic above or below instead of by an offset.
-      // The list can contain topics the editor doesn't show (deleted,
-      // unreadable or purged), and moving past one of those would look like
-      // nothing happened.
+      // The list can contain topics the editor doesn't show (unreadable or
+      // purged), and moving past one of those would look like nothing
+      // happened.
       const $row = $(this).closest('tr')
       const up = $(this).hasClass('fte-move-up')
       const other = (up ? $row.prev('tr') : $row.next('tr')).data('tid')

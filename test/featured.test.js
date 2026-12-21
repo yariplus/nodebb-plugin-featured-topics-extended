@@ -705,6 +705,47 @@ test('a soft deleted topic is hidden but keeps its place for a restore', async (
   assert.deepEqual(await order(), [1, 4, 3, 2])
 })
 
+test('the list editor shows deleted topics so the owner can take them off', async () => {
+  const {hiddenCids} = require('./mocks')
+  await featured.createList(1, 'Picks')
+  Topics.add({tid: 1, cid: 1, title: 'Live', slug: '1/live', timestamp: 1000})
+  Topics.add({tid: 2, cid: 1, title: 'Secret', slug: '2/secret', timestamp: 2000})
+  Topics.add({tid: 3, cid: 5, title: 'Hidden cat', slug: '3/hidden-cat', timestamp: 3000})
+  for (const tid of [1, 2, 3]) await featured.featureTopic(1, tid, 'picks')
+  Topics.add({tid: 2, cid: 1, title: 'Secret', slug: '2/secret', timestamp: 2000, deleted: 1})
+  Topics.add({tid: 3, cid: 5, title: 'Hidden cat', slug: '3/hidden-cat', timestamp: 3000, deleted: 1})
+  hiddenCids.add(5)
+  const editor = uid => featured.getFeaturedTopicsBySlug(uid, 1, 'picks', 0, 0, {expired: true, deleted: true, all: true})
+
+  try {
+    // The owner can't view deleted topics, so gets a stand-in with no title or
+    // link, and nothing at all for one in a category they can't read.
+    const own = await editor(1)
+    assert.deepEqual(own.map(topic => [String(topic.tid), !!topic.deleted]), [['2', true], ['1', false]])
+    assert.equal(own[0].title, undefined)
+    assert.equal(own[0].slug, undefined)
+    assert.equal(own[0].stub, true)
+    assert.equal(own[0].category.name, 'Category 1')
+
+    // Someone who can view deleted topics sees them in full.
+    admins.add(9)
+    const mod = await editor(9)
+    assert.deepEqual(mod.map(topic => [String(topic.tid), !!topic.deleted]), [['3', true], ['2', true], ['1', false]])
+    assert.equal(mod[1].title, 'Secret')
+    assert.equal(mod[1].stub, undefined)
+
+    // Pages still leave them out.
+    assert.deepEqual((await featured.getFeaturedTopicsBySlug(9, 1, 'picks', 1, 10)).map(topic => topic.tid), [1])
+
+    // And taking one off works like any other topic.
+    await featured.unfeatureTopic(1, 2, 'picks')
+    assert.deepEqual((await editor(1)).map(topic => String(topic.tid)), ['1'])
+  } finally {
+    hiddenCids.delete(5)
+    admins.delete(9)
+  }
+})
+
 test('auto-feature leaves alone topics already on the list or taken off it', async () => {
   Topics.add({tid: 5, timestamp: 1000})
   Topics.add({tid: 6, timestamp: 2000})
