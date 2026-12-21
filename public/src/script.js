@@ -239,7 +239,10 @@ $(window).on('action:ajaxify.end', async () => {
     new Masonry(el)
   })
 
+  // Topic Tools has 'Feature on a Global List' (staff only) and 'Feature on
+  // My Lists'. The first post's menu has 'Feature on My Lists' too.
   $('.topic').on('click', '.thread-tools .mark-featured', () => openTopicsListModal())
+  $('.topic').on('click', '.thread-tools .mark-featured-mine', () => openTopicsListModal(app.user.uid))
   $('[component="topic"]').on('click', '[component="mark-featured"]', () => openTopicsListModal(app.user.uid))
 
   $('.glide').each((i, el) => {
