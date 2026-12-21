@@ -307,10 +307,9 @@
   }
 }
 
-.fte-sort-featured {
-  list-style: none;
-  padding: 0 24px;
-}
+// The Custom Selection dialog's list. jQuery UI sets this while dragging, and
+// it stops the title text from being selected instead.
+.fte-sort-featured.ui-sortable .fte-drag { user-select: none; touch-action: none; }
 
 .fte-m16 { width: 16rem; max-width: 16rem; white-space:nowrap; overflow: hidden; text-overflow: ellipsis; }
 

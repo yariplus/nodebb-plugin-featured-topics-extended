@@ -110,6 +110,7 @@
   "acp.widget.select-topics": "Select Topics",
   "acp.widget.max-topics": "Max Topics",
   "acp.widget.topic-order": "Topic Order",
+  "acp.widget.topic-order-help": "Tick the topics the widget should show. Drag them by the handle, or use the arrows, to put them in order.",
   "display": "Display",
   "display-style": "Style",
   "style-porta": "Porta",
