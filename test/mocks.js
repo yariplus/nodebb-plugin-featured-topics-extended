@@ -98,7 +98,9 @@ const Topics = {
     // Like NodeBB, a topic that doesn't exist has its fields, all empty.
     return Object.fromEntries(fields.map(field => [field, topic ? topic[field] : null]))
   }),
-  getTopics: async (tids) => tids.map(tid => topics.get(String(tid))).filter(Boolean).map(topic => ({...topic})),
+  // Like NodeBB, only the topics uid may read.
+  getTopics: async (tids, uid) => (await privileges.topics.filterTids('topics:read', tids, uid))
+    .map(tid => topics.get(String(tid))).filter(Boolean).map(topic => ({...topic})),
   getMainPost: async (tid) => ({pid: tid, content: `Post of topic ${tid}`}),
 }
 
@@ -124,6 +126,7 @@ const hiddenCids = new Set()
 
 const Categories = {
   exists: async cids => cids.map(cid => categories.has(Number(cid))),
+  getCategoriesFields: async (cids) => cids.map(cid => ({cid, name: `Category ${cid}`})),
 }
 
 const privileges = {
@@ -131,7 +134,9 @@ const privileges = {
     can: async (privilege) => !deniedPrivileges.has(privilege),
   },
   topics: {
-    filterTids: async (privilege, tids, uid) => admins.has(Number(uid)) ? tids : tids.filter(tid => !unreadable.has(String(tid))),
+    // Like NodeBB, deleted topics only for those who may view them (admins here).
+    filterTids: async (privilege, tids, uid) => admins.has(Number(uid)) ? tids : tids.filter(tid =>
+      !unreadable.has(String(tid)) && !parseInt(topics.get(String(tid))?.deleted, 10)),
   },
   categories: {
     filterCids: async (privilege, cids) => cids.filter(cid => !hiddenCids.has(Number(cid))),

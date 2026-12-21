@@ -705,6 +705,47 @@ test('a soft deleted topic is hidden but keeps its place for a restore', async (
   assert.deepEqual(await order(), [1, 4, 3, 2])
 })
 
+test('the list editor shows deleted topics so the owner can take them off', async () => {
+  const {hiddenCids} = require('./mocks')
+  await featured.createList(1, 'Picks')
+  Topics.add({tid: 1, cid: 1, title: 'Live', slug: '1/live', timestamp: 1000})
+  Topics.add({tid: 2, cid: 1, title: 'Secret', slug: '2/secret', timestamp: 2000})
+  Topics.add({tid: 3, cid: 5, title: 'Hidden cat', slug: '3/hidden-cat', timestamp: 3000})
+  for (const tid of [1, 2, 3]) await featured.featureTopic(1, tid, 'picks')
+  Topics.add({tid: 2, cid: 1, title: 'Secret', slug: '2/secret', timestamp: 2000, deleted: 1})
+  Topics.add({tid: 3, cid: 5, title: 'Hidden cat', slug: '3/hidden-cat', timestamp: 3000, deleted: 1})
+  hiddenCids.add(5)
+  const editor = uid => featured.getFeaturedTopicsBySlug(uid, 1, 'picks', 0, 0, {expired: true, deleted: true, all: true})
+
+  try {
+    // The owner can't view deleted topics, so gets a stand-in with no title or
+    // link, and nothing at all for one in a category they can't read.
+    const own = await editor(1)
+    assert.deepEqual(own.map(topic => [String(topic.tid), !!topic.deleted]), [['2', true], ['1', false]])
+    assert.equal(own[0].title, undefined)
+    assert.equal(own[0].slug, undefined)
+    assert.equal(own[0].stub, true)
+    assert.equal(own[0].category.name, 'Category 1')
+
+    // Someone who can view deleted topics sees them in full.
+    admins.add(9)
+    const mod = await editor(9)
+    assert.deepEqual(mod.map(topic => [String(topic.tid), !!topic.deleted]), [['3', true], ['2', true], ['1', false]])
+    assert.equal(mod[1].title, 'Secret')
+    assert.equal(mod[1].stub, undefined)
+
+    // Pages still leave them out.
+    assert.deepEqual((await featured.getFeaturedTopicsBySlug(9, 1, 'picks', 1, 10)).map(topic => topic.tid), [1])
+
+    // And taking one off works like any other topic.
+    await featured.unfeatureTopic(1, 2, 'picks')
+    assert.deepEqual((await editor(1)).map(topic => String(topic.tid)), ['1'])
+  } finally {
+    hiddenCids.delete(5)
+    admins.delete(9)
+  }
+})
+
 test('auto-feature leaves alone topics already on the list or taken off it', async () => {
   Topics.add({tid: 5, timestamp: 1000})
   Topics.add({tid: 6, timestamp: 2000})
@@ -893,6 +934,40 @@ test('a full user list refuses topics added by hand, and auto-feature drops the 
   assert.equal(await db.exists('tid:1:featured'), false)
   // The dropped topic isn't remembered as taken off, so it could come back.
   assert.equal(await db.exists('fte:1:list:Picks:unfeatured'), false)
+})
+
+test('the ACP sets the user list topic limit, within bounds', async () => {
+  const settings = lib('settings')
+  const set = async value => {
+    await db.setObject('settings:featured-topics-extended', {userListTopicsMax: value})
+    await settings.sync()
+  }
+
+  try {
+    assert.equal(featured.getUserListTopicsMax(), 500)
+    await set('3')
+    assert.equal(featured.getUserListTopicsMax(), 3)
+
+    await featured.createList(1, 'Picks')
+    for (let tid = 1; tid <= 4; tid++) Topics.add({tid, timestamp: 1000 + tid})
+    for (let tid = 1; tid <= 3; tid++) await featured.featureTopic(1, tid, 'picks')
+    await assert.rejects(featured.featureTopic(1, 4, 'picks'), {message: '[[fte:error.list-full, 3]]'})
+    await featured.featureTopic(1, 4, 'picks', {auto: true})
+    assert.deepEqual(await db.getSortedSetRevRange('fte:1:list:Picks:tids', 0, -1), ['4', '3', '2'])
+
+    // Lowering it shows only the newest topics until the next add trims the list.
+    await set('2')
+    assert.deepEqual(await featured.getFeaturedTids(1, 'Picks', 0, -1), ['4', '3'])
+
+    await set('999999')
+    assert.equal(featured.getUserListTopicsMax(), featured.USER_LIST_TOPICS_CEILING)
+    for (const bad of ['0', '-5', 'lots', '']) {
+      await set(bad)
+      assert.equal(featured.getUserListTopicsMax(), 500)
+    }
+  } finally {
+    await set('')
+  }
 })
 
 test('global lists have no topic limit', async () => {
