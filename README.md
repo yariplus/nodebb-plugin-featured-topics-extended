@@ -3,44 +3,16 @@ Featured Topics Extended is a plugin for creating lists of topics and featuring 
 
 Requires NodeBB 4.14.0 or greater.
 
-## Demo
-
 [![Watch a 70 second demo of Featured Topics Extended](docs/demo.jpg)](docs/demo.mp4)
 
-A 70 second narrated tour of a sample forum: the news page and its styles, featuring a topic, widgets, members' blogs and lists, list display settings, and lists that fill themselves. The video has captions, and they're also in [docs/demo.vtt](docs/demo.vtt).
-
-There are two types of lists: *User Lists* and *Global Lists*.
-
-#### User Lists
-
-The default user list is "Blog".
-Each user has their own unique set of lists.
-Topics are added manually to a User List by using the `Post Tools` menu on the **FIRST POST** of a topic.
-Each user can have up to 50 lists, counting Blog, and each list can hold up to 500 topics. When auto-featuring adds a topic to a full list, the oldest topic drops off to make room. Global Lists have no such limits.
-The `/user/<user>/featured` page shows all of a user's lists, with each list's description, topic, reply and view counts, and its three newest topics. Users manage their lists from there with `Manage lists`.
-
-##### Private Lists
-
-Users can make any of their lists private from the list's page, except Blog, which is always public. Only the user and admins can see a private list. Everyone else gets a 404 on its page, RSS feed and unread page, and it won't show up for them on `/user/<user>/featured`. New lists start out public. Global Lists have a separate setting, covered below.
-
-##### Auto-featuring
-
-Each list can feature topics automatically. You set this up on the list's page. New topics in the chosen categories get featured, and so do topics with any of the chosen tags, whether the tag was there from the start or added later. This works for both User Lists and Global Lists.
-
-##### Expiring Topics
-
-Each list can hide topics older than a certain number of days, also set on the list's page. Expired topics don't appear on the list's pages, widgets, RSS feed or unread page, but they aren't removed from the list. The list page still shows them (marked as expired), and they come back if you raise the limit or set it to 0. This works for both User Lists and Global Lists.
-
-##### Blog Page
-
-The topics featured in the default `Blog` list are automatically displayed on the `/user/<user>/blog` page.
+There are two types of lists: *Global Lists* and *User Lists*.
 
 #### Global Lists
 
 The default admin list is "News"
 All admins and global moderators share the same set of lists.
 Topics are added manually to a Global List by using the `Topic Tools` menu of a topic.
-The `/featured` page shows the Global Lists in the same way, and admins and global moderators can manage them there with `Manage lists` (`/featured?edit`). Each list can have a description, which you set in the list editor.
+The `/featured` page shows all the Global Lists, with each list's description, topic, reply and view counts, and its three newest topics. Admins and global moderators can manage them there with `Manage lists` (`/featured?edit`). Each list can have a description, which you set in the list editor.
 
 ##### News Page
 
@@ -68,6 +40,30 @@ Each list controls how its page looks, from the Display section of the list mana
 - **Voting buttons:** see below.
 
 `Custom` renders a Benchpress template that you write in the list manager, with the page's topics passed in as `topics`. Admins can always use it on any list. Other users can only use it if the ACP setting allows it, and while it's off their lists use the default style. All templates, including admins', can only show plain topic values inside `each topics` and `if` blocks, and the output is sanitized like a post, so templates can't add scripts. `{{topics.fteVotes}}` adds a topic's voting buttons when the list's Voting buttons setting is on (otherwise it's empty). On the news page and global list pages, `{{{ each widgets.contentbetween }}}{{widgets.contentbetween.html}}{{{ end }}}` adds the Content Between widgets unchanged. A template can use at most 100 values, and the post's content at most twice, so a page can't grow too big to show. If a saved template uses anything else (for example, one from 0.12), the list shows the default style until the template is fixed.
+
+#### User Lists
+
+The default user list is "Blog".
+Each user has their own unique set of lists.
+Topics are added manually to a User List by using the `Post Tools` menu on the **FIRST POST** of a topic.
+Each user can have up to 50 lists, counting Blog, and each list can hold up to 500 topics. When auto-featuring adds a topic to a full list, the oldest topic drops off to make room. Global Lists have no such limits.
+The `/user/<user>/featured` page shows all of a user's lists in the same way as `/featured`. Users manage their lists from there with `Manage lists`.
+
+##### Private Lists
+
+Users can make any of their lists private from the list's page, except Blog, which is always public. Only the user and admins can see a private list. Everyone else gets a 404 on its page, RSS feed and unread page, and it won't show up for them on `/user/<user>/featured`. New lists start out public. Global Lists have a separate setting, covered above.
+
+##### Auto-featuring
+
+Each list can feature topics automatically. You set this up on the list's page. New topics in the chosen categories get featured, and so do topics with any of the chosen tags, whether the tag was there from the start or added later. This works for both User Lists and Global Lists.
+
+##### Expiring Topics
+
+Each list can hide topics older than a certain number of days, also set on the list's page. Expired topics don't appear on the list's pages, widgets, RSS feed or unread page, but they aren't removed from the list. The list page still shows them (marked as expired), and they come back if you raise the limit or set it to 0. This works for both User Lists and Global Lists.
+
+##### Blog Page
+
+The topics featured in the default `Blog` list are automatically displayed on the `/user/<user>/blog` page.
 
 #### Unread Pages
 
