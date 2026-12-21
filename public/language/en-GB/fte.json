@@ -25,6 +25,8 @@
   "news": "News",
   "unread-news": "Unread News",
   "feature-this-topic": "Feature this Topic",
+  "feature-on-my-lists": "Feature on My Lists",
+  "feature-on-global-list": "Feature on a Global List",
   "featuring-topic": "Featuring topic: \"%1\"",
   "select-list": "Select a featured topic list.",
   "add-topic": "Add Topic",

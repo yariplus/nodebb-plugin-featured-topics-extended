@@ -11,7 +11,7 @@ There are two types of lists: *Global Lists* and *User Lists*.
 
 The default admin list is "News"
 All admins and global moderators share the same set of lists.
-Topics are added manually to a Global List by using the `Topic Tools` menu of a topic.
+Topics are added manually to a Global List with `Feature on a Global List` in a topic's `Topic Tools` menu.
 The `/featured` page shows all the Global Lists, with each list's description, topic, reply and view counts, and its three newest topics. Admins and global moderators can manage them there with `Manage lists` (`/featured?edit`). Each list can have a description, which you set in the list editor.
 
 ##### News Page
@@ -45,7 +45,7 @@ Each list controls how its page looks, from the Display section of the list mana
 
 The default user list is "Blog".
 Each user has their own unique set of lists.
-Topics are added manually to a User List by using the `Post Tools` menu on the **FIRST POST** of a topic.
+Topics are added manually to a User List with `Feature on My Lists`, in a topic's `Topic Tools` menu or in the first post's menu. Every signed in user gets it, and it lets them pick which of their lists to add the topic to.
 Each user can have up to 50 lists, counting Blog, and each list can hold up to 500 topics (admins can change that in the plugin's ACP page). When auto-featuring adds a topic to a full list, the oldest topic drops off to make room. Global Lists have no such limits.
 The `/user/<user>/featured` page shows all of a user's lists in the same way as `/featured`. Users manage their lists from there with `Manage lists`.
 
