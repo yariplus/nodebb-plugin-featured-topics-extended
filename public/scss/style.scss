@@ -503,6 +503,11 @@
   padding: 0.5rem;
 }
 
+// A custom template's wrapper needs a box here, for the padding.
+.fte-columns .fte-custom {
+  display: block;
+}
+
 .fte-columns .fte-compact .list-group-item {
   padding-left: 1rem;
   padding-right: 1rem;

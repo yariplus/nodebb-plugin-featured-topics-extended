@@ -78,10 +78,6 @@ function slidesPerView (el) {
   return width >= 700 ? 3 : width >= 480 ? 2 : 1
 }
 
-// Marks a carousel that isn't a flex box or grid, for glide.scss. That can
-// change with the window's width.
-const markBlock = el => $(el).toggleClass('fte-carousel-block', getComputedStyle(el).display === 'block')
-
 const isRtl = () => document.documentElement.getAttribute('data-dir') === 'rtl'
 
 // A carousel's own slides, without the copies Glide adds to go round.
@@ -153,17 +149,16 @@ function keepInPlace (el) {
     el.fteFocused = $(e.target).closest('.glide__slide').get(0)
     showFocusedSlide(el)
   })
-  // The track and the row of slides in it both hide what doesn't fit.
-  el.addEventListener('scroll', ({target}) => {
-    if ((target !== track && target !== track.firstElementChild) || !target.scrollLeft) return
-    const scrolled = Math.abs(target.scrollLeft)
-    target.scrollLeft = 0
+  track.addEventListener('scroll', () => {
+    if (!track.scrollLeft) return
+    const scrolled = Math.abs(track.scrollLeft)
+    track.scrollLeft = 0
     if (!el.fteGlide || el.fteFocused) return
 
     const $slides = slidesOf(el)
     const by = Math.round(scrolled / $slides.outerWidth())
     if (by) el.fteGlide.go(`=${(el.fteGlide.index + by) % $slides.length}`)
-  }, true)
+  })
 }
 
 // Porta and the theme's topic list need a different layout in a narrow place
@@ -191,7 +186,6 @@ async function setupLayouts ($root) {
     // A template can have an unfinished carousel, which Glide can't start.
     if (el.fteCarousel || !$(el).find('[data-glide-el="track"] > .glide__slides').length) return
     el.fteCarousel = true
-    markBlock(el)
     keepInPlace(el)
     mountGlide(el)
   })
@@ -208,7 +202,6 @@ const fteSizes = new ResizeObserver(() => {
   fteResized = setTimeout(async () => {
     markNarrow($(document))
     $(CAROUSELS).each((i, el) => {
-      markBlock(el)
       if (!el.ftePerView || !el.offsetWidth) return
       if (el.ftePerView !== slidesPerView(el)) mountGlide(el, el.fteGlide ? el.fteGlide.index : 0)
       // Glide only fits its slides again itself when the window is resized.
