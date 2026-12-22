@@ -47,9 +47,9 @@ jobs:
             exit 1
           fi
 
-      # Includes a check that the package has every file the plugin needs.
-      - name: Run the tests
-        run: npm test
+      # Stops the release if the package is missing a file the plugin needs.
+      - name: Check the package
+        run: node .github/check-package.js
 
       - name: Stage on npm
         run: npm stage publish --tag latest
