@@ -36,9 +36,14 @@
   overflow: hidden;
   // Glide sets the slides' width from the track's. Where the space around it
   // grows with its content (like Harmony's Brand Header), the two would keep
-  // making each other wider. That leaves it with no width of its own, so in a
-  // flex box it has to ask for all there is.
+  // making each other wider.
   contain: inline-size;
+}
+
+// That leaves the track with no width of its own, so in a flex box it has to
+// ask for all there is. A template can give it another width with any class,
+// like Bootstrap's col-8, since :where doesn't count.
+:where(.glide__track) {
   width: stretch;
 }
 
