@@ -20,7 +20,7 @@
             <div class="fte-lists-icon flex-shrink-0"><i class="fa fa-fw {./icon}"></i></div>
             <div style="min-width:0">
               <a href="{config.relative_path}{./url}" class="fw-semibold text-reset stretched-link">{./title}</a>
-              {{{ if ./restricted }}}<i class="fa fa-lock text-muted small ms-1" title="{./restrictedLabel}" aria-label="{./restrictedLabel}"></i>{{{ end }}}
+              {{{ if ./restricted }}}<i class="fa fa-lock text-muted small ms-1" title="{{tx(./restrictedLabel)}}" aria-label="{{tx(./restrictedLabel)}}"></i>{{{ end }}}
               {{{ if ./description }}}<p class="text-muted small mb-0">{./description}</p>{{{ end }}}
               <div class="d-flex flex-wrap gap-2 mt-2 small">
                 <span class="fte-lists-stat"><i class="fa fa-fw fa-file-lines"></i> {{tx("fte:lists-topics")}} <span class="human-readable-number fw-semibold" title="{./topicCount}">{./topicCount}</span></span>

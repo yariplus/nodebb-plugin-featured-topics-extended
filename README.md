@@ -26,9 +26,9 @@ Every other Global List gets its own page too, at `/featured/<list>`, in the lis
 
 ##### Who Can See a Global List
 
-In the list editor, each Global List can be made visible to everyone, to signed in users only, or to admins and global moderators only. Anyone else gets a 404 on its pages, feed and unread page, and won't see it on `/featured` or in widgets. If someone can't see any of a widget's lists, the widget is hidden for them entirely.
+In the list editor, each Global List can be made visible to everyone, to signed in users only, or to admins and global moderators only. Anyone else can't open its pages, feed or unread page, and won't see it on `/featured` or in widgets. If someone can't see any of a widget's lists, the widget is hidden for them entirely.
 
-The ACP settings page can also restrict the `/featured` pages, the individual list pages and the Global Lists' unread pages to admins and global moderators. Widgets and the news page still follow their own settings.
+The ACP settings page can also restrict the `/featured` pages, the individual list pages and the Global Lists' unread pages to admins and global moderators. Anyone else is told they don't have access, and guests are asked to log in. Widgets and the news page still follow their own settings.
 
 ##### How Lists Look
 
@@ -46,16 +46,16 @@ Each list controls how its page looks, from the Display section of the list mana
 The default user list is "Blog".
 Each user has their own unique set of lists.
 Topics are added manually to a User List with `Feature on My Lists`, in a topic's `Topic Tools` menu or in the first post's menu. Every signed in user gets it, and it lets them pick which of their lists to add the topic to.
-Each user can have up to 50 lists, counting Blog, and each list can hold up to 500 topics (admins can change that in the plugin's ACP page). When auto-featuring adds a topic to a full list, the oldest topic drops off to make room. Global Lists have no such limits.
+Each user can have up to 50 lists, counting Blog, and each list can hold up to 500 topics (admins can change that in the plugin's ACP page). When auto-featuring adds a topic to a full list, the oldest topic drops off to make room (or the one at the bottom, if the list is in Manual order). Global Lists have no such limits.
 The `/user/<user>/featured` page shows all of a user's lists in the same way as `/featured`. Users manage their lists from there with `Manage lists`.
 
 ##### Private Lists
 
-Users can make any of their lists private from the list's page, except Blog, which is always public. Only the user and admins can see a private list. Everyone else gets a 404 on its page, RSS feed and unread page, and it won't show up for them on `/user/<user>/featured`. New lists start out public. Global Lists have a separate setting, covered above.
+Users can make any of their lists private from the list's page, except Blog, which is always public. Only the user and admins can see a private list. Nobody else can open its page, RSS feed or unread page, and it won't show up for them on `/user/<user>/featured`. New lists start out public. Global Lists have a separate setting, covered above.
 
 ##### Auto-featuring
 
-Each list can feature topics automatically. You set this up on the list's page. New topics in the chosen categories get featured, and so do topics with any of the chosen tags, whether the tag was there from the start or added later. This works for both User Lists and Global Lists.
+Each list can feature topics automatically. You set this up on the list's page. New topics in the chosen categories get featured, including ones forked from another topic, and so do topics with any of the chosen tags, whether the tag was there from the start or added later by editing the topic. Topics from before you chose a category or tag aren't added (unless their tags are edited later), and neither are topics moved into a chosen category or made by merging others. This works for both User Lists and Global Lists.
 
 ##### Expiring Topics
 
@@ -67,17 +67,21 @@ The topics featured in the default `Blog` list are automatically displayed on th
 
 #### Unread Pages
 
-Each list has an unread page for signed-in users, listing the list's topics they haven't read: `/featured/<list>/unread` for Global Lists and `/user/<user>/featured/<list>/unread` for User Lists. You can add an `Unread News` item to the forum's navigation from the ACP, to use in place of the normal unread page.
+Each list has an unread page for signed-in users, listing the list's topics they haven't read: `/featured/<list>/unread` for Global Lists and `/user/<user>/featured/<list>/unread` for User Lists. Like NodeBB's own unread page, they leave out old topics (past the unread cutoff in the forum's settings), and topics or categories the user ignores. You can add an `Unread News` item to the forum's navigation from the ACP, to use in place of the normal unread page. Guests don't see it.
 
 #### RSS Feeds
 
-The news page, blog pages and user lists each have an RSS feed of their 20 latest topics: `/news.rss`, `/user/<user>/blog.rss` and `/user/<user>/featured/<list>.rss`. Pages link to their feed so feed readers can find it. The feeds follow NodeBB's own setting for disabling RSS, and the news feed is hidden from guests when the news page is.
+The news page, blog pages and user lists each have an RSS feed of their 20 latest topics: `/news.rss`, `/user/<user>/blog.rss` and `/user/<user>/featured/<list>.rss`. Pages link to their feed so feed readers can find it. Feeds are in the forum's default language. The feeds follow NodeBB's own setting for disabling RSS, and the news feed is hidden from guests when the news page is.
 
 #### Widgets
 
-The `Featured Topics` widget lets you put one or more Global Lists almost anywhere on your forum. Choose which Featured Topics List to show. The buttons next to it turn on columns (so you can pick several lists and show them side by side) and open the list editor, and the button next to the style shows a preview of it. The widget has the same display settings as the list editor: style (Porta, Scout, Category, Compact, Blocks or Cards; a list with a Custom template shows it at Default), max post characters, voting buttons and Scout's carousel. Anything left at Default uses the list's own setting from the list editor, so changes there show up in the widget too. The widget also has its own topic order (the list's own, newest or oldest first, most votes first, or a hand-picked selection), the number of topics to show (up to 50), and the background for Blocks and Cards.
+The `Featured Topics` widget lets you put one or more Global Lists almost anywhere on your forum. Choose which Featured Topics List to show. The buttons next to it turn on columns (so you can pick several lists and show them side by side) and open the list editor, and the button next to the style shows a preview of it. The widget has the same display settings as the list editor: style (Porta, Scout, Category, Compact, Blocks or Cards; a list with a Custom template shows it at Default), max post characters, voting buttons and Scout's carousel. Anything left at Default uses the list's own setting from the list editor, so changes there show up in the widget too. The widget also has its own topic order (the list's own, newest or oldest first, most votes first, or a selection you pick by hand), the number of topics to show (up to 50), and the background for Blocks and Cards.
 
 With more than one list, they're shown side by side in cards, for example News next to Announcements. You can set how many lists go in each row, and on small screens they stack.
+
+For a hand-picked selection, set the order to Custom Selection, then tick the topics to show and put them in order. A widget with several lists has one selection, from one of its lists, and the others keep their own order. Topics that are later taken off the list, or expire, disappear from the widget too. Until you pick any, the widget shows the list in its own order.
+
+If a widget's list is deleted, its settings show the list as not found until you choose another one.
 
 Before version 0.13.x there was a separate widget for each style (Sidebar, Blocks, Cards, List, Columns and News). Any that are already placed get converted to the `Featured Topics` widget when the forum starts, and look the same as before. The one exception is a News widget set to the Custom template: the template is copied to its list, but the widget shows the list's own style until you set that list's style to Custom.
 

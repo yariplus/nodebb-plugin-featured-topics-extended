@@ -101,17 +101,31 @@ const Topics = {
   // Like NodeBB, only the topics uid may read.
   getTopics: async (tids, uid) => (await privileges.topics.filterTids('topics:read', tids, uid))
     .map(tid => topics.get(String(tid))).filter(Boolean).map(topic => ({...topic})),
-  getMainPost: async (tid) => ({pid: tid, content: `Post of topic ${tid}`}),
+  // Like NodeBB, the whole post, with everything stored on it. A topic can
+  // have its own `post` fields.
+  getMainPost: async (tid) => ({pid: tid, content: `Post of topic ${tid}`, ...topics.get(String(tid))?.post}),
+  getTopicTags: async tid => topics.get(String(tid))?.tags || [],
+  filterNotIgnoredTids: async (tids, uid) => tids.filter(tid => !ignored.tids.has(`${uid}:${tid}`)),
 }
+
+// What users ignore and who they block, as `<uid>:<id>`.
+const ignored = {tids: new Set(), cids: new Set(), uids: new Set()}
+const ofUser = (set, uid) => [...set].filter(entry => entry.startsWith(`${uid}:`)).map(entry => entry.slice(`${uid}:`.length))
 
 // Admins and the users that exist, by uid.
 const admins = new Set()
+const globalMods = new Set()
 const users = new Set()
+// The language of users who picked one, by uid.
+const languages = new Map()
 
 const User = {
   exists: async uid => users.has(Number(uid)),
   isAdministrator: async uid => admins.has(Number(uid)),
-  isAdminOrGlobalMod: async uid => admins.has(Number(uid)),
+  isAdminOrGlobalMod: async uid => admins.has(Number(uid)) || globalMods.has(Number(uid)),
+  getSettings: async uid => ({userLang: languages.get(Number(uid)) || 'en-GB'}),
+  getIgnoredCategories: async uid => ofUser(ignored.cids, uid),
+  blocks: {list: async uid => ofUser(ignored.uids, uid)},
 }
 
 // Topics only admins may read, by tid as a string.
@@ -165,6 +179,9 @@ const plugins = {
   },
 }
 
+// Whether this is the primary NodeBB process.
+const primary = {value: true}
+
 const stubs = {
   winston: {info () {}, warn () {}, error () {}, verbose () {}},
   validator: {
@@ -174,14 +191,14 @@ const stubs = {
     isUUID: value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value),
   },
   './src/slugify': value => String(value).toLowerCase().trim()
-    .replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''),
+    .replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''),
   './src/database': db,
   './src/topics': Topics,
   './src/categories': Categories,
   './src/user': User,
   './src/privileges': privileges,
   './src/pubsub': {on () {}},
-  nconf: {get: key => key === 'isPrimary' ? true : ''},
+  nconf: {get: key => key === 'isPrimary' ? primary.value : ''},
   // Custom templates are compiled with precompile and evaluate, and rendered
   // with runtime. Here a "compiled" template just remembers its source.
   benchpressjs: {
@@ -194,12 +211,18 @@ const stubs = {
   './src/posts': {sanitize: html => html},
   './src/translator': {
     translate: async text => text,
+    compile: (...parts) => `[[${parts.join(', ')}]]`,
     escape: text => typeof text === 'string' ? text.replace(/\[\[/g, '&lsqb;&lsqb;').replace(/\]\]/g, '&rsqb;&rsqb;') : text,
   },
   './src/utils': {
     decodeHTMLEntities: require('./nodebb').decodeHTMLEntities,
     // A short form of NodeBB's tag cleaning: lower case, trimmed.
     cleanUpTag: (tag, maxLength) => String(tag || '').trim().toLowerCase().slice(0, maxLength || 15),
+  },
+  './src/languages': {getFull: language => ({language})},
+  './src/pagination': {
+    // Every page, without the separators NodeBB adds in a long row.
+    create: (page, pageCount) => ({pages: Array.from({length: pageCount}, (_, i) => ({page: i + 1, active: i + 1 === page}))}),
   },
   './src/widgets': Widgets,
   './src/plugins': plugins,
@@ -221,4 +244,4 @@ main.require = (id) => Object.prototype.hasOwnProperty.call(stubs, id) ? stubs[i
 
 const lib = (name) => require(path.join(__dirname, '..', 'lib', name))
 
-module.exports = {db, Topics, admins, users, unreadable, deniedPrivileges, categories, hiddenCids, Widgets, lib}
+module.exports = {db, stubs, Topics, admins, globalMods, users, languages, ignored, primary, unreadable, deniedPrivileges, categories, hiddenCids, Widgets, lib}

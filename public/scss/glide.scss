@@ -32,13 +32,9 @@
 }
 
 .glide__slide {
-  width: 100%;
-  @media (min-width: 576px) {
-    width: 50%;
-  }
-  @media (min-width: 768px) {
-    width: 33.333333%;
-  }
+  // Until the carousel starts. slidesPerView in script.js uses the same sizes,
+  // and style.scss explains how this works.
+  width: max(33.333333%, min(50%, calc((700px - 100%) * 999)), min(100%, calc((480px - 100%) * 999)));
 
   padding-left: 15px;
   padding-right: 15px;
@@ -66,10 +62,6 @@
   user-select: none;
 }
 
-.glide--rtl {
-  direction: rtl;
-}
-
 .glide__arrow {
   position: absolute;
   display: block;
@@ -89,10 +81,6 @@
   line-height: 1;
 }
 
-.glide__arrow:focus {
-  outline: none;
-}
-
 .glide__arrow:hover {
   border-color: white;
 }
@@ -102,6 +90,16 @@
 }
 .glide__arrow--next {
   right: 15px;
+}
+// In a right-to-left language NodeBB swaps the sides above, so the pictures of
+// the arrows have to be turned around too.
+[data-dir="rtl"] .glide__arrow svg {
+  transform: scaleX(-1);
+}
+
+// All the slides fit, so there's nothing to slide to. See mountGlide in script.js.
+.fte-carousel-still .glide__arrows {
+  display: none;
 }
 
 .glide__arrow--disabled {

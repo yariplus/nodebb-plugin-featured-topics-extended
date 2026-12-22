@@ -1,4 +1,4 @@
-<ul data-widget="featuredTopicsExSidebar" class="list-group list-group-flush fte-compact" data-fte-items>
+<ul data-widget="featuredTopicsExSidebar" class="list-group list-group-flush fte-compact"{{{ if isPage }}} data-fte-items{{{ end }}}>
   <!-- BEGIN topics -->
   <li class="list-group-item d-flex gap-2 align-items-start bg-transparent px-0" data-tid="{topics.tid}">
     <!-- IF topics.imageurl -->
@@ -9,7 +9,7 @@
     <div class="flex-grow-1 text-break">
       <a href="{config.relative_path}/topic/{topics.slug}" class="fw-semibold">{topics.title}</a>
       <div class="small text-muted">
-        {topics.user.username} &middot; <span class="timeago" title="{topics.timestampISO}"></span>
+        {topics.user.displayname} &middot; <span class="timeago" title="{topics.timestampISO}"></span>
         <!-- IF topics.fteVotes --><span class="ms-2">{{topics.fteVotes}}</span><!-- ENDIF topics.fteVotes -->
       </div>
     </div>

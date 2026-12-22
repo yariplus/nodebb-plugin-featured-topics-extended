@@ -42,19 +42,19 @@
       </div>
       <!-- ENDIF !theirid -->
       <div class="mb-3">
-        <label class="form-label" for="fte-editor-list-autofeature">{{tx("fte:autofeature-categories")}}</label>
+        <span class="form-label d-inline-block" id="fte-editor-list-autofeature-label">{{tx("fte:autofeature-categories")}}</span>
         <!-- Filled in by featured.js with NodeBB's category filter dropdown. -->
         <div id="fte-editor-list-autofeature"></div>
       </div>
       <div class="mb-3">
-        <label class="form-label" for="fte-editor-list-autofeature-tags">{{tx("fte:autofeature-tags")}}</label>
+        <span class="form-label d-inline-block" id="fte-editor-list-autofeature-tags-label">{{tx("fte:autofeature-tags")}}</span>
         <!-- Filled in by featured.js with NodeBB's tag filter dropdown. -->
         <div id="fte-editor-list-autofeature-tags"></div>
       </div>
       <div class="mb-3">
         <label class="form-label" for="fte-editor-list-expire">{{tx("fte:expire-days")}}</label>
         <div id="fte-editor-list-expire-group" class="dropdown">
-          <button id="fte-editor-list-expire" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <button id="fte-editor-list-expire" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
             <span class="fte-expire-label text-truncate"></span>
             <span class="caret"></span>
           </button>
@@ -107,7 +107,7 @@
             <label class="form-label" for="fte-display-per-page">{{tx("fte:display-per-page")}}</label>
             <div class="dropdown fte-pick" data-pick="perPage">
               <input type="hidden" data-field="perPage"/>
-              <button id="fte-display-per-page" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <button id="fte-display-per-page" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
                 <span class="fte-pick-label text-truncate"></span>
                 <span class="caret"></span>
               </button>
@@ -131,7 +131,7 @@
             <label class="form-label" for="fte-display-excerpt">{{tx("fte:display-excerpt")}}</label>
             <div class="dropdown fte-pick" data-pick="excerpt">
               <input type="hidden" data-field="excerpt"/>
-              <button id="fte-display-excerpt" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <button id="fte-display-excerpt" class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
                 <span class="fte-pick-label text-truncate"></span>
                 <span class="caret"></span>
               </button>
