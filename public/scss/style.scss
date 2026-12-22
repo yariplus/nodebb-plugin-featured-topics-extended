@@ -103,7 +103,8 @@
   }
 
   // Like NodeBB's topic pages. A long link would make the page wider than a phone.
-  .recentNews { overflow-wrap: anywhere; }
+  .recentNews .newsTitle,
+  .recentNews .newsText { overflow-wrap: break-word; }
 
   .recentNews .newsDate{
     box-shadow: 0px 2px 5px 0px rgba(0, 0, 0, 0.26);
@@ -261,6 +262,15 @@
   .messageContent .comments { display: block; float: none; }
 }
 
+// A table in a post can be wider than the space it's in, so it scrolls on its own.
+.recentNews .newsText table,
+[data-widget="featuredTopicsExBlocks"] .ftx-block-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+
 // The theme's topic list has columns for counts and the last reply on a wide
 // window, and in a sidebar those would leave a few letters of each title.
 [data-widget="featuredTopicsExList"].fte-narrow .category-item {
@@ -270,8 +280,8 @@
   .stats.meta, .teaser { display: none !important; }
 
   // These are what the theme shows on a phone instead.
-  [component="topic/labels"] > div.d-lg-none { display: flex !important; }
-  [component="topic/labels"] > .timeago.d-lg-block { display: none !important; }
+  [component$="topic/labels"] > div.d-lg-none { display: flex !important; }
+  [component$="topic/labels"] > .timeago.d-lg-block { display: none !important; }
 }
 
 .fte-theme-scout {

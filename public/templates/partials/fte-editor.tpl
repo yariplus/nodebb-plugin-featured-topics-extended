@@ -74,9 +74,11 @@
             <li><a class="dropdown-item rounded-1" href="#" data-days="365">{{tx("fte:expire-n-days", "365")}}</a></li>
             <li><hr class="dropdown-divider"></li>
             <li class="px-2 py-1">
-              <form class="fte-expire-custom input-group input-group-sm">
-                <input class="form-control" type="number" min="1" step="1" placeholder="{{tx("fte:expire-custom")}}" aria-label="{{tx("fte:expire-custom")}}"/>
-                <button class="btn btn-primary" type="submit">{{tx("fte:expire-set")}}</button>
+              <form class="fte-expire-custom">
+                <div class="input-group input-group-sm">
+                  <input class="form-control" type="number" min="1" step="1" placeholder="{{tx("fte:expire-custom")}}" aria-label="{{tx("fte:expire-custom")}}"/>
+                  <button class="btn btn-primary" type="submit">{{tx("fte:expire-set")}}</button>
+                </div>
               </form>
             </li>
           </ul>
@@ -123,9 +125,11 @@
               <li><a class="dropdown-item rounded-1" href="#" data-value="50">50</a></li>
               <li><hr class="dropdown-divider"></li>
               <li class="px-2 py-1">
-                <form class="fte-pick-custom input-group input-group-sm">
-                  <input class="form-control" type="number" min="1" max="100" step="1" placeholder="{{tx("fte:display-per-page-custom")}}" aria-label="{{tx("fte:display-per-page-custom")}}"/>
-                  <button class="btn btn-primary" type="submit">{{tx("fte:expire-set")}}</button>
+                <form class="fte-pick-custom">
+                  <div class="input-group input-group-sm">
+                    <input class="form-control" type="number" min="1" max="100" step="1" placeholder="{{tx("fte:display-per-page-custom")}}" aria-label="{{tx("fte:display-per-page-custom")}}"/>
+                    <button class="btn btn-primary" type="submit">{{tx("fte:expire-set")}}</button>
+                  </div>
                 </form>
               </li>
               </ul>
@@ -151,9 +155,11 @@
               <li><a class="dropdown-item rounded-1" href="#" data-value="2000">2000</a></li>
               <li><hr class="dropdown-divider"></li>
               <li class="px-2 py-1">
-                <form class="fte-pick-custom input-group input-group-sm">
-                  <input class="form-control" type="number" min="1" max="100000" step="1" placeholder="{{tx("fte:display-excerpt-custom")}}" aria-label="{{tx("fte:display-excerpt-custom")}}"/>
-                  <button class="btn btn-primary" type="submit">{{tx("fte:expire-set")}}</button>
+                <form class="fte-pick-custom">
+                  <div class="input-group input-group-sm">
+                    <input class="form-control" type="number" min="1" max="100000" step="1" placeholder="{{tx("fte:display-excerpt-custom")}}" aria-label="{{tx("fte:display-excerpt-custom")}}"/>
+                    <button class="btn btn-primary" type="submit">{{tx("fte:expire-set")}}</button>
+                  </div>
                 </form>
               </li>
               </ul>

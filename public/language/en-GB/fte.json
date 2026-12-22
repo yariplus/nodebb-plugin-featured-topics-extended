@@ -169,6 +169,7 @@
   "error.custom-template-broken": "The template has a mistake in it. Check that every block has an end and at most one else, and that @first and @last are only used inside each topics.",
   "error.custom-template-disabled": "Custom templates are turned off for users' lists.",
   "error.custom-template-too-many-values": "The template can show at most %1 values.",
+  "error.custom-template-too-deep": "The template can have at most %1 blocks inside each other.",
   "error.custom-template-too-much-content": "The template can show the post at most %1 times.",
   "error.list-full": "A list can hold at most %1 topics. Remove some to make room.",
   "error.lists-busy": "Your lists are being changed already. Try again in a moment."

@@ -52,14 +52,15 @@ function updateVotes ($box, {votes, upvote, downvote}) {
 }
 
 // The List widget uses the theme's topic list, which has nowhere to put the
-// voting buttons, so move each one into its topic's row.
+// voting buttons, so move each one into its topic's row. In a widget, the
+// components have fte/ in front of their name (see renameComponents in styles.js).
 function placeListVotes () {
   $('[data-widget="featuredTopicsExList"]').each((i, widget) => {
     $(widget).find('[component="fte/list-votes"] [component="fte/votes"]').each((j, box) => {
-      const $row = $(widget).find(`[component="category/topic"][data-tid="${$(box).attr('data-tid')}"]`).first()
+      const $row = $(widget).find(`[component$="category/topic"][data-tid="${$(box).attr('data-tid')}"]`).first()
       if (!$row.length) return
 
-      const $labels = $row.find('[component="topic/labels"]').first()
+      const $labels = $row.find('[component$="topic/labels"]').first()
       $(box).addClass('me-2').prependTo($labels.length ? $labels : $row)
     })
   })

@@ -90,7 +90,11 @@ const topics = new Map()
 
 const Topics = {
   reset: () => topics.clear(),
-  add: (topic) => topics.set(String(topic.tid), {deleted: 0, postcount: 1, timestamp: Date.now(), ...topic}),
+  // `posters` is the uids of who posted in it.
+  add: ({posters = [], ...topic}) => {
+    topics.set(String(topic.tid), {deleted: 0, postcount: 1, timestamp: Date.now(), ...topic})
+    posters.forEach(poster => db.sortedSetAdd(`tid:${topic.tid}:posters`, 1, poster))
+  },
   exists: async tid => topics.has(String(tid)),
   getTopicField: async (tid, field) => topics.get(String(tid))?.[field] ?? null,
   getTopicsFields: async (tids, fields) => tids.map(tid => {
@@ -104,8 +108,6 @@ const Topics = {
   // Like NodeBB, the whole post, with everything stored on it. A topic can
   // have its own `post` fields.
   getMainPost: async (tid) => ({pid: tid, content: `Post of topic ${tid}`, ...topics.get(String(tid))?.post}),
-  // Who posted in a topic.
-  getUids: async tid => topics.get(String(tid))?.posters || [],
   getTopicTags: async tid => topics.get(String(tid))?.tags || [],
   filterNotIgnoredTids: async (tids, uid) => tids.filter(tid => !ignored.tids.has(`${uid}:${tid}`)),
 }

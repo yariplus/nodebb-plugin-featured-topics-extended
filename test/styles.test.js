@@ -485,6 +485,8 @@ test('a post\'s first image skips emoji', () => {
     ['<img alt="emoji > src=\'/no.png\'" data-class="emoji" src="/d.png">', '/d.png'],
     ['<IMG SRC=/e.png>', '/e.png'],
     [emoji, undefined],
+    // A link preview's website icon.
+    ['<img src="https://a.test/icon.png" alt="favicon"><img src="/f.png" alt="My favicon">', '/f.png'],
     ['<p>No images</p>', undefined],
     [undefined, undefined],
   ]
@@ -541,6 +543,64 @@ test('a custom template that renders far too much shows the default style', asyn
     assert.deepEqual(rendered, ['news-porta'])
     assert.equal(calls.sanitized.length, 0, 'it is not sanitized')
   })
+})
+
+test('blocks can only go so deep, in either syntax', () => {
+  const max = styles.TEMPLATE_DEPTH_MAX
+  const nested = (open, close, depth) => open.repeat(depth) + 'x' + close.repeat(depth)
+  const syntaxes = [
+    ['{{{ each topics }}}', '{{{ end }}}'], ['{{{if !topics.thumb}}}', '{{{end}}}'],
+    ['<!-- BEGIN topics -->', '<!-- END topics -->'], ['<!--IF @first-->', '<!-- ENDIF @first -->'],
+    ['{{{ if carousel }}}', '<!-- END -->'], ['{{{ each widgets.contentbetween }}}', ''],
+  ]
+  const refused = {message: `[[fte:error.custom-template-too-deep, ${max}]]`}
+
+  for (const [open, close] of syntaxes) {
+    assert.doesNotThrow(() => styles.checkUserTemplate(nested(open, close, max)), open)
+    assert.throws(() => styles.checkUserTemplate(nested(open, close, max + 1)), refused, open)
+  }
+  // Blocks after each other aren't deeper, and an end with no block doesn't
+  // make room for another one.
+  assert.doesNotThrow(() => styles.checkUserTemplate('{{{ if carousel }}}a{{{ else }}}b{{{ end }}}'.repeat(100)))
+  assert.throws(() => styles.checkUserTemplate('{{{ end }}}'.repeat(max) + nested('{{{ if carousel }}}', '{{{ end }}}', max + 1)), refused)
+
+  // A saved template that's too deep isn't compiled either.
+  const customTemplate = nested('{{{ if carousel }}}', '{{{ end }}}', max + 1)
+  assert.equal(styles.withUsableTemplate(styles.getDisplay({style: 'custom', customTemplate})).style, styles.DEFAULTS.style)
+})
+
+test('a template is compiled in the newer syntax with every block closed', async () => {
+  const cases = [
+    ['<!-- BEGIN topics --><!-- IF !topics.thumb -->a<!-- ELSE -->b<!-- ENDIF !topics.thumb --><!-- END topics -->', '{{{ each topics }}}{{{ if !topics.thumb }}}a{{{ else }}}b{{{ end }}}{{{ end }}}'],
+    ['<!--IF @first-->{topics.tid}<!--END-->{{{if topics.user.icon:text}}}{{topics.fteVotes}}{{{end}}}', '{{{ if @first }}}{topics.tid}{{{ end }}}{{{ if topics.user.icon:text }}}{{topics.fteVotes}}{{{ end }}}'],
+    // Mistakes, which only templates saved by an older version still have.
+    ['a{{{ end }}}b{{{ else }}}', 'ab', true],
+    ['{{{ each topics }}}{{{ if carousel }}}a', '{{{ each topics }}}{{{ if carousel }}}a{{{ end }}}{{{ end }}}', true],
+    ['{{{ if carousel }}}a{{{ else }}}b{{{ else }}}c{{{ end }}}', '{{{ if carousel }}}a{{{ else }}}bc{{{ end }}}', true],
+  ]
+  const req = {app: {renderAsync: async template => template}}
+
+  for (const [customTemplate, compiled, broken] of cases) {
+    await withRender(() => 'ok', async (calls) => {
+      const topics = [{tid: 1, title: 'A', post: {content: '<p>c</p>', pid: 3}}]
+      assert.match(await styles.render({req, uid: 0, topics, display: styles.getDisplay({style: 'custom', customTemplate})}), /ok/)
+      assert.equal(calls.rendered[0].template, compiled)
+
+      if (broken) await assert.rejects(styles.tryTemplate(customTemplate), {message: '[[fte:error.custom-template-broken]]'}, customTemplate)
+      else await styles.tryTemplate(customTemplate)
+    })
+  }
+})
+
+test('the theme\'s topic list in a widget doesn\'t have the names NodeBB looks up on the whole page', async () => {
+  const list = '<ul component="category"><li component="category/topic" data-tid="1"><span component="topic/labels"><i component="topic/pinned"></i></span>' +
+    '<b title="a > b" component="topic/post-count">2</b><p>component="category"</p></li></ul>'
+  const req = {app: {renderAsync: async () => list}}
+  const render = data => styles.render({req, uid: 0, topics: [], display: {...styles.DEFAULTS, style: 'category'}, data})
+
+  assert.equal(await render({isPage: true}), list)
+  assert.equal(await render(), '<ul component="fte/category"><li component="fte/category/topic" data-tid="1"><span component="fte/topic/labels"><i component="topic/pinned"></i></span>' +
+    '<b title="a > b" component="fte/topic/post-count">2</b><p>component="category"</p></li></ul>')
 })
 
 test('a custom template that breaks when it runs is refused, and an old one shows the default style', async () => {

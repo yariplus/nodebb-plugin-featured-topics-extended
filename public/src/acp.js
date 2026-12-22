@@ -320,13 +320,14 @@
     if (data.url.match('admin/extend/widgets')) {
       $('.widget-area').on('mouseup', '> .card > .card-header', function () { init($(this).parent()) })
 
-      // A widget copied with Clone from can show up already open. Set it up
-      // before any click or keypress reaches its controls, otherwise the
+      // A widget copied with Clone from can show up already open. It has to be
+      // set up before any click or keypress reaches its controls, otherwise the
       // copied handlers would still change the original widget.
-      $('.widget-area').on('mousedown focusin', '> .widget-panel', function () {
+      const setUpCopy = function () {
         const panel = $(this)
         if (!this.fteReady && panel.find('.fte-list-group').children().length) init(panel)
-      })
+      }
+      $('.widget-area').on('mousedown focusin', '> .widget-panel', setUpCopy)
 
       // Core also opens a widget when a container is dropped on it.
       $('.widget-area').on('drop', '> .widget-panel', function () { init($(this)) })
@@ -342,6 +343,8 @@
         $('.widget-area [data-widget="featuredTopicsEx"] select').each((i, select) => {
           Array.from(select.options).forEach(option => option.toggleAttribute('selected', option.selected))
         })
+        // Once core has added the copies.
+        setTimeout(() => $('.widget-area > .widget-panel').each(setUpCopy))
       }, true))
     }
   })

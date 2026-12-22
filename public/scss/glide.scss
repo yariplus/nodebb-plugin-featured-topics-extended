@@ -10,6 +10,10 @@
 
 .glide__track {
   overflow: hidden;
+  // Glide sets the slides' width from the track's. Where the space around it
+  // grows with its content (like Harmony's Brand Header), the two would keep
+  // making each other wider.
+  contain: inline-size;
 }
 
 .glide__slides {
