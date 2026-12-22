@@ -155,8 +155,14 @@ const browse = async () => {
     const visit = async (address, mustOpen = true) => {
       where = address
       const response = await page.goto(address, {waitUntil: 'load'})
+      // Some versions, such as 4.9, only open the socket once the mouse moves.
+      await page.mouse.move(5, 5)
+      await page.mouse.move(10, 10)
       await page.waitForFunction(() => window.ajaxify && window.ajaxify.data && window.socket && window.socket.connected, null, {timeout: 20000})
-        .catch(() => report('the page never finished loading'))
+        .catch(async () => report(`the page never finished loading: ${await page.evaluate(() => {
+          const {ajaxify, socket} = window
+          return !ajaxify ? "NodeBB's script didn't run" : !ajaxify.data ? 'it has no page data' : !socket ? 'it has no socket' : "the socket isn't connected"
+        })}`))
       await sleep(700)
       if (mustOpen && response.status() !== 200) report(`the page answered ${response.status()}`)
       const keys = (await page.locator('body').innerText()).match(/\[\[[\w/.-]+:[^\]]*\]\]/g)
