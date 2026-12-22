@@ -47,5 +47,9 @@ jobs:
             exit 1
           fi
 
+      # Includes a check that the package has every file the plugin needs.
+      - name: Run the tests
+        run: npm test
+
       - name: Stage on npm
         run: npm stage publish --tag latest
