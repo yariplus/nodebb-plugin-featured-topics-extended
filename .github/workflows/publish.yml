@@ -18,7 +18,14 @@ permissions:
   id-token: write
 
 jobs:
+  # Stops the release if the package doesn't work on a fresh NodeBB.
+  test-package:
+    uses: ./.github/workflows/test-package.yml
+    permissions:
+      contents: read
+
   publish:
+    needs: test-package
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

@@ -1,0 +1,85 @@
+name: Test the package
+
+# Installs the npm package on a fresh NodeBB, opens its pages in a browser and
+# runs the plugin's tests there. The Publish workflow also runs this, and
+# doesn't stage a release on npm unless it passes.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: On the ${{ matrix.nodebb }} NodeBB
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The first version package.json says the plugin works with, and the
+        # latest release with the same major version.
+        nodebb: [oldest, newest]
+
+    services:
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@v7
+        with:
+          path: plugin
+          persist-credentials: false
+
+      - name: Choose the NodeBB version
+        id: nodebb
+        env:
+          WHICH: ${{ matrix.nodebb }}
+        run: |
+          version="v$(node -p "require('./plugin/package.json').nbbpm.compatibility.replace('^', '')")"
+          if [ "$WHICH" = newest ]; then
+            version="$(git ls-remote --tags --refs --sort=-v:refname https://github.com/NodeBB/NodeBB "${version%%.*}.*" | sed 's|.*/||' | grep -E '^v[0-9.]+$' | head -n 1)"
+          fi
+          echo "Testing on NodeBB $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check out NodeBB
+        uses: actions/checkout@v7
+        with:
+          repository: NodeBB/NodeBB
+          ref: ${{ steps.nodebb.outputs.version }}
+          path: nodebb
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install NodeBB
+        working-directory: nodebb
+        run: |
+          cp install/package.json package.json
+          npm install --omit=dev --no-audit --no-fund
+
+      - name: Install a browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Test the package
+        env:
+          NODE_PATH: ${{ runner.temp }}/browser/node_modules
+        run: node plugin/.github/test-package.js nodebb

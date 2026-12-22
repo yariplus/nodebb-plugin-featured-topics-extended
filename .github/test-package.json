@@ -1,0 +1,7 @@
+{
+  "setup": [
+    ["plugins.FeaturedTopicsExtended.getFeaturedTopicsLists", {"theirid": 0}],
+    ["plugins.FeaturedTopicsExtended.featureTopic", {"theirid": 0, "slug": "news", "tid": 1}]
+  ],
+  "pages": ["/news", "/featured", "/featured/news/unread", "/user/admin/featured", "/user/admin/blog"]
+}
