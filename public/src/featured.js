@@ -7,7 +7,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   // Sets up the list editor. Everything it does stays inside its own $editor,
   // so a reply that comes after the user went to another list editor can't
   // change that one.
-  const setupEditor = ($editor, {theirid, userslug, isSelf, lists}) => {
+  const setupEditor = ($editor, {theirid, userslug, isSelf, lists, templateMax}) => {
     const $select = $editor.find('.fte-editor-list-select')
     const $rows = $editor.find('.fte-topic-list')
 
@@ -477,6 +477,9 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       $editor.find('#fte-display-template-save').on('click', () => {
         const slug = shownSlug
         const template = $editor.find('#fte-display-template').val()
+        // NodeBB closes the connection when it's sent more than a megabyte,
+        // so the server's own check would never get to say what's wrong.
+        if (template.length > templateMax) return alerts.error(translator.compile('fte:error.custom-template-too-long', templateMax))
 
         socket.emit('plugins.FeaturedTopicsExtended.setCustomTemplate', {theirid, slug, template}, err => {
           if (err) return alerts.error(err.message)
