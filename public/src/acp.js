@@ -248,10 +248,10 @@
     // With nothing saved yet, start with every topic ticked.
     const ticked = topic => !saved.length || picked.has(String(topic.tid))
 
-    const [help, empty, up, down, drag, title, expired, deleted, deletedTopic, none] = await Promise.all([
+    const [help, empty, up, down, drag, title, expired, deleted, scheduled, deletedTopic, none] = await Promise.all([
       tx('fte:acp.widget.topic-order-help'), tx('fte:no-topics'), tx('fte:move-up'),
       tx('fte:move-down'), tx('fte:drag-to-reorder'), tx('fte:acp.widget.topic-order'),
-      tx('fte:expired'), tx('fte:deleted'), tx('fte:deleted-topic'), tx('fte:acp.widget.topic-order-none'),
+      tx('fte:expired'), tx('fte:deleted'), tx('topic:scheduled'), tx('fte:deleted-topic'), tx('fte:acp.widget.topic-order-none'),
     ])
 
     const $list = $('<ul class="list-group fte-sort-featured">')
@@ -265,6 +265,7 @@
           ' ',
           // The widget leaves these out for now, even when they're ticked.
           topic.deleted ? $('<span class="badge text-bg-danger me-1">').text(deleted) : '',
+          topic.scheduled ? $('<span class="badge text-bg-info me-1">').text(scheduled) : '',
           topic.expired ? $('<span class="badge text-bg-secondary me-1">').text(expired) : '',
           $('<small class="text-muted text-nowrap timeago">').attr('title', topic.timestampISO || '')
         ),

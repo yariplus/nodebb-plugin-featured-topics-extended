@@ -431,7 +431,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     }
 
     const showDisplayFields = ({style, paginator}) => {
-      $editor.find('#fte-editor-display .fte-display-carousel').toggleClass('d-none', style !== 'scout')
+      $editor.find('#fte-editor-display .fte-display-carousel').toggleClass('d-none', !['scout', 'custom'].includes(style))
       $editor.find('#fte-editor-display .fte-display-custom').toggleClass('d-none', style !== 'custom')
       $editor.find('#fte-editor-display .fte-display-per-page').toggleClass('d-none', paginator === 'none')
     }
@@ -742,10 +742,11 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     $select.val($select.find('[selected]').val())
     showList(lists[0])
 
-    // A tooltip stays on the screen if its button goes away while it's shown.
+    // A tooltip stays on the screen if its button goes away while it's shown,
+    // or about to be, as after a tap.
     $editor.find('#fte-editor-list-view').each((i, el) => {
       const tooltip = bootstrap.Tooltip.getOrCreateInstance(el)
-      $(window).one('action:ajaxify.start', () => tooltip.hide())
+      $(window).one('action:ajaxify.start', () => tooltip.dispose())
     })
   }
 

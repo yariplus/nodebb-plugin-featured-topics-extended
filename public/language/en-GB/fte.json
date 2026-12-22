@@ -78,6 +78,7 @@
   "upvotes": "Upvotes",
   "continue-reading": "Continue reading...",
   "no-topics": "No topics yet.",
+  "lists-none": "There are no lists to show.",
   "infinite-load-failed": "Could not load more topics. Press Retry below the topics to try again.",
   "infinite-load-stopped": "Could not show more topics. Reload the page to see the rest.",
   "infinite-retry": "Retry",
@@ -170,6 +171,7 @@
   "error.custom-template-disabled": "Custom templates are turned off for users' lists.",
   "error.custom-template-too-many-values": "The template can show at most %1 values.",
   "error.custom-template-too-deep": "The template can have at most %1 blocks inside each other.",
+  "error.custom-template-nested-each": "The template has an each block inside another one for the same values. Check that every block has an end.",
   "error.custom-template-too-much-content": "The template can show the post at most %1 times.",
   "error.list-full": "A list can hold at most %1 topics. Remove some to make room.",
   "error.lists-busy": "Your lists are being changed already. Try again in a moment."

@@ -549,9 +549,8 @@ test('blocks can only go so deep, in either syntax', () => {
   const max = styles.TEMPLATE_DEPTH_MAX
   const nested = (open, close, depth) => open.repeat(depth) + 'x' + close.repeat(depth)
   const syntaxes = [
-    ['{{{ each topics }}}', '{{{ end }}}'], ['{{{if !topics.thumb}}}', '{{{end}}}'],
-    ['<!-- BEGIN topics -->', '<!-- END topics -->'], ['<!--IF @first-->', '<!-- ENDIF @first -->'],
-    ['{{{ if carousel }}}', '<!-- END -->'], ['{{{ each widgets.contentbetween }}}', ''],
+    ['{{{ if carousel }}}', '{{{ end }}}'], ['{{{if !topics.thumb}}}', '{{{end}}}'],
+    ['<!--IF @first-->', '<!-- ENDIF @first -->'], ['{{{ if topics.title }}}', '<!-- END -->'], ['<!-- IF @last -->', ''],
   ]
   const refused = {message: `[[fte:error.custom-template-too-deep, ${max}]]`}
 
@@ -564,9 +563,25 @@ test('blocks can only go so deep, in either syntax', () => {
   assert.doesNotThrow(() => styles.checkUserTemplate('{{{ if carousel }}}a{{{ else }}}b{{{ end }}}'.repeat(100)))
   assert.throws(() => styles.checkUserTemplate('{{{ end }}}'.repeat(max) + nested('{{{ if carousel }}}', '{{{ end }}}', max + 1)), refused)
 
+  // A block can't be hidden inside another one's token.
+  const hidden = `<!-- IF carousel${'{{{ if carousel }}}'.repeat(max)}-->x<!-- END -->`
+  assert.throws(() => styles.checkUserTemplate(hidden), {message: '[[fte:error.custom-template-not-allowed]]'})
+
   // A saved template that's too deep isn't compiled either.
   const customTemplate = nested('{{{ if carousel }}}', '{{{ end }}}', max + 1)
   assert.equal(styles.withUsableTemplate(styles.getDisplay({style: 'custom', customTemplate})).style, styles.DEFAULTS.style)
+})
+
+test('an each can\'t be inside another one for the same values', () => {
+  const topics = body => `{{{ each topics }}}${body}{{{ end }}}`
+  const widgets = body => `{{{ each widgets.contentbetween }}}${body}{{{ end }}}`
+  const refused = {message: '[[fte:error.custom-template-nested-each]]'}
+
+  assert.doesNotThrow(() => styles.checkUserTemplate(topics(`{topics.title}${widgets('')}`) + topics('{topics.tid}') + widgets('')))
+  assert.throws(() => styles.checkUserTemplate(topics(topics('x'))), refused)
+  assert.throws(() => styles.checkUserTemplate(topics(`<!-- IF carousel --><!-- BEGIN topics -->x<!-- END topics --><!-- ENDIF carousel -->`)), refused)
+  assert.throws(() => styles.checkUserTemplate(topics(widgets(topics('x')))), refused)
+  assert.throws(() => styles.checkUserTemplate(widgets(topics(widgets('x')))), refused)
 })
 
 test('a template is compiled in the newer syntax with every block closed', async () => {
@@ -574,9 +589,11 @@ test('a template is compiled in the newer syntax with every block closed', async
     ['<!-- BEGIN topics --><!-- IF !topics.thumb -->a<!-- ELSE -->b<!-- ENDIF !topics.thumb --><!-- END topics -->', '{{{ each topics }}}{{{ if !topics.thumb }}}a{{{ else }}}b{{{ end }}}{{{ end }}}'],
     ['<!--IF @first-->{topics.tid}<!--END-->{{{if topics.user.icon:text}}}{{topics.fteVotes}}{{{end}}}', '{{{ if @first }}}{topics.tid}{{{ end }}}{{{ if topics.user.icon:text }}}{{topics.fteVotes}}{{{ end }}}'],
     // Mistakes, which only templates saved by an older version still have.
-    ['a{{{ end }}}b{{{ else }}}', 'ab', true],
+    ['a{{{ else }}}b', 'ab', true],
     ['{{{ each topics }}}{{{ if carousel }}}a', '{{{ each topics }}}{{{ if carousel }}}a{{{ end }}}{{{ end }}}', true],
     ['{{{ if carousel }}}a{{{ else }}}b{{{ else }}}c{{{ end }}}', '{{{ if carousel }}}a{{{ else }}}bc{{{ end }}}', true],
+    // Benchpress works out which end is extra, so it gets the template as it was.
+    ['<!-- BEGIN topics --><!-- IF topics.thumb -->a<!-- ENDIF topics.thumb --><!-- ENDIF topics.thumb -->b<!-- END topics -->', undefined, true],
   ]
   const req = {app: {renderAsync: async template => template}}
 
@@ -584,10 +601,30 @@ test('a template is compiled in the newer syntax with every block closed', async
     await withRender(() => 'ok', async (calls) => {
       const topics = [{tid: 1, title: 'A', post: {content: '<p>c</p>', pid: 3}}]
       assert.match(await styles.render({req, uid: 0, topics, display: styles.getDisplay({style: 'custom', customTemplate})}), /ok/)
-      assert.equal(calls.rendered[0].template, compiled)
+      assert.equal(calls.rendered[0].template, compiled || customTemplate)
 
       if (broken) await assert.rejects(styles.tryTemplate(customTemplate), {message: '[[fte:error.custom-template-broken]]'}, customTemplate)
       else await styles.tryTemplate(customTemplate)
+    })
+  }
+})
+
+test('an old template with an extra end can\'t have many blocks', () => {
+  const extra = body => `<!-- END -->${body}`
+
+  assert.doesNotThrow(() => styles.checkUserTemplate(extra('<!-- IF carousel -->x<!-- END -->'.repeat(50) + '<!-- BEGIN topics -->x<!-- END topics -->')))
+  for (const block of ['<!-- IF carousel -->x<!-- END -->'.repeat(300), '<!-- BEGIN topics -->x<!-- END topics -->'.repeat(10)]) {
+    assert.doesNotThrow(() => styles.checkUserTemplate(block))
+    assert.throws(() => styles.checkUserTemplate(extra(block)), {message: '[[fte:error.custom-template-broken]]'})
+  }
+})
+
+test('a custom template can tell whether the list\'s Carousel setting is on', async () => {
+  const req = {app: {renderAsync: async template => template}}
+  for (const carousel of [true, false]) {
+    await withRender(data => String(data.carousel), async () => {
+      const display = {...styles.DEFAULTS, style: 'custom', customTemplate: '{{{ if carousel }}}a{{{ end }}}', carousel}
+      assert.equal(await styles.render({req, uid: 0, topics: [], display}), inCustom(String(carousel)))
     })
   }
 })

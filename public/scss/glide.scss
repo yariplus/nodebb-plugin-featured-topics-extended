@@ -8,6 +8,19 @@
   box-sizing: inherit;
 }
 
+// The track below doesn't count towards the width of what the carousel is in,
+// so where that takes its width from its content (like a card in Brand Header),
+// there'd be no carousel to see. This line of nothing asks for 60rem, and
+// wraps where there's less.
+.glide::before {
+  content: ". . . . . . . . . . . . .";
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  word-spacing: 5rem;
+}
+
 .glide__track {
   overflow: hidden;
   // Glide sets the slides' width from the track's. Where the space around it
