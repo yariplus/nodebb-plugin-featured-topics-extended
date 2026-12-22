@@ -5,7 +5,7 @@
       <div class="primaryContent leftDate">
 
         <div class="subHeading">
-          <div style="float: right; white-space: nowrap;">
+          <div class="newsPosted">
             <a href="{config.relative_path}/topic/{topics.slug}">{topics.date.start}</a>
           </div>
           <a href="{config.relative_path}/topic/{topics.slug}" class="newsTitle">{topics.title}</a>

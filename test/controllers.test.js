@@ -125,3 +125,14 @@ test('feeds are closed in maintenance mode, and come before the pages', async ()
   feeds.forEach(({path, handlers}) => assert.equal(handlers[0], middleware.maintenanceMode, path))
   assert.equal(added.findIndex(route => !route.path.endsWith('.rss')), 3)
 })
+
+test('the page with the global lists opens when there are none to show', async () => {
+  await withNews(1)
+  await featured.setListAccess('news', 'registered')
+
+  // It can be the homepage, so sending people there would go in circles.
+  const page = await open(controllers.renderAdminLists)
+  assert.equal(page.redirected, undefined)
+  assert.deepEqual([page.template, page.data.lists], ['fte-lists', []])
+  assert.equal((await open(controllers.renderAdminLists, {uid: 1})).data.lists.length, 1)
+})

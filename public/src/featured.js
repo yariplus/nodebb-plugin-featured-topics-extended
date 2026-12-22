@@ -431,7 +431,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     }
 
     const showDisplayFields = ({style, paginator}) => {
-      $editor.find('#fte-editor-display .fte-display-carousel').toggleClass('d-none', style !== 'scout')
+      $editor.find('#fte-editor-display .fte-display-carousel').toggleClass('d-none', !['scout', 'custom'].includes(style))
       $editor.find('#fte-editor-display .fte-display-custom').toggleClass('d-none', style !== 'custom')
       $editor.find('#fte-editor-display .fte-display-per-page').toggleClass('d-none', paginator === 'none')
     }
@@ -714,14 +714,16 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       })
     })
 
-    // Topics being taken off the list. A double click would do it twice.
-    const removing = new Set()
+    // Topics being taken off the list, and when that started. A double click
+    // would do it twice. If a reply never comes (the connection dropped), it can
+    // be tried again after a while.
+    const removing = new Map()
     $editor.on('click', '.fte-remove', function () {
       const slug = shownSlug
       const tid = $(this).closest('tr').data('tid')
-      if (removing.has(tid)) return
+      if (removing.get(tid) > Date.now() - 10000) return
 
-      removing.add(tid)
+      removing.set(tid, Date.now())
       socket.emit('plugins.FeaturedTopicsExtended.unfeatureTopic', {theirid, slug, tid}, err => {
         removing.delete(tid)
         if (err) return alerts.error(err.message)
@@ -740,10 +742,14 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     $select.val($select.find('[selected]').val())
     showList(lists[0])
 
-    // A tooltip stays on the screen if its button goes away while it's shown.
+    // A tooltip stays on the screen if its button goes away while it's shown,
+    // or about to be, as after a tap.
     $editor.find('#fte-editor-list-view').each((i, el) => {
       const tooltip = bootstrap.Tooltip.getOrCreateInstance(el)
-      $(window).one('action:ajaxify.start', () => tooltip.hide())
+      $(window).one('action:ajaxify.start', () => {
+        tooltip.disable()
+        tooltip.hide()
+      })
     })
   }
 

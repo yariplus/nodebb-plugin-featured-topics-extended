@@ -90,7 +90,11 @@ const topics = new Map()
 
 const Topics = {
   reset: () => topics.clear(),
-  add: (topic) => topics.set(String(topic.tid), {deleted: 0, postcount: 1, timestamp: Date.now(), ...topic}),
+  // `posters` is the uids of who posted in it.
+  add: ({posters = [], ...topic}) => {
+    topics.set(String(topic.tid), {deleted: 0, postcount: 1, timestamp: Date.now(), ...topic})
+    posters.forEach(poster => db.sortedSetAdd(`tid:${topic.tid}:posters`, 1, poster))
+  },
   exists: async tid => topics.has(String(tid)),
   getTopicField: async (tid, field) => topics.get(String(tid))?.[field] ?? null,
   getTopicsFields: async (tids, fields) => tids.map(tid => {
@@ -216,6 +220,7 @@ const stubs = {
   },
   './src/utils': {
     decodeHTMLEntities: require('./nodebb').decodeHTMLEntities,
+    isNumber: value => /^-?\d+$/.test(String(value)),
     // A short form of NodeBB's tag cleaning: lower case, trimmed.
     cleanUpTag: (tag, maxLength) => String(tag || '').trim().toLowerCase().slice(0, maxLength || 15),
   },
@@ -236,6 +241,22 @@ const stubs = {
       set: async (hash, values) => db.setObject(`settings:${hash}`, values),
     },
   },
+}
+
+// Finds NodeBB's HTML parser, which is a simple one here: every tag that's
+// opened stays open until it's closed.
+stubs.module = {
+  createRequire: () => Object.assign(() => ({
+    Parser: class {
+      constructor (handlers) { this.handlers = handlers }
+      write (html) {
+        for (const [tag, slash] of html.matchAll(/<(\/?)[a-z][^>]*>/g)) {
+          for (const [, name, value] of tag.matchAll(/ ([a-z]+)="([^"]*)"/g)) this.handlers.onattribute(name, value)
+          this.handlers[slash ? 'onclosetag' : 'onopentag']()
+        }
+      }
+    },
+  }), {resolve: id => id}),
 }
 
 const main = require.main

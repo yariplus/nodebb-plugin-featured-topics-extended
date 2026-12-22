@@ -18,6 +18,7 @@
     <a href="{config.relative_path}/topic/{topics.slug}<!-- IF topics.bookmark -->/{topics.bookmark}<!-- ENDIF topics.bookmark -->" itemprop="url"{{{ if topics.deleted }}} class="text-muted text-decoration-line-through"{{{ end }}}>{topics.title}</a>
     {{{ end }}}
     {{{ if topics.deleted }}}<span class="badge text-bg-danger ms-1">{{tx("fte:deleted")}}</span>{{{ end }}}
+    {{{ if topics.scheduled }}}<span class="badge text-bg-info ms-1">{{tx("topic:scheduled")}}</span>{{{ end }}}
     <!-- IF topics.expired --><span class="badge text-bg-secondary ms-1">{{tx("fte:expired")}}</span><!-- ENDIF topics.expired -->
   </td>
   <td class="fte-m16">{topics.category.name}</td>

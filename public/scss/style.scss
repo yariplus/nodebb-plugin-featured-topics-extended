@@ -65,6 +65,12 @@
     font-size: 18px;
     color: var(--bs-body-color);
 
+    .newsPosted {
+      float: right;
+      margin-left: 10px;
+      white-space: nowrap;
+    }
+
     div a {
       color: unset;
       font-size: 12px;
@@ -95,6 +101,10 @@
     overflow:hidden;
     text-overflow:ellipsis;
   }
+
+  // Like NodeBB's topic pages. A long link would make the page wider than a phone.
+  .recentNews .newsTitle,
+  .recentNews .newsText { overflow-wrap: break-word; }
 
   .recentNews .newsDate{
     box-shadow: 0px 2px 5px 0px rgba(0, 0, 0, 0.26);
@@ -200,7 +210,7 @@
 
 // A custom template's output, wrapped so script.js can find it. The wrapper
 // itself takes no part in the layout.
-.fte-custom { display: contents; }
+.fte-custom { display: contents; overflow-wrap: break-word; }
 
 // How many topics go in a row depends on how wide the list is, not the window.
 // Otherwise a list in a sidebar or a column would be cut into tiny strips.
@@ -252,6 +262,15 @@
   .messageContent .comments { display: block; float: none; }
 }
 
+// A table in a post can be wider than the space it's in, so it scrolls on its own.
+.recentNews .newsText table,
+[data-widget="featuredTopicsExBlocks"] .ftx-block-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+
 // The theme's topic list has columns for counts and the last reply on a wide
 // window, and in a sidebar those would leave a few letters of each title.
 [data-widget="featuredTopicsExList"].fte-narrow .category-item {
@@ -261,8 +280,8 @@
   .stats.meta, .teaser { display: none !important; }
 
   // These are what the theme shows on a phone instead.
-  [component="topic/labels"] > div.d-lg-none { display: flex !important; }
-  [component="topic/labels"] > .timeago.d-lg-block { display: none !important; }
+  [component$="topic/labels"] > div.d-lg-none { display: flex !important; }
+  [component$="topic/labels"] > .timeago.d-lg-block { display: none !important; }
 }
 
 .fte-theme-scout {
@@ -383,6 +402,10 @@
 
 // The buttons go below the list select where there's no room beside it.
 .fte-editor-list-group { flex: 1 1 16rem; width: auto; }
+
+// These buttons show what's chosen, and some dark skins' secondary color is too
+// close to the background to read.
+#fte-editor .btn-outline-secondary { --bs-btn-color: var(--bs-body-color); }
 
 // Another list is loading. It usually takes a moment, so this waits before it
 // shows, to not flicker every time.

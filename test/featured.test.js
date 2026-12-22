@@ -750,6 +750,25 @@ test('the list editor shows deleted topics so the owner can take them off', asyn
   }
 })
 
+test('the list editor shows a scheduled topic only to someone who can view it, and not as deleted', async () => {
+  await featured.createList(1, 'Picks')
+  Topics.add({tid: 1, cid: 1, title: 'Live', slug: '1/live', timestamp: 1000})
+  Topics.add({tid: 2, cid: 1, title: 'Later', slug: '2/later', timestamp: 2000})
+  for (const tid of [1, 2]) await featured.featureTopic(1, tid, 'picks')
+  // NodeBB stores a scheduled topic as deleted, and works out `scheduled`.
+  Topics.add({tid: 2, cid: 1, title: 'Later', slug: '2/later', timestamp: 2000, deleted: 1, scheduled: true})
+  const editor = async uid => (await featured.getFeaturedTopicsBySlug(uid, 1, 'picks', 0, 0, {expired: true, deleted: true, all: true}))
+    .map(topic => [topic.title, topic.scheduled, topic.deleted])
+
+  try {
+    assert.deepEqual(await editor(1), [['Live', false, false]])
+    admins.add(9)
+    assert.deepEqual(await editor(9), [['Later', true, false], ['Live', false, false]])
+  } finally {
+    admins.delete(9)
+  }
+})
+
 test('auto-feature leaves alone topics already on the list or taken off it', async () => {
   Topics.add({tid: 5, timestamp: 1000})
   Topics.add({tid: 6, timestamp: 2000})
@@ -1334,4 +1353,22 @@ test('a list name that means something else to the database is refused', async (
     await assert.rejects(featured.createList(0, name), /list-name-taken/, name)
     assert.equal(await featured.getListNameBySlug(0, name), null, name)
   }
+})
+
+const UUID = '1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed'
+
+test('guests don\'t get a topic from another server that NodeBB doesn\'t open for them', async () => {
+  Topics.add({tid: 1, cid: 5, title: 'Here', timestamp: 1000, posters: ['1']})
+  Topics.add({tid: UUID, cid: -1, title: 'There', timestamp: 2000, posters: ['https://remote.test/users/zoe']})
+  Topics.add({tid: 3, cid: -1, title: 'Answered here', timestamp: 3000, posters: ['https://remote.test/users/zoe', '2']})
+  await featured.createList(0, 'Picks')
+  for (const tid of [1, UUID, 3]) await featured.featureTopic(0, tid, 'picks')
+
+  for (const uid of [0, -1]) {
+    const {topics, count} = await featured.getFeaturedPage(uid, 0, 'Picks', 1, 10)
+    assert.deepEqual([topics.map(topic => topic.title), count], [['Answered here', 'Here'], 2])
+    assert.equal((await featured.getListSummary(uid, 0, 'Picks')).topicCount, 2)
+  }
+  assert.equal((await featured.getFeaturedPage(2, 0, 'Picks', 1, 10)).count, 3)
+  assert.equal((await featured.getListSummary(2, 0, 'Picks')).topicCount, 3)
 })

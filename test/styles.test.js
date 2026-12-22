@@ -485,6 +485,8 @@ test('a post\'s first image skips emoji', () => {
     ['<img alt="emoji > src=\'/no.png\'" data-class="emoji" src="/d.png">', '/d.png'],
     ['<IMG SRC=/e.png>', '/e.png'],
     [emoji, undefined],
+    // A link preview's website icon.
+    ['<img src="https://a.test/icon.png" alt="favicon"><img src="/f.png" alt="My favicon">', '/f.png'],
     ['<p>No images</p>', undefined],
     [undefined, undefined],
   ]
@@ -540,6 +542,192 @@ test('a custom template that renders far too much shows the default style', asyn
     assert.equal(await styles.render({req, uid: 0, topics: [], display}), '<p>porta</p>')
     assert.deepEqual(rendered, ['news-porta'])
     assert.equal(calls.sanitized.length, 0, 'it is not sanitized')
+  })
+})
+
+test('blocks can only go so deep, in either syntax', () => {
+  const max = styles.TEMPLATE_DEPTH_MAX
+  const nested = (open, close, depth) => open.repeat(depth) + 'x' + close.repeat(depth)
+  const syntaxes = [
+    ['{{{ if carousel }}}', '{{{ end }}}'], ['{{{if !topics.thumb}}}', '{{{end}}}'],
+    ['<!--IF @first-->', '<!-- ENDIF @first -->'], ['{{{ if topics.title }}}', '<!-- END -->'], ['<!-- IF @last -->', ''],
+  ]
+  const refused = {message: `[[fte:error.custom-template-too-deep, ${max}]]`}
+
+  for (const [open, close] of syntaxes) {
+    assert.doesNotThrow(() => styles.checkUserTemplate(nested(open, close, max)), open)
+    assert.throws(() => styles.checkUserTemplate(nested(open, close, max + 1)), refused, open)
+  }
+  // Blocks after each other aren't deeper, and an end with no block doesn't
+  // make room for another one.
+  assert.doesNotThrow(() => styles.checkUserTemplate('{{{ if carousel }}}a{{{ else }}}b{{{ end }}}'.repeat(100)))
+  assert.throws(() => styles.checkUserTemplate('{{{ end }}}'.repeat(max) + nested('{{{ if carousel }}}', '{{{ end }}}', max + 1)), refused)
+
+  // A block can't be hidden inside another one's token.
+  const hidden = `<!-- IF carousel${'{{{ if carousel }}}'.repeat(max)}-->x<!-- END -->`
+  assert.throws(() => styles.checkUserTemplate(hidden), {message: '[[fte:error.custom-template-not-allowed]]'})
+
+  // A saved template that's too deep isn't compiled either.
+  const customTemplate = nested('{{{ if carousel }}}', '{{{ end }}}', max + 1)
+  assert.equal(styles.withUsableTemplate(styles.getDisplay({style: 'custom', customTemplate})).style, styles.DEFAULTS.style)
+})
+
+test('an each can\'t be inside another one for the same values', () => {
+  const topics = body => `{{{ each topics }}}${body}{{{ end }}}`
+  const widgets = body => `{{{ each widgets.contentbetween }}}${body}{{{ end }}}`
+  const refused = {message: '[[fte:error.custom-template-nested-each]]'}
+
+  assert.doesNotThrow(() => styles.checkUserTemplate(topics(`{topics.title}${widgets('')}`) + topics('{topics.tid}') + widgets('')))
+  assert.throws(() => styles.checkUserTemplate(topics(topics('x'))), refused)
+  assert.throws(() => styles.checkUserTemplate(topics(`<!-- IF carousel --><!-- BEGIN topics -->x<!-- END topics --><!-- ENDIF carousel -->`)), refused)
+  assert.throws(() => styles.checkUserTemplate(topics(widgets(topics('x')))), refused)
+  assert.throws(() => styles.checkUserTemplate(widgets(topics(widgets('x')))), refused)
+})
+
+test('a template is compiled in the newer syntax with every block closed', async () => {
+  const cases = [
+    ['<!-- BEGIN topics --><!-- IF !topics.thumb -->a<!-- ELSE -->b<!-- ENDIF !topics.thumb --><!-- END topics -->', '{{{ each topics }}}{{{ if !topics.thumb }}}a{{{ else }}}b{{{ end }}}{{{ end }}}'],
+    ['<!--IF @first-->{topics.tid}<!--END-->{{{if topics.user.icon:text}}}{{topics.fteVotes}}{{{end}}}', '{{{ if @first }}}{topics.tid}{{{ end }}}{{{ if topics.user.icon:text }}}{{topics.fteVotes}}{{{ end }}}'],
+    // Mistakes, which only templates saved by an older version still have.
+    ['a{{{ else }}}b', 'ab', true],
+    ['{{{ each topics }}}{{{ if carousel }}}a', '{{{ each topics }}}{{{ if carousel }}}a{{{ end }}}{{{ end }}}', true],
+    ['{{{ if carousel }}}a{{{ else }}}b{{{ else }}}c{{{ end }}}', '{{{ if carousel }}}a{{{ else }}}bc{{{ end }}}', true],
+    // Benchpress works out which end is extra, so it gets the template as it was.
+    ['<!-- BEGIN topics --><!-- IF topics.thumb -->a<!-- ENDIF topics.thumb --><!-- ENDIF topics.thumb -->b<!-- END topics -->', undefined, true],
+  ]
+  const req = {app: {renderAsync: async template => template}}
+
+  for (const [customTemplate, compiled, broken] of cases) {
+    await withRender(() => 'ok', async (calls) => {
+      const topics = [{tid: 1, title: 'A', post: {content: '<p>c</p>', pid: 3}}]
+      assert.match(await styles.render({req, uid: 0, topics, display: styles.getDisplay({style: 'custom', customTemplate})}), /ok/)
+      assert.equal(calls.rendered[0].template, compiled || customTemplate)
+
+      if (broken) await assert.rejects(styles.tryTemplate(customTemplate), {message: '[[fte:error.custom-template-broken]]'}, customTemplate)
+      else await styles.tryTemplate(customTemplate)
+    })
+  }
+})
+
+test('an old template with an extra end can\'t have many blocks', () => {
+  const extra = body => `<!-- END -->${body}`
+  assert.throws(() => styles.checkUserTemplate(extra('<!-- END -->'.repeat(30))), {message: '[[fte:error.custom-template-broken]]'})
+
+  assert.doesNotThrow(() => styles.checkUserTemplate(extra('<!-- IF carousel -->x<!-- END -->'.repeat(50) + '<!-- BEGIN topics -->x<!-- END topics -->')))
+  for (const block of ['<!-- IF carousel -->x<!-- END -->'.repeat(300), '<!-- BEGIN topics -->x<!-- END topics -->'.repeat(10)]) {
+    assert.doesNotThrow(() => styles.checkUserTemplate(block))
+    assert.throws(() => styles.checkUserTemplate(extra(block)), {message: '[[fte:error.custom-template-broken]]'})
+  }
+})
+
+test('a page whose template leaves too many tags open shows the default style', async () => {
+  const req = {app: {renderAsync: async template => template}}
+  const display = styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}<b>{topics.title}{{{ end }}}<p>open</p>'})
+  const page = html => withRender(() => html, async (calls) => {
+    page.html = await styles.render({req, uid: 0, topics: [], display})
+    page.sanitized = calls.sanitized.length
+  })
+
+  await page('<b>'.repeat(styles.TAG_DEPTH_MAX) + 'x')
+  assert.match(page.html, /^<div class="fte-custom"><b>/)
+  await page('<b>x</b>'.repeat(styles.TAG_DEPTH_MAX * 2))
+  assert.match(page.html, /^<div class="fte-custom"><b>/)
+  await page('<b>'.repeat(styles.TAG_DEPTH_MAX + 1) + 'x')
+  assert.equal(page.html, 'news-porta')
+  assert.equal(page.sanitized, 0)
+})
+
+test('a custom template with a mistake in a srcset shows the default style', async () => {
+  const req = {app: {renderAsync: async template => template}}
+  const display = {...styles.DEFAULTS, style: 'custom', customTemplate: 'x'}
+  const isShown = async (srcset) => {
+    let html
+    await withRender(() => `<img srcset="${srcset}">`, async (calls) => {
+      html = await styles.render({req, uid: 0, topics: [], display})
+      assert.equal(calls.sanitized.length, html === 'news-porta' ? 0 : 1, srcset)
+    })
+    return html !== 'news-porta'
+  }
+
+  const fine = [
+    '', '/a.png', '/a.png 480w, /b.png 800w', '/a.png 1x,/b.png 2.5x', ' /a.png .5x , ,/b.png\n1e2x, ', '/a.png 480w 200h',
+    'https://example.com/w_100,h_50/a.png 1x, https://example.com/b.png', '/a.png 100w, '.repeat(1000),
+    'https://example.com/1.23.45\u202fPM.png 1024w, /b\u00a01x',
+  ]
+  for (const srcset of fine) assert.equal(await isShown(srcset), true, srcset)
+
+  const mistakes = [
+    '/a.png 0w', '/a.png b', '/a.png 480w 2x', '/a.png 480W', '/a.png -1x', '/a.png (1x)', '/a.png 1x /b.png 2x',
+    '/a.png\u00a01x /b.png', '/a.png 1x\u00a0', `/a.png${','.repeat(10)}/b.png`, 'a'.repeat(20001),
+  ]
+  for (const srcset of mistakes) assert.equal(await isShown(srcset), false, srcset)
+})
+
+test('a custom template that takes too long to sanitize shows the default style', async () => {
+  const Posts = require.main.require('./src/posts')
+  const req = {app: {renderAsync: async template => template}}
+  const display = {...styles.DEFAULTS, style: 'custom', customTemplate: 'x'}
+  const render = () => styles.render({req, uid: 0, topics: [], display})
+
+  await withRender(() => '<p>x</p>', async () => {
+    Posts.sanitize = () => { for (;;); }
+    assert.equal(await render(), 'news-porta')
+    // It works again right after, and other errors aren't hidden.
+    Posts.sanitize = html => html
+    assert.equal(await render(), inCustom('<p>x</p>'))
+    Posts.sanitize = () => { throw new Error('broken') }
+    await assert.rejects(render(), {message: 'broken'})
+  })
+})
+
+test('a custom template can\'t hide tags from the check with a CDATA section', async () => {
+  await withRender(() => '<![CDATA[>x', async (calls) => {
+    await styles.render({req: {}, uid: 0, topics: [], display: {...styles.DEFAULTS, style: 'custom', customTemplate: 'x'}})
+    assert.deepEqual(calls.sanitized, ['<!&#91;CDATA[>x'])
+  })
+})
+
+test('a custom template can tell whether the list\'s Carousel setting is on', async () => {
+  const req = {app: {renderAsync: async template => template}}
+  for (const carousel of [true, false]) {
+    await withRender(data => String(data.carousel), async () => {
+      const display = {...styles.DEFAULTS, style: 'custom', customTemplate: '{{{ if carousel }}}a{{{ end }}}', carousel}
+      assert.equal(await styles.render({req, uid: 0, topics: [], display}), inCustom(String(carousel)))
+    })
+  }
+})
+
+test('the theme\'s topic list in a widget doesn\'t have the names NodeBB looks up on the whole page', async () => {
+  const list = '<ul component="category"><li component="category/topic" data-tid="1"><span component="topic/labels"><i component="topic/pinned"></i></span>' +
+    '<b title="a > b" component="topic/post-count">2</b><p>component="category"</p></li></ul>'
+  const req = {app: {renderAsync: async () => list}}
+  const render = data => styles.render({req, uid: 0, topics: [], display: {...styles.DEFAULTS, style: 'category'}, data})
+
+  assert.equal(await render({isPage: true}), list)
+  assert.equal(await render(), '<ul component="fte/category"><li component="fte/category/topic" data-tid="1"><span component="fte/topic/labels"><i component="topic/pinned"></i></span>' +
+    '<b title="a > b" component="fte/topic/post-count">2</b><p>component="category"</p></li></ul>')
+})
+
+test('a custom template that breaks when it runs is refused, and an old one shows the default style', async () => {
+  const customTemplate = '{{{ each topics }}}{topics.title}{{{ end }}}{{{ if @first }}}<hr>{{{ end }}}'
+  // Only breaks with topics.
+  const render = data => {
+    if (data.topics.length) throw new Error('index is not defined')
+    return ''
+  }
+  await withRender(render, async () => {
+    await assert.rejects(styles.tryTemplate(customTemplate), {message: '[[fte:error.custom-template-broken]]'})
+
+    const req = {app: {renderAsync: async template => template}}
+    const topics = [{tid: 1, title: 'A', post: {content: '<p>c</p>', pid: 3}}]
+    assert.equal(await styles.render({req, uid: 0, topics, display: styles.getDisplay({style: 'custom', customTemplate})}), 'news-porta')
+  })
+  await withRender(() => '', async (calls) => {
+    await styles.tryTemplate(customTemplate)
+    const {topics} = calls.rendered.at(-1).data
+    assert.equal(topics.length, 3)
+    assert.equal(topics[0].category.name, '1')
+    assert.equal(topics[0].post.content, '1')
   })
 })
 

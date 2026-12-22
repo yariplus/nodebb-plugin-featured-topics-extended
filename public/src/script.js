@@ -52,14 +52,15 @@ function updateVotes ($box, {votes, upvote, downvote}) {
 }
 
 // The List widget uses the theme's topic list, which has nowhere to put the
-// voting buttons, so move each one into its topic's row.
+// voting buttons, so move each one into its topic's row. In a widget, the
+// components have fte/ in front of their name (see renameComponents in styles.js).
 function placeListVotes () {
   $('[data-widget="featuredTopicsExList"]').each((i, widget) => {
     $(widget).find('[component="fte/list-votes"] [component="fte/votes"]').each((j, box) => {
-      const $row = $(widget).find(`[component="category/topic"][data-tid="${$(box).attr('data-tid')}"]`).first()
+      const $row = $(widget).find(`[component$="category/topic"][data-tid="${$(box).attr('data-tid')}"]`).first()
       if (!$row.length) return
 
-      const $labels = $row.find('[component="topic/labels"]').first()
+      const $labels = $row.find('[component$="topic/labels"]').first()
       $(box).addClass('me-2').prependTo($labels.length ? $labels : $row)
     })
   })
@@ -76,6 +77,12 @@ function slidesPerView (el) {
   const {width} = ($(el).closest('.fte-scout').get(0) || el).getBoundingClientRect()
   return width >= 700 ? 3 : width >= 480 ? 2 : 1
 }
+
+// Marks a carousel that isn't a flex box or grid, for glide.scss. That can
+// change with the window's width.
+const markBlock = el => $(el).toggleClass('fte-carousel-block', getComputedStyle(el).display === 'block')
+
+const isRtl = () => document.documentElement.getAttribute('data-dir') === 'rtl'
 
 // A carousel's own slides, without the copies Glide adds to go round.
 const slidesOf = el => $(el).find('.glide__slide').not('.glide__slide--clone')
@@ -96,7 +103,7 @@ async function mountGlide (el, startAt = 0) {
   el.fteFocused = null
 
   if (!still) {
-    const rtl = document.documentElement.getAttribute('data-dir') === 'rtl'
+    const rtl = isRtl()
     // In a right-to-left language NodeBB's stylesheet puts the arrow for the
     // previous topic on the right, but Glide always takes < as the left one.
     $(el).find('.glide__arrow--prev').attr('data-glide-dir', rtl ? '>' : '<')
@@ -178,12 +185,13 @@ async function setupLayouts ($root) {
   const Masonry = await app.require('masonry')
 
   $root.find(GRIDS).each((i, el) => {
-    if (!Masonry.data(el)) new Masonry(el)
+    if (!Masonry.data(el)) new Masonry(el, {originLeft: !isRtl()})
   })
   $root.find(CAROUSELS).each((i, el) => {
     // A template can have an unfinished carousel, which Glide can't start.
     if (el.fteCarousel || !$(el).find('[data-glide-el="track"] > .glide__slides').length) return
     el.fteCarousel = true
+    markBlock(el)
     keepInPlace(el)
     mountGlide(el)
   })
@@ -200,6 +208,7 @@ const fteSizes = new ResizeObserver(() => {
   fteResized = setTimeout(async () => {
     markNarrow($(document))
     $(CAROUSELS).each((i, el) => {
+      markBlock(el)
       if (!el.ftePerView || !el.offsetWidth) return
       if (el.ftePerView !== slidesPerView(el)) mountGlide(el, el.fteGlide ? el.fteGlide.index : 0)
       // Glide only fits its slides again itself when the window is resized.

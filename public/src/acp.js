@@ -248,10 +248,10 @@
     // With nothing saved yet, start with every topic ticked.
     const ticked = topic => !saved.length || picked.has(String(topic.tid))
 
-    const [help, empty, up, down, drag, title, expired, deleted, deletedTopic, none] = await Promise.all([
+    const [help, empty, up, down, drag, title, expired, deleted, scheduled, deletedTopic, none] = await Promise.all([
       tx('fte:acp.widget.topic-order-help'), tx('fte:no-topics'), tx('fte:move-up'),
       tx('fte:move-down'), tx('fte:drag-to-reorder'), tx('fte:acp.widget.topic-order'),
-      tx('fte:expired'), tx('fte:deleted'), tx('fte:deleted-topic'), tx('fte:acp.widget.topic-order-none'),
+      tx('fte:expired'), tx('fte:deleted'), tx('topic:scheduled'), tx('fte:deleted-topic'), tx('fte:acp.widget.topic-order-none'),
     ])
 
     const $list = $('<ul class="list-group fte-sort-featured">')
@@ -265,6 +265,7 @@
           ' ',
           // The widget leaves these out for now, even when they're ticked.
           topic.deleted ? $('<span class="badge text-bg-danger me-1">').text(deleted) : '',
+          topic.scheduled ? $('<span class="badge text-bg-info me-1">').text(scheduled) : '',
           topic.expired ? $('<span class="badge text-bg-secondary me-1">').text(expired) : '',
           $('<small class="text-muted text-nowrap timeago">').attr('title', topic.timestampISO || '')
         ),
@@ -320,13 +321,17 @@
     if (data.url.match('admin/extend/widgets')) {
       $('.widget-area').on('mouseup', '> .card > .card-header', function () { init($(this).parent()) })
 
-      // A widget copied with Clone from can show up already open. Set it up
-      // before any click or keypress reaches its controls, otherwise the
+      // A widget copied with Clone from can show up already open. It has to be
+      // set up before any click or keypress reaches its controls, otherwise the
       // copied handlers would still change the original widget.
-      $('.widget-area').on('mousedown focusin', '> .widget-panel', function () {
+      const setUpCopy = function () {
         const panel = $(this)
         if (!this.fteReady && panel.find('.fte-list-group').children().length) init(panel)
-      })
+      }
+      $('.widget-area').on('mousedown focusin', '> .widget-panel', setUpCopy)
+
+      // Core also opens a widget when a container is dropped on it.
+      $('.widget-area').on('drop', '> .widget-panel', function () { init($(this)) })
 
       $('.widget-area').on('click', '.fte-topics-sort', function () {
         openOnce(() => resort($(this).closest('.widget-panel')))
@@ -339,6 +344,8 @@
         $('.widget-area [data-widget="featuredTopicsEx"] select').each((i, select) => {
           Array.from(select.options).forEach(option => option.toggleAttribute('selected', option.selected))
         })
+        // Once core has added the copies.
+        setTimeout(() => $('.widget-area > .widget-panel').each(setUpCopy))
       }, true))
     }
   })

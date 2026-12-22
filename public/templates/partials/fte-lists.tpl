@@ -13,6 +13,7 @@
       <div class="col-md-6 fte-lists-recent-head">{{tx("fte:lists-newest")}}</div>
     </div>
     <ul class="list-group list-group-flush">
+      {{{ if !lists.length }}}<li class="list-group-item text-muted">{{tx("fte:lists-none")}}</li>{{{ end }}}
       {{{ each lists }}}
       <li class="list-group-item fte-lists-row position-relative py-3">
         <div class="row g-3">
