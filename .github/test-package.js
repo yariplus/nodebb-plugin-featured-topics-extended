@@ -80,7 +80,7 @@ const checkLog = (text, when) => {
 }
 
 const emptyRedis = () => new Promise((resolve, reject) => {
-  const socket = net.connect(redisPort, '127.0.0.1', () => socket.end(`SELECT ${redisDatabase}\r\nFLUSHDB\r\nQUIT\r\n`))
+  const socket = net.connect(redisPort, '127.0.0.1', () => socket.write(`SELECT ${redisDatabase}\r\nFLUSHDB\r\nQUIT\r\n`))
   let reply = ''
   socket.on('data', data => { reply += data })
   socket.on('error', reject)
