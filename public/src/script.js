@@ -149,7 +149,10 @@ const fteSizes = new ResizeObserver(() => {
   fteResized = setTimeout(async () => {
     markNarrow($(document))
     $(CAROUSELS).each((i, el) => {
-      if (el.ftePerView && el.offsetWidth && el.ftePerView !== slidesPerView(el)) mountGlide(el, el.fteGlide ? el.fteGlide.index : 0)
+      if (!el.ftePerView || !el.offsetWidth) return
+      if (el.ftePerView !== slidesPerView(el)) mountGlide(el, el.fteGlide ? el.fteGlide.index : 0)
+      // Glide only fits its slides again itself when the window is resized.
+      else if (el.fteGlide) el.fteGlide.update()
     })
 
     const Masonry = await app.require('masonry')

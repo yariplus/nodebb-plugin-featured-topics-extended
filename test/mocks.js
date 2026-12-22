@@ -191,7 +191,7 @@ const stubs = {
     isUUID: value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value),
   },
   './src/slugify': value => String(value).toLowerCase().trim()
-    .replace(/[^\w\s-]/g, '').replace(/[\s_]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''),
+    .replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''),
   './src/database': db,
   './src/topics': Topics,
   './src/categories': Categories,

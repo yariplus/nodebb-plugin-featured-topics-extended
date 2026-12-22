@@ -77,6 +77,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
       // The list's saved value, to put back if a change fails to save.
       let saved = cids.map(String)
+      // What was sent last, since the next change can come before the reply.
+      let sent = saved
 
       categoryFilter.init($dropdown, {
         selectedCids: saved.slice(),
@@ -93,7 +95,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
           const autoFeature = selectedCids.join(',')
           const picked = selectedCids.map(String)
 
-          socket.emit('plugins.FeaturedTopicsExtended.setAutoFeature', {theirid, slug, autoFeature, was: saved.join(',')}, (err, now) => {
+          socket.emit('plugins.FeaturedTopicsExtended.setAutoFeature', {theirid, slug, autoFeature, was: sent.join(',')}, (err, now) => {
             if (err) {
               // Core's dropdown treats the current selection as its starting
               // point, so rebuild it with the saved categories checked.
@@ -103,13 +105,15 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
             alerts.success('[[fte:autofeature-categories-saved]]')
 
+            saved = now
+            if (sent !== picked) return
+
             // Someone else changed this list's categories too, so rebuild the
             // dropdown with theirs.
             if (!sameValues(now, picked)) return isShown(slug) && showAutoFeature(slug, now)
-
-            saved = now
             labelAutoFeature($dropdown, now)
           })
+          sent = picked
         },
       })
     }
@@ -149,6 +153,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
       let saved = tags.slice()
       let selected = tags.slice()
+      // What was sent last, since the next change can come before the reply.
+      let sent = saved
 
       const html = await app.parseAndTranslate('partials/tags/filter-dropdown-left', {tagItems: []})
       if (slug !== shownSlug) return
@@ -206,9 +212,10 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       })
 
       $dropdown.on('hidden.bs.dropdown', () => {
-        if (sameValues(selected, saved)) return
+        if (sameValues(selected, sent)) return
+        const picked = selected.slice()
 
-        socket.emit('plugins.FeaturedTopicsExtended.setAutoFeatureTags', {theirid, slug, tags: selected.join(','), was: saved.join(',')}, (err, cleaned) => {
+        socket.emit('plugins.FeaturedTopicsExtended.setAutoFeatureTags', {theirid, slug, tags: picked.join(','), was: sent.join(',')}, (err, cleaned) => {
           if (err) {
             // Show the tags that are still saved again.
             if (isShown(slug)) showTags(slug, saved)
@@ -218,10 +225,15 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
           // Use what the server sent back. It cleans tags the same way NodeBB
           // does, and keeps the ones someone else added in the meantime.
           saved = cleaned.slice()
-          selected = cleaned.slice()
-          labelTags($dropdown, saved)
           alerts.success('[[fte:autofeature-tags-saved]]')
+          if (sent !== picked) return
+
+          // Keep what was ticked or unticked since then.
+          if (sameValues(selected, picked)) selected = saved.slice()
+          sent = saved
+          labelTags($dropdown, saved)
         })
+        sent = picked
       })
     }
 

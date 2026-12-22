@@ -1254,3 +1254,12 @@ test('a list left half made when NodeBB stopped can be made again', async () => 
   assert.deepEqual(await featured.createList(1, 'Picks'), {name: 'Picks', slug: 'picks'})
   await assert.rejects(featured.createList(1, 'picks!'), /list-name-taken/)
 })
+
+test('a list name that means something else to the database is refused', async () => {
+  await db.setObjectField('fte:0:lists:slugs', '_key', 'fte:0:lists:slugs')
+
+  for (const name of ['_key', '_id', '__proto__']) {
+    await assert.rejects(featured.createList(0, name), /list-name-taken/, name)
+    assert.equal(await featured.getListNameBySlug(0, name), null, name)
+  }
+})
