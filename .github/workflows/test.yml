@@ -23,3 +23,5 @@ jobs:
           package-manager-cache: false
 
       - run: npm test
+
+      - run: node .github/check-package.js
