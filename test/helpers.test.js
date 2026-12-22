@@ -49,6 +49,15 @@ test('clipChars counts only the visible text, not the markup', () => {
   assert.equal(helpers.clipChars(html, 40), html)
 })
 
+test('clipChars takes HTML it cannot clip', () => {
+  // The sanitizer writes these with a closing tag.
+  assert.equal(helpers.clipChars('<p>averyvery<wbr></wbr>longword</p>', 100), '<p>averyvery<wbr>longword</p>')
+  assert.equal(helpers.clipChars('<picture><source srcset="a.webp"></source><img src="a.png"></picture> <p>nice and long</p>', 8), '<picture><source srcset="a.webp"><img src="a.png"></picture> <p>ni...</p>')
+  assert.equal(helpers.clipChars('<p>one <!-- never closed</p>', 100), '<p>one ')
+  // Broken by another plugin, say.
+  assert.equal(helpers.clipChars('<p>one <b>two</p></b>', 100), '<p>one <b>two</p></b>')
+})
+
 test('clipChars clips the text and closes the tags left open', () => {
   const clipped = helpers.clipChars('<p>Hello <strong>bold words here</strong> and more text after them.</p>', 15)
 

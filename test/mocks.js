@@ -104,6 +104,8 @@ const Topics = {
   // Like NodeBB, the whole post, with everything stored on it. A topic can
   // have its own `post` fields.
   getMainPost: async (tid) => ({pid: tid, content: `Post of topic ${tid}`, ...topics.get(String(tid))?.post}),
+  // Who posted in a topic.
+  getUids: async tid => topics.get(String(tid))?.posters || [],
   getTopicTags: async tid => topics.get(String(tid))?.tags || [],
   filterNotIgnoredTids: async (tids, uid) => tids.filter(tid => !ignored.tids.has(`${uid}:${tid}`)),
 }
@@ -216,6 +218,7 @@ const stubs = {
   },
   './src/utils': {
     decodeHTMLEntities: require('./nodebb').decodeHTMLEntities,
+    isNumber: value => /^-?\d+$/.test(String(value)),
     // A short form of NodeBB's tag cleaning: lower case, trimmed.
     cleanUpTag: (tag, maxLength) => String(tag || '').trim().toLowerCase().slice(0, maxLength || 15),
   },

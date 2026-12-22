@@ -77,6 +77,8 @@ function slidesPerView (el) {
   return width >= 700 ? 3 : width >= 480 ? 2 : 1
 }
 
+const isRtl = () => document.documentElement.getAttribute('data-dir') === 'rtl'
+
 // A carousel's own slides, without the copies Glide adds to go round.
 const slidesOf = el => $(el).find('.glide__slide').not('.glide__slide--clone')
 
@@ -96,7 +98,7 @@ async function mountGlide (el, startAt = 0) {
   el.fteFocused = null
 
   if (!still) {
-    const rtl = document.documentElement.getAttribute('data-dir') === 'rtl'
+    const rtl = isRtl()
     // In a right-to-left language NodeBB's stylesheet puts the arrow for the
     // previous topic on the right, but Glide always takes < as the left one.
     $(el).find('.glide__arrow--prev').attr('data-glide-dir', rtl ? '>' : '<')
@@ -178,7 +180,7 @@ async function setupLayouts ($root) {
   const Masonry = await app.require('masonry')
 
   $root.find(GRIDS).each((i, el) => {
-    if (!Masonry.data(el)) new Masonry(el)
+    if (!Masonry.data(el)) new Masonry(el, {originLeft: !isRtl()})
   })
   $root.find(CAROUSELS).each((i, el) => {
     // A template can have an unfinished carousel, which Glide can't start.

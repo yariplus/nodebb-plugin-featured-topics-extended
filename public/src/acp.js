@@ -328,6 +328,9 @@
         if (!this.fteReady && panel.find('.fte-list-group').children().length) init(panel)
       })
 
+      // Core also opens a widget when a container is dropped on it.
+      $('.widget-area').on('drop', '> .widget-panel', function () { init($(this)) })
+
       $('.widget-area').on('click', '.fte-topics-sort', function () {
         openOnce(() => resort($(this).closest('.widget-panel')))
       })

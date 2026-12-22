@@ -543,6 +543,29 @@ test('a custom template that renders far too much shows the default style', asyn
   })
 })
 
+test('a custom template that breaks when it runs is refused, and an old one shows the default style', async () => {
+  const customTemplate = '{{{ each topics }}}{topics.title}{{{ end }}}{{{ if @first }}}<hr>{{{ end }}}'
+  // Only breaks with topics.
+  const render = data => {
+    if (data.topics.length) throw new Error('index is not defined')
+    return ''
+  }
+  await withRender(render, async () => {
+    await assert.rejects(styles.tryTemplate(customTemplate), {message: '[[fte:error.custom-template-broken]]'})
+
+    const req = {app: {renderAsync: async template => template}}
+    const topics = [{tid: 1, title: 'A', post: {content: '<p>c</p>', pid: 3}}]
+    assert.equal(await styles.render({req, uid: 0, topics, display: styles.getDisplay({style: 'custom', customTemplate})}), 'news-porta')
+  })
+  await withRender(() => '', async (calls) => {
+    await styles.tryTemplate(customTemplate)
+    const {topics} = calls.rendered.at(-1).data
+    assert.equal(topics.length, 3)
+    assert.equal(topics[0].category.name, '1')
+    assert.equal(topics[0].post.content, '1')
+  })
+})
+
 test('a custom template\'s text is not translated', async () => {
   await withRender(() => '<p>[[global:home]] and [[fte:x, y]]</p>', async () => {
     const display = styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}{topics.title}{{{ end }}}<p>tx</p>'})
