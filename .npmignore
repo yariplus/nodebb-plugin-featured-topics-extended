@@ -1,14 +1,11 @@
-# Source
-src/
-
 # Tests
-test/
+/test/
 
 # Dot Files
 .*
 
 # Coverage
-coverage
+/coverage
 .nyc_output
 
 # Bashisms
