@@ -12,6 +12,13 @@
   overflow: hidden;
 }
 
+// Keeps what's next to the carousel in a custom template above or below it when
+// the widget is in a flex box or grid, like Harmony's Brand Header.
+.fte-custom:has(.glide) {
+  display: block;
+  width: 100%;
+}
+
 // The track takes all the space there is in a flex box too. A template can
 // give it another width with any class, like Bootstrap's col-8, since :where
 // doesn't count.

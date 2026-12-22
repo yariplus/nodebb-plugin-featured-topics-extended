@@ -1279,7 +1279,7 @@ test('nothing else NodeBB took from a deleted first post is shown', async () => 
   const post = {pid: 9, content: 'Secret', uploads: ['files/secret.png'], attachments: ['abc'], deleted: 1}
   const thumbs = () => [{path: 'files/own.png', url: '/own.png'}, {path: 'files/secret.png', url: '/secret.png'}]
   Topics.add({tid: 1, timestamp: 1000, thumbs: thumbs(), teaser: {pid: 9, content: 'Secret'}, post})
-  Topics.add({tid: 2, timestamp: 2000, thumbs: thumbs(), teaser: {pid: 9, content: 'Shown'}, post: {...post, content: 'Shown', deleted: 0}})
+  Topics.add({tid: 2, timestamp: 2000, thumbs: thumbs(), teaser: {pid: 10, content: 'Shown'}, post: {...post, pid: 10, content: 'Shown', deleted: 0}})
   await featured.createList(0, 'Picks')
   await featured.featureTopic(0, 1, 'picks')
   await featured.featureTopic(0, 2, 'picks')

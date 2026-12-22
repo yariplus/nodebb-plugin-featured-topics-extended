@@ -454,6 +454,12 @@
       white-space: nowrap;
       overflow: hidden;
 
+      // Some skins have their own color for headings, which can't be read on
+      // every category's background.
+      .h4 {
+        color: inherit;
+      }
+
       .description {
         width: 100%;
         text-overflow: ellipsis;

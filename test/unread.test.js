@@ -133,3 +133,15 @@ test('a user\'s Blog has an unread page before anything else made the list', asy
 
   assert.equal(rendered.topicCount, 0)
 })
+
+test('the text of a deleted post is not shown as a topic\'s teaser', async () => {
+  const topics = [
+    {tid: 1, teaser: {pid: 11, content: 'Secret'}, post: {pid: 11, deleted: 1}},
+    {tid: 2, teaser: {pid: 12, content: 'Shown'}, post: {pid: 12}},
+    {tid: 3, teaser: null},
+  ]
+  topics.slice(0, 2).forEach(topic => Topics.add({timestamp: 1000, ...topic}))
+
+  await featured.hideDeletedTeasers(topics)
+  assert.deepEqual(topics.map(topic => topic.teaser && topic.teaser.content), [null, 'Shown', null])
+})

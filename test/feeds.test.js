@@ -54,6 +54,22 @@ test('a user\'s blog has a feed before anything else made the list, also with ca
   assert.equal(await read(feeds.userListFeed, {params: {userslug: 'nobody'}}), null)
 })
 
+test('a list whose name ends in .rss keeps its page', async () => {
+  await featured.createList(3, 'Planet.rss')
+  await featured.createList(3, 'Moon')
+  const goesOn = async (listslug) => {
+    let went = false
+    const req = {uid: 3, params: {userslug: 'sam', listslug}, path: `/user/sam/featured/${listslug}.rss`}
+    const res = {type: () => res, set: () => res, send: () => {}}
+    await feeds.userListFeed(req, res, () => { went = true })
+    return went
+  }
+
+  assert.equal(await goesOn('planet'), true)
+  assert.equal(await goesOn('planet.rss'), false)
+  assert.equal(await goesOn('moon'), false)
+})
+
 test('a post with a content warning is folded up under it in the feed', async () => {
   await featured.createDefaultFeaturedList(0)
   Topics.add({tid: 1, slug: '1', timestamp: 1000, post: {content: 'Ending', contentWarning: 'Spoilers'}})
