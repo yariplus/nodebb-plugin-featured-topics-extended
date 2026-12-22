@@ -93,6 +93,7 @@ async function mountGlide (el, startAt = 0) {
   $(el).toggleClass('fte-carousel-still', still)
   el.ftePerView = perView
   el.fteGlide = null
+  el.fteFocused = null
 
   if (!still) {
     const rtl = document.documentElement.getAttribute('data-dir') === 'rtl'
@@ -103,10 +104,59 @@ async function mountGlide (el, startAt = 0) {
 
     // Glide's own arrow keys work wherever the user is typing, so they're off.
     const glide = new Glide(el, {type: 'carousel', gap: 0, perView, startAt, direction: rtl ? 'rtl' : 'ltr', keyboard: false})
-    glide.on('run.after', () => $(el).trigger('fte:slide'))
+    glide.on('run.after', () => {
+      $(el).trigger('fte:slide')
+      // Glide can only slide again after this event.
+      setTimeout(() => showFocusedSlide(el))
+    })
     el.fteGlide = glide.mount()
+    // Glide makes new copies when it's updated. This comes after its own
+    // handler for that, since it's added later.
+    glide.on('update', () => skipCopies(el))
+    skipCopies(el)
   }
   $(el).trigger('fte:slide')
+}
+
+// Keeps the keyboard and screen readers off the copies of slides, which are
+// the same topics again. They can still be clicked.
+function skipCopies (el) {
+  $(el).find('.glide__slide--clone').attr('aria-hidden', 'true').find('a, button').attr('tabindex', '-1')
+}
+
+// Goes to the slide that just got the focus, if it isn't showing. Glide ignores
+// this while it's still sliding, so it's done again after every slide until
+// that one shows. After that it can be dragged away, even though a click or tap
+// on it gave it the focus.
+function showFocusedSlide (el) {
+  if (!el.fteGlide || !el.fteFocused) return
+  const index = el.fteFocused.contains(document.activeElement) ? slidesOf(el).index(el.fteFocused) : -1
+  const {index: first} = el.fteGlide
+  if (index === -1 || (index >= first && index < first + el.ftePerView)) el.fteFocused = null
+  else el.fteGlide.go(`=${index}`)
+}
+
+// The browser scrolls to a link that gets the focus, or to text it finds in the
+// page, which moves the slides away from where Glide thinks they are. Undo
+// that, and let Glide go there.
+function keepInPlace (el) {
+  const track = el.querySelector('[data-glide-el="track"]')
+
+  el.addEventListener('focusin', e => {
+    el.fteFocused = $(e.target).closest('.glide__slide').get(0)
+    showFocusedSlide(el)
+  })
+  // The track and the row of slides in it both hide what doesn't fit.
+  el.addEventListener('scroll', ({target}) => {
+    if ((target !== track && target !== track.firstElementChild) || !target.scrollLeft) return
+    const scrolled = Math.abs(target.scrollLeft)
+    target.scrollLeft = 0
+    if (!el.fteGlide || el.fteFocused) return
+
+    const $slides = slidesOf(el)
+    const by = Math.round(scrolled / $slides.outerWidth())
+    if (by) el.fteGlide.go(`=${(el.fteGlide.index + by) % $slides.length}`)
+  }, true)
 }
 
 // Porta and the theme's topic list need a different layout in a narrow place
@@ -134,6 +184,7 @@ async function setupLayouts ($root) {
     // A template can have an unfinished carousel, which Glide can't start.
     if (el.fteCarousel || !$(el).find('[data-glide-el="track"] > .glide__slides').length) return
     el.fteCarousel = true
+    keepInPlace(el)
     mountGlide(el)
   })
 
@@ -223,6 +274,8 @@ function setupInfiniteScroll () {
   if (!marker || !marker.dataset.next || !window.IntersectionObserver) return
 
   const $page = $(marker).parent()
+  // The topics on the page so far.
+  const shown = new Set((ajaxify.data.topics || []).map(topic => String(topic.tid)))
   let loading = false
   let failed = false
   let visible = false
@@ -237,6 +290,18 @@ function setupInfiniteScroll () {
     return !el.fteGlide || el.fteGlide.index + el.ftePerView * 2 >= slidesOf(el).length
   }
 
+  // Gets the next page, without the topics in `skip`.
+  async function getNext (skip = []) {
+    const {route, next, query} = marker.dataset
+    const params = new URLSearchParams(query)
+    if (skip.length) params.set('skip', skip.join(','))
+    const res = await fetch(`${config.relative_path}/api${route}${next}?${params}`, {credentials: 'same-origin'})
+    if (!res.ok) throw new Error(res.statusText)
+    const data = await res.json()
+    if (typeof data.featuredTemplate !== 'string' || !Array.isArray(data.topics)) throw new Error('No topics in the response.')
+    return data
+  }
+
   async function loadNext () {
     if (loading) return
     if (!marker.isConnected || !marker.dataset.next) return observer.disconnect()
@@ -249,10 +314,7 @@ function setupInfiniteScroll () {
     let inserted = false
     let nextpage
     try {
-      const res = await fetch(`${config.relative_path}/api${marker.dataset.route}${marker.dataset.next}`, {credentials: 'same-origin'})
-      if (!res.ok) throw new Error(res.statusText)
-      const data = await res.json()
-      if (typeof data.featuredTemplate !== 'string') throw new Error('No featuredTemplate in the response.')
+      const data = await getNext()
       // The list got shorter in the meantime and no longer has that page, so
       // the server sent its last page instead, which is here already.
       const gone = String(data.page) !== marker.dataset.next
@@ -266,16 +328,23 @@ function setupInfiniteScroll () {
         const $new = $('<div>').html(data.featuredTemplate)
         const $newItems = $new.find(items).first()
         const $items = $page.find(items).first()
-        inserted = true
+        const tids = data.topics.map(topic => String(topic.tid))
         if ($newItems.length && $items.length) {
+          inserted = true
           // Category's voting buttons sit outside the list until placeListVotes
           // moves them. Topics that are here already have theirs.
           const $votes = withoutRepeats($new.find('[data-fte-list] [component="fte/list-votes"]').children(), $items.children())
           await appendItems($items, $newItems)
           $page.find('[data-fte-list] [component="fte/list-votes"]').first().append($votes)
         } else {
-          $(marker).before($new.children())
+          // There's no telling which part of a custom template is which topic,
+          // so ask for the page again without the topics that are here already.
+          const repeats = tids.filter(tid => shown.has(tid))
+          const html = repeats.length ? (await getNext(repeats)).featuredTemplate : data.featuredTemplate
+          inserted = true
+          if (repeats.length < tids.length) $(marker).before($('<div>').html(html).children())
         }
+        tids.forEach(tid => shown.add(tid))
         $page.find('.timeago').timeago()
         placeListVotes()
         // Widgets between the new topics can have layouts of their own.

@@ -940,6 +940,33 @@ test('a full user list refuses topics added by hand, and auto-feature drops the 
   assert.equal(await db.exists('fte:1:list:Picks:unfeatured'), false)
 })
 
+test('topics auto-featured at the same time push only as many old ones off a full list', async () => {
+  const max = featured.USER_LIST_TOPICS_MAX
+  await featured.createList(1, 'Picks')
+  for (let tid = 1; tid <= max + 10; tid++) Topics.add({tid, timestamp: 1000 + tid})
+  for (let tid = 1; tid <= max; tid++) await featured.featureTopic(1, tid, 'picks')
+
+  // Each read of a list's topics takes a bit longer than the one before it, so
+  // some of them come after another feature already took topics off.
+  const reads = ['getSortedSetRange', 'getSortedSetRevRange'].map(name => [name, db[name]])
+  let count = 0
+  reads.forEach(([name, read]) => {
+    db[name] = async (...args) => {
+      for (let i = count++; i > 0; i--) await new Promise(setImmediate)
+      return await read(...args)
+    }
+  })
+  try {
+    await Promise.all(Array.from({length: 10}, (_, i) => featured.autoFeatureTopic(1, max + 1 + i, 'Picks')))
+  } finally {
+    reads.forEach(([name, read]) => { db[name] = read })
+  }
+
+  assert.equal(await db.sortedSetCard('fte:1:list:Picks:tids'), max)
+  assert.equal(await db.isSortedSetMember('fte:1:list:Picks:tids', 10), false)
+  assert.equal(await db.isSortedSetMember('fte:1:list:Picks:tids', 11), true)
+})
+
 test('the ACP sets the user list topic limit, within bounds', async () => {
   const settings = lib('settings')
   const set = async value => {
@@ -1025,6 +1052,43 @@ test('list creates sent at the same time run one at a time, and leave no lock', 
   await assert.rejects(featured.createList(1, 'One'), {message: '[[fte:error.list-name-taken]]'})
   assert.equal(await db.exists(featured.LOCKS), false)
   await featured.createList(1, 'Three')
+})
+
+test('a lock left behind by a database failure is taken over after a while, by one create', async (t) => {
+  const {deleteObjectFields, setObjectField} = db
+  t.mock.timers.enable({apis: ['Date'], now: 1e12})
+
+  // The list is made, but clearing the lock fails.
+  db.deleteObjectFields = async (key, ...args) => {
+    if (key === featured.LOCKS) throw new Error('down')
+    return await deleteObjectFields(key, ...args)
+  }
+  try {
+    assert.equal((await featured.createList(1, 'One')).slug, 'one')
+  } finally {
+    db.deleteObjectFields = deleteObjectFields
+  }
+  await assert.rejects(featured.createList(1, 'Two'), {message: '[[fte:error.lists-busy]]'})
+  t.mock.timers.tick(31 * 1000)
+  const results = await Promise.allSettled(['Two', 'Two!', 'Two?'].map(name => featured.createList(1, name)))
+  assert.deepEqual(results.map(({value, reason}) => value ? value.slug : reason.message), ['two', '[[fte:error.lists-busy]]', '[[fte:error.lists-busy]]'])
+  assert.equal(await db.getObjectField(featured.LOCKS, 'lists:1'), null)
+  await featured.createList(1, 'Another')
+
+  // The database fails before the lock's time is saved.
+  db.setObjectField = async (key, field, value) => {
+    if (key === featured.LOCKS && field.endsWith(':since')) throw new Error('down')
+    return await setObjectField(key, field, value)
+  }
+  try {
+    await assert.rejects(featured.createList(1, 'Three'), {message: 'down'})
+  } finally {
+    db.setObjectField = setObjectField
+  }
+  await assert.rejects(featured.createList(1, 'Three'), {message: '[[fte:error.lists-busy]]'})
+  t.mock.timers.tick(31 * 1000)
+  await featured.createList(1, 'Three')
+  assert.equal(await db.getObjectField(featured.LOCKS, 'lists:1'), null)
 })
 
 test('the default list can be made by two page views at once', async () => {
@@ -1222,6 +1286,14 @@ test('only a slug itself finds a list, not something a database might take for o
   for (const slug of [['picks'], {picks: 1}, null, undefined, '', true]) assert.equal(await featured.getListNameBySlug(0, slug), null)
   assert.equal(await featured.getListNameBySlug(0, 'picks'), 'Picks')
   assert.equal(await featured.getListNameBySlug(0, 2024), '2024')
+})
+
+test('control characters are left out of names and descriptions, and find no list', async () => {
+  await featured.createList(1, 'My\u0000\n picks\u0007')
+  assert.equal(await featured.getListNameBySlug(1, 'my-picks'), 'My picks')
+  assert.equal(await featured.getListNameBySlug(1, 'my-picks\u0000'), null)
+  await assert.rejects(featured.createList(1, '\u0000 '), /list-name-empty/)
+  assert.equal(await featured.setListDescription(1, 'my-picks', ' One\u0000\n two '), 'One two')
 })
 
 test('a list whose slug would change if slugified again works everywhere', async () => {

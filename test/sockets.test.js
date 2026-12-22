@@ -214,6 +214,48 @@ test('changing auto-feature keeps what someone else changed in the meantime', as
   assert.deepEqual((await featured.getAutoFeatureTags(0, 'picks')).sort(), ['guide', 'tips'])
 })
 
+test('auto-feature changes sent at the same time are all kept', async () => {
+  globalMods.add(5)
+  for (const cid of [3, 4, 5, 6]) categories.add(cid)
+  await featured.createList(0, 'Picks')
+  await featured.setAutoFeature(0, 'picks', [3])
+  await featured.setAutoFeatureTags(0, 'picks', ['news'])
+
+  // Two editors that both showed 3, then a second change in the first one.
+  const setCids = (autoFeature, was) => sockets.setAutoFeature({uid: 5}, {theirid: 0, slug: 'picks', autoFeature, was})
+  await Promise.all([setCids('3,4', '3'), setCids('5', '3'), setCids('3,6', '3,4')])
+  assert.deepEqual(await featured.getAutoFeature(0, 'picks'), ['5', '6'])
+  // Ticked and right away unticked again.
+  await Promise.all([setCids('3,5,6', '5,6'), setCids('', '3')])
+  assert.deepEqual(await featured.getAutoFeature(0, 'picks'), ['5', '6'])
+  assert.deepEqual(await featured.getAutoFeatureLists(3, []), [])
+  assert.deepEqual(await featured.getAutoFeatureLists(6, []), ['0:Picks'])
+
+  const setTags = (tags, was) => sockets.setAutoFeatureTags({uid: 5}, {theirid: 0, slug: 'picks', tags, was})
+  await Promise.all([setTags('news,guide', 'news'), setTags('tips', 'news'), setTags('news', 'news,guide')])
+  assert.deepEqual(await featured.getAutoFeatureTags(0, 'picks'), ['tips'])
+})
+
+test('changes by two NodeBB processes at the same time are all kept', async () => {
+  await featured.createList(0, 'Picks')
+  await featured.setAutoFeature(0, 'picks', [3, 4])
+
+  await Promise.all([
+    featured.changeAutoFeature(0, 'picks', {add: ['5'], remove: ['3']}),
+    featured.changeAutoFeature(0, 'picks', {add: ['6']}),
+  ])
+  assert.deepEqual(await featured.getAutoFeature(0, 'picks'), ['4', '5', '6'])
+})
+
+test('a failed auto-feature change does not hold up the next one', async () => {
+  await withBlog()
+  const tags = Array.from({length: 51}, (_, i) => `tag${i}`).join(',')
+
+  const [failed, saved] = await Promise.allSettled([tags, 'guide'].map(tags => sockets.setAutoFeatureTags({uid: 1}, {theirid: 1, slug: 'blog', tags})))
+  assert.match(failed.reason.message, /autofeature-too-many-tags/)
+  assert.deepEqual(saved.value, ['guide'])
+})
+
 test('auto-feature tags are capped', async () => {
   await withBlog()
   const tags = n => Array.from({length: n}, (_, i) => `tag${i}`).join(',')
@@ -223,6 +265,11 @@ test('auto-feature tags are capped', async () => {
 
   // Duplicates count once.
   assert.equal((await sockets.setAutoFeatureTags({uid: 1}, {theirid: 1, slug: 'blog', tags: `${tags(50)},tag0,TAG1`})).length, 50)
+
+  // A list with more from before the limit can still have some taken off.
+  await featured.setAutoFeatureTags(1, 'blog', tags(60).split(','))
+  assert.equal((await sockets.setAutoFeatureTags({uid: 1}, {theirid: 1, slug: 'blog', tags: tags(55)})).length, 55)
+  await assert.rejects(sockets.setAutoFeatureTags({uid: 1}, {theirid: 1, slug: 'blog', tags: `${tags(54)},new`}), /autofeature-too-many-tags, 50/)
 })
 
 const DAY = 24 * 60 * 60 * 1000

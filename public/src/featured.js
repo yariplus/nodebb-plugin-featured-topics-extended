@@ -79,6 +79,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       let saved = cids.map(String)
       // What was sent last, since the next change can come before the reply.
       let sent = saved
+      // Whether the dropdown shows something else than what's saved.
+      let outdated = false
 
       categoryFilter.init($dropdown, {
         selectedCids: saved.slice(),
@@ -90,33 +92,40 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
         localOnly: true,
         updateButton: false,
         onHidden: ({changed, selectedCids}) => {
-          if (!changed) return
+          if (!changed) {
+            if (outdated && isShown(slug)) showAutoFeature(slug, saved)
+            return
+          }
 
           const autoFeature = selectedCids.join(',')
           const picked = selectedCids.map(String)
 
           socket.emit('plugins.FeaturedTopicsExtended.setAutoFeature', {theirid, slug, autoFeature, was: sent.join(',')}, (err, now) => {
             if (err) {
-              // Core's dropdown treats the current selection as its starting
-              // point, so rebuild it with the saved categories checked.
-              if (isShown(slug)) showAutoFeature(slug, saved)
-              return alerts.error(err.message)
+              alerts.error(err.message)
+            } else {
+              saved = now
+              alerts.success('[[fte:autofeature-categories-saved]]')
             }
 
-            alerts.success('[[fte:autofeature-categories-saved]]')
-
-            saved = now
+            // The reply to a later change has everything.
             if (sent !== picked) return
 
-            // Someone else changed this list's categories too, so rebuild the
-            // dropdown with theirs.
-            if (!sameValues(now, picked)) return isShown(slug) && showAutoFeature(slug, now)
-            labelAutoFeature($dropdown, now)
+            if (sameValues(saved, picked)) return labelAutoFeature($dropdown, saved)
+
+            // It wasn't saved, or someone else changed this list's categories
+            // too. Core's dropdown can't be given another selection, so make a
+            // new one, but not while it's being used.
+            if (isOpen($dropdown)) outdated = true
+            else if (isShown(slug)) showAutoFeature(slug, saved)
           })
           sent = picked
+          outdated = false
         },
       })
     }
+
+    const isOpen = $dropdown => $dropdown.find('.dropdown-toggle').hasClass('show')
 
     const sameValues = (a, b) => [...a].sort().join() === [...b].sort().join()
 
@@ -217,21 +226,23 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
         socket.emit('plugins.FeaturedTopicsExtended.setAutoFeatureTags', {theirid, slug, tags: picked.join(','), was: sent.join(',')}, (err, cleaned) => {
           if (err) {
-            // Show the tags that are still saved again.
-            if (isShown(slug)) showTags(slug, saved)
-            return alerts.error(err.message)
+            alerts.error(err.message)
+          } else {
+            // Use what the server sent back. It cleans tags the same way NodeBB
+            // does, and keeps the ones someone else added in the meantime.
+            saved = cleaned.slice()
+            alerts.success('[[fte:autofeature-tags-saved]]')
           }
 
-          // Use what the server sent back. It cleans tags the same way NodeBB
-          // does, and keeps the ones someone else added in the meantime.
-          saved = cleaned.slice()
-          alerts.success('[[fte:autofeature-tags-saved]]')
+          // The reply to a later change has everything.
           if (sent !== picked) return
 
           // Keep what was ticked or unticked since then.
-          if (sameValues(selected, picked)) selected = saved.slice()
+          selected = saved.filter(tag => selected.includes(tag) || !picked.includes(tag))
+            .concat(selected.filter(tag => !picked.includes(tag) && !saved.includes(tag)))
           sent = saved
           labelTags($dropdown, saved)
+          if (isOpen($dropdown)) load()
         })
         sent = picked
       })
@@ -617,16 +628,27 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       showView(list.slug)
     }
 
-    $select.change(() => {
+    // Everything below the list select belongs to the list that's shown. While
+    // another one loads it can't be used, or a change meant for the new list
+    // would be saved to the old one.
+    const setLoading = isLoading => {
+      loadingList = isLoading
+      $select.closest('.fte-editor-list').nextAll().prop('inert', isLoading)
+    }
+
+    let loadingList = false
+    const loadList = () => {
       const slug = $select.val()
       // Only show the reply for the most recent selection.
       const loading = ++loads
+      setLoading(true)
 
       socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug}, (err, data) => {
         if (loading !== loads) return
         if (err) {
           // The editor is still showing the previous list, so switch the select back to it.
           $select.val(shownSlug)
+          setLoading(false)
           return alerts.error(err.message)
         }
 
@@ -638,9 +660,16 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
           if (loading !== loads) return
           if (dragging) $rows.sortable('cancel')
           showRows(html)
+          setLoading(false)
         })
       })
-    })
+    }
+    $select.change(loadList)
+
+    // If the connection dropped before the answer came, it never will.
+    const retryLoad = () => { if (loadingList) loadList() }
+    $(window).on('action:reconnected', retryLoad)
+    $(window).one('action:ajaxify.start', () => $(window).off('action:reconnected', retryLoad))
 
     $editor.find('#fte-editor-list-description').change(function () {
       const slug = shownSlug

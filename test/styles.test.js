@@ -224,16 +224,58 @@ test('a topic cannot put in voting buttons or widgets by writing a marker', asyn
 
   await withVotes(async () => {
     await withRender(render, async () => {
-      const guess = `fte-votes-${'0'.repeat(32)}-0 fte-between-${'a'.repeat(32)}-0`
+      const guess = `fte-votes-${'0'.repeat(32)}-0- fte-between-${'a'.repeat(32)}-0-`
       const topics = [{tid: 1, title: 'A', post: {pid: 11, content: `<p>${guess}</p>`}}]
       const display = {...styles.DEFAULTS, style: 'custom', customTemplate: template, votes: true}
       const widgets = {contentbetween: [{html: '<script>ad()</script>'}]}
       const html = await styles.render({req: {}, uid: 1, topics, display, data: {widgets}})
 
-      assert.match(markers[0], /^fte-votes-[0-9a-f]{32}-0$/)
+      assert.match(markers[0], /^fte-votes-[0-9a-f]{32}-0-$/)
       assert.ok(!guess.includes(markers[0]))
       assert.equal(html, inCustom(`<p>${guess}</p><span component="fte/votes" data-tid="1"><button component="fte/vote" data-delta="1"></button></span>`))
     })
+  })
+})
+
+test('a digit right after the voting buttons in a custom template does not hide them', async () => {
+  await withVotes(async () => {
+    await withRender(({topics}) => topics.map(topic => topic.fteVotes + topic.postcount).join(''), async () => {
+      const topics = [{tid: 1, title: 'A', postcount: 7, post: {pid: 11, content: ''}}]
+      const display = {...styles.DEFAULTS, style: 'custom', customTemplate: '{{{ each topics }}}{{topics.fteVotes}}{topics.postcount}{{{ end }}}', votes: true}
+
+      assert.equal(await styles.render({req: {}, uid: 1, topics, display}),
+        inCustom('<span component="fte/votes" data-tid="1"><button component="fte/vote" data-delta="1"></button></span>7'))
+    })
+  })
+})
+
+// A post from another server with a content warning, and a normal one.
+const withWarning = () => [
+  {tid: 1, title: 'A', thumb: '/thumb.png', thumbs: [{url: '/thumb.png'}], post: {pid: 1, contentWarning: 'Spoilers &amp; <b>blood</b> [[global:home]]', content: `<p>${'x'.repeat(50)}</p><img src="/a.png">`}},
+  {tid: 2, title: 'B', post: {pid: 2, content: '<p>Fine</p><img src="/b.png">'}},
+]
+const FOLDED = '<details class="content-warning"><summary>Spoilers &amp; &lt;b&gt;blood&lt;/b&gt; &lsqb;&lsqb;global:home&rsqb;&rsqb;</summary>'
+
+test('a post with a content warning is folded up under it, and its picture is not shown', async () => {
+  let shown
+  const req = {app: {renderAsync: async (template, data) => { shown = data.topics; return '' }}}
+  await styles.render({req, uid: 0, topics: withWarning(), display: {...styles.DEFAULTS, excerpt: 10}})
+
+  assert.equal(shown[0].post.content, `${FOLDED}<p>${'x'.repeat(7)}...</p></details>`)
+  assert.equal(shown[0].imageurl, undefined)
+  assert.equal(shown[0].thumb, undefined)
+  assert.equal(shown[1].imageurl, '/b.png')
+  assert.doesNotMatch(shown[1].post.content, /details/)
+})
+
+test('a content warning stays in a custom template, though the sanitizer takes out such tags', async () => {
+  await withRender(({topics}) => topics.map(topic => `<div>${topic.post.content}</div>`).join(''), async (calls) => {
+    const display = {...styles.DEFAULTS, style: 'custom', customTemplate: '{{{ each topics }}}<div>{{topics.post.content}}</div>{{{ end }}}', excerpt: 0}
+    const html = await styles.render({req: {}, uid: 0, topics: withWarning(), display})
+
+    assert.doesNotMatch(calls.sanitized[0], /details|summary/)
+    assert.equal(html, inCustom(`<div>${FOLDED}<p>${'x'.repeat(50)}</p><img src="/a.png"></details></div><div><p>Fine</p><img src="/b.png"></div>`))
+    assert.equal(calls.rendered[0].data.topics[0].imageurl, undefined)
   })
 })
 
