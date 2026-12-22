@@ -75,6 +75,11 @@ test('a widget setting left at Default is the list\'s own', () => {
   // Each setting on its own.
   const mixed = styles.forWidget(list, {style: 'list', excerpt: '200', votes: ''})
   assert.deepEqual([mixed.style, mixed.excerpt, mixed.votes, mixed.carousel], ['scout', 200, true, true])
+
+  // The form hides the carousel setting at Default, so what it was before doesn't count.
+  assert.equal(styles.forWidget(list, {style: 'list', carousel: 'off'}).carousel, true)
+  assert.equal(styles.forWidget({...list, carousel: false}, {style: '', carousel: 'on'}).carousel, false)
+  assert.equal(styles.forWidget({...list, carousel: false}, {style: 'scout', carousel: 'on'}).carousel, true)
 })
 
 test('a widget shows its global list\'s custom template at Default, and has no Custom style of its own', () => {

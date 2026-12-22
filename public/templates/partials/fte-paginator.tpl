@@ -7,7 +7,7 @@
       <!-- ENDIF prevpage -->
 
       <!-- BEGIN pages -->
-      <a href="{config.relative_path}{featuredRoute}{pages.number}" class="btn <!-- IF pages.currentPage -->btn-primary<!-- ELSE -->btn-light border<!-- ENDIF pages.currentPage -->">{pages.number}</a>
+      <!-- IF pages.separator --><span class="px-1">&hellip;</span><!-- ELSE --><a href="{config.relative_path}{featuredRoute}{pages.number}" class="btn <!-- IF pages.currentPage -->btn-primary<!-- ELSE -->btn-light border<!-- ENDIF pages.currentPage -->">{pages.number}</a><!-- ENDIF pages.separator -->
       <!-- END pages -->
 
       <!-- IF nextpage -->

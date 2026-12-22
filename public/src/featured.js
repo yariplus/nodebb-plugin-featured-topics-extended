@@ -11,6 +11,18 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   // list is loading.
   const isShown = slug => slug === shownSlug && $('.fte-editor-list-select').val() === shownSlug
 
+  // Set while a dialog is being prepared, so a double click can't open two.
+  let openingDialog = false
+  const openDialog = async (open) => {
+    if (openingDialog || $('.bootbox').length) return
+    openingDialog = true
+    try {
+      await open()
+    } finally {
+      openingDialog = false
+    }
+  }
+
   // Blog is always public. Global lists use the access setting instead.
   const showPrivate = (slug, isPrivate) => {
     $('#fte-editor-list-private-group').toggleClass('d-none', slug === 'blog')
@@ -164,7 +176,11 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       if ([...selected].sort().join() === [...saved].sort().join()) return
 
       socket.emit('plugins.FeaturedTopicsExtended.setAutoFeatureTags', {theirid, slug, tags: selected.join(',')}, (err, cleaned) => {
-        if (err) return alerts.error(err.message)
+        if (err) {
+          // Show the tags that are still saved again.
+          if (isShown(slug)) showTags(theirid, slug, saved)
+          return alerts.error(err.message)
+        }
 
         // The server cleans tags the same way NodeBB does, so use what it sent back.
         saved = cleaned.slice()
@@ -230,14 +246,18 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   }
 
   // The editor shows the whole list in order, without pagination. Does
-  // nothing if a different list was picked in the meantime.
+  // nothing if a different list was picked in the meantime, or if the topics
+  // were asked for again and this reply is the older one.
+  let topicLoads = 0
   const showTopics = (theirid, slug) => {
+    const loading = ++topicLoads
+
     socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug}, (err, data) => {
-      if (!isShown(slug)) return
+      if (!isShown(slug) || loading !== topicLoads) return
       if (err) return alerts.error(err.message)
 
       app.parseAndTranslate('partials/fte-topic-list', {topics: data.topics, isSelf: ajaxify.data.isSelf}, html => {
-        if (!isShown(slug)) return
+        if (!isShown(slug) || loading !== topicLoads) return
         $('.fte-topic-list').html(html)
       })
     })
@@ -245,13 +265,24 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
   // Moves a topic and then reloads the list. The target is relative
   // ({after} or {before} a tid), so it still works if the list on screen
-  // is out of date.
+  // is out of date. Each move waits for the one before it, since every move
+  // counts on the order that one left, and the list reloads after the last.
+  // If a reply never comes (the connection dropped), carry on after a while.
+  let moving = Promise.resolve()
+  let moves = 0
   const moveTopic = (theirid, tid, where) => {
     const slug = shownSlug
 
-    socket.emit('plugins.FeaturedTopicsExtended.moveTopic', {theirid, slug, tid, ...where}, err => {
-      if (err) alerts.error(err.message)
-      showTopics(theirid, slug)
+    moves++
+    moving = moving.then(() => new Promise(resolve => {
+      const timer = setTimeout(resolve, 10000)
+      socket.emit('plugins.FeaturedTopicsExtended.moveTopic', {theirid, slug, tid, ...where}, err => {
+        clearTimeout(timer)
+        if (err) alerts.error(err.message)
+        resolve()
+      })
+    })).then(() => {
+      if (!--moves) showTopics(theirid, slug)
     })
   }
 
@@ -259,7 +290,8 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
   const showSort = sort => {
     const manual = sort === 'manual'
 
-    $('#fte-editor-list-sort').val(sort)
+    // Remember the saved value so we can put it back if a change fails to save.
+    $('#fte-editor-list-sort').val(sort).data('saved', sort)
     $('#fte-editor-topics').toggleClass('fte-manual', manual)
     // jQuery UI loads later, and setupReorder checks the class once it does.
     if ($.fn.sortable && $('.fte-topic-list').sortable('instance')) $('.fte-topic-list').sortable(manual ? 'enable' : 'disable')
@@ -270,7 +302,10 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       const slug = shownSlug
 
       socket.emit('plugins.FeaturedTopicsExtended.setListSort', {theirid, slug, sort: $(this).val()}, (err, saved) => {
-        if (err) return alerts.error(err.message)
+        if (err) {
+          if (isShown(slug)) $(this).val($(this).data('saved'))
+          return alerts.error(err.message)
+        }
 
         if (isShown(slug)) showSort(saved)
         showTopics(theirid, slug)
@@ -343,6 +378,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
   const setupDisplay = theirid => {
     const $display = $('#fte-editor-display')
+    let saves = 0
 
     setupPicks()
 
@@ -350,17 +386,20 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       const slug = shownSlug
       const field = $(this).attr('data-field')
       const value = $(this).is(':checkbox') ? $(this).is(':checked') : $(this).val()
+      // Only show the reply to the latest change. An older one doesn't have
+      // that change yet, and would undo it on the page.
+      const saving = ++saves
 
       socket.emit('plugins.FeaturedTopicsExtended.setListDisplay', {theirid, slug, display: {[field]: value}}, (err, saved) => {
         if (err) {
           alerts.error(err.message)
           // Reset the controls to the saved values.
           return socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopics', {theirid, slug}, (err, data) => {
-            if (!err && isShown(slug)) showDisplay(data.list.display)
+            if (!err && isShown(slug) && saving === saves) showDisplay(data.list.display)
           })
         }
 
-        if (isShown(slug)) showDisplay(saved)
+        if (isShown(slug) && saving === saves) showDisplay(saved)
         alerts.success('[[fte:display-saved]]')
       })
     })
@@ -384,8 +423,14 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       // happened.
       const $row = $(this).closest('tr')
       const up = $(this).hasClass('fte-move-up')
-      const other = (up ? $row.prev('tr') : $row.next('tr')).data('tid')
+      const $other = up ? $row.prev('tr') : $row.next('tr')
+      const other = $other.data('tid')
       if (other === undefined) return
+
+      // Move the row right away, so the next click moves it on from there.
+      if (up) $other.before($row)
+      else $other.after($row)
+      $(this).trigger('focus')
 
       moveTopic(theirid, $row.data('tid'), up ? {before: other} : {after: other})
     })
@@ -408,7 +453,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
   fte.setupEditor = (theirid) => {
     // Bootbox doesn't translate, so translate the text ourselves first.
-    $('#fte-editor-list-add').click(async () => {
+    $('#fte-editor-list-add').click(() => openDialog(async () => {
       // Longest name the server accepts (LIST_NAME_MAX in lib/featured.js).
       bootbox.prompt({title: await translator.translate('[[fte:create-list]]'), maxlength: 100, callback: list => {
         // Cancel returns null. The server validates the name and reports any problem.
@@ -432,9 +477,9 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
           $select.val(slug).change()
         })
       }})
-    })
+    }))
 
-    $('#fte-editor-list-delete').click(async () => {
+    $('#fte-editor-list-delete').click(() => openDialog(async () => {
       const slug = $('.fte-editor-list-select').val()
       // compile escapes the name, so it can't inject HTML or break the translation.
       const list = $('.fte-editor-list-select option:selected').text()
@@ -451,12 +496,14 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
           alerts.success(translator.compile('fte:list-deleted', list))
 
-          $('.fte-editor-list-select option:selected').remove()
-          $(`.fte-editor-list-select`).val($(`.fte-editor-list-select option`).first().val())
-          $(`.fte-editor-list-select`).change()
+          // Another list may have been selected while this one was being deleted.
+          const $select = $('.fte-editor-list-select')
+          const wasSelected = $select.val() === slug
+          $select.find('option').filter((i, option) => option.value === slug).remove()
+          if (wasSelected) $select.val($select.find('option').first().val()).change()
         })
       })
-    })
+    }))
 
     $('.fte-editor-list-select').change(function () {
       const slug = $(this).val()
@@ -493,11 +540,13 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
 
     $('#fte-editor-list-description').change(function () {
       const slug = shownSlug
+      const description = $(this).val()
 
-      socket.emit('plugins.FeaturedTopicsExtended.setListDescription', {theirid, slug, description: $(this).val()}, (err, saved) => {
+      socket.emit('plugins.FeaturedTopicsExtended.setListDescription', {theirid, slug, description}, (err, saved) => {
         if (err) return alerts.error(err.message)
 
-        if (isShown(slug)) $(this).val(saved)
+        // Leave it alone if more was typed in the meantime.
+        if (isShown(slug) && $(this).val() === description) $(this).val(saved)
         alerts.success('[[fte:list-description-saved]]')
       })
     })

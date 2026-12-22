@@ -1,3 +1,4 @@
+<div class="fte-scout">
 <div class="row fte-theme-scout" data-fte-items>
 
   <!-- IF carousel -->
@@ -10,7 +11,7 @@
         <!-- IF carousel -->
         <li class="glide__slide" tid="{topics.tid}">
         <!-- ELSE -->
-        <div class="col-6 col-sm-4" tid="{topics.tid}">
+        <div class="fte-scout-item" tid="{topics.tid}">
         <!-- END carousel -->
 
           <a href="{config.relative_path}/topic/{topics.slug}" class="scout-container">
@@ -51,4 +52,6 @@
   </div>
   <!-- END carousel -->
 
+</div>
+<!-- IF !topics.length --><p class="text-muted small mb-0">{{tx("fte:no-topics")}}</p><!-- ENDIF !topics.length -->
 </div>

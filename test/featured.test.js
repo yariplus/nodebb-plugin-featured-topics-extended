@@ -1,7 +1,7 @@
 const {test, beforeEach} = require('node:test')
 const assert = require('node:assert/strict')
 
-const {db, Topics, admins, users, unreadable, lib} = require('./mocks')
+const {db, Topics, admins, users, unreadable, ignored, languages, stubs, lib} = require('./mocks')
 const featured = lib('featured')
 
 const keys = () => [...db.dump().keys()].sort()
@@ -19,6 +19,9 @@ const createOldList = async (theirid, list, slug) => {
 beforeEach(() => {
   db.reset()
   Topics.reset()
+  unreadable.clear()
+  ignored.uids.clear()
+  languages.clear()
   // The users the tests use.
   users.clear()
   users.add(1)
@@ -1074,5 +1077,112 @@ test('guests get a list summary kept for a minute, signed in users a fresh one',
     assert.equal((await featured.getListSummary(0, 1, 'Cached')).topicCount, 2)
   } finally {
     Date.now = now
+  }
+})
+
+test('a deleted first post is not shown, and no post shows its author\'s IP address', async () => {
+  Topics.add({tid: 1, timestamp: 1000, post: {content: 'Secret', sourceContent: 'Secret', deleted: 1, ip: '192.0.2.1'}})
+  Topics.add({tid: 2, timestamp: 2000, post: {content: 'Hello', deleted: 0, ip: '192.0.2.2'}})
+  await featured.createList(0, 'Picks')
+  await featured.featureTopic(0, 1, 'Picks')
+  await featured.featureTopic(0, 2, 'Picks')
+
+  // Admins can still read the post in the topic itself.
+  admins.add(9)
+  for (const uid of [0, 1, 9]) {
+    for (const topics of [
+      await featured.getFeaturedTopics(uid, 0, 'Picks', 1, 10),
+      await featured.getWidgetTopics(uid, 0, 'picks', 10),
+      await featured.getPickedTopics(uid, 0, 'picks', ['2', '1']),
+    ]) {
+      assert.deepEqual(topics.map(topic => topic.post.content), ['Hello', '[[topic:post-is-deleted]]'])
+      assert.doesNotMatch(JSON.stringify(topics), /Secret|192\.0\.2/)
+    }
+  }
+  admins.clear()
+})
+
+test('topics by users the reader blocked are left out of pages, counts and widgets', async () => {
+  Topics.add({tid: 1, timestamp: 1000, uid: 7, postcount: 4})
+  Topics.add({tid: 2, timestamp: 2000, uid: 8, postcount: 2})
+  await featured.createList(0, 'Picks')
+  await featured.featureTopic(0, 1, 'Picks')
+  await featured.featureTopic(0, 2, 'Picks')
+  ignored.uids.add('1:7')
+
+  const page = await featured.getFeaturedPage(1, 0, 'Picks', 1, 10)
+  assert.deepEqual(page.topics.map(topic => topic.tid), [2])
+  assert.equal(page.count, 1)
+  assert.deepEqual((await featured.getWidgetTopics(1, 0, 'picks', 10)).map(topic => topic.tid), [2])
+  assert.equal((await featured.getFeaturedPage(2, 0, 'Picks', 1, 10)).count, 2)
+  assert.equal((await featured.getFeaturedPage(0, 0, 'Picks', 1, 10)).count, 2)
+})
+
+test('a page past the end is the last page where that is asked for', async () => {
+  for (let tid = 1; tid <= 5; tid++) Topics.add({tid, timestamp: tid * 1000})
+  await featured.createList(0, 'Picks')
+  for (let tid = 1; tid <= 5; tid++) await featured.featureTopic(0, tid, 'Picks')
+
+  const load = async (page, options) => {
+    const {page: loaded, topics} = await featured.getFeaturedPage(0, 0, 'Picks', page, 2, options)
+    return [loaded, topics.map(topic => topic.tid)]
+  }
+  assert.deepEqual(await load(99, {clamp: true}), [3, [1]])
+  assert.deepEqual(await load(-4, {clamp: true}), [1, [5, 4]])
+  assert.deepEqual(await load('x', {clamp: true}), [1, [5, 4]])
+  assert.deepEqual((await load(99))[1], [])
+
+  await featured.createList(0, 'Empty')
+  assert.equal((await featured.getFeaturedPage(0, 0, 'Empty', 7, 2, {clamp: true})).page, 1)
+})
+
+test('a widget\'s picked topics are kept in order, without those no longer on the list', async () => {
+  for (let tid = 1; tid <= 4; tid++) Topics.add({tid, timestamp: tid * 1000})
+  await featured.createList(0, 'Picks')
+  for (const tid of [1, 2, 3]) await featured.featureTopic(0, tid, 'Picks')
+  unreadable.add('2')
+
+  const picked = async uid => (await featured.getPickedTopics(uid, 0, 'picks', ['2', '4', '1', '3'])).map(topic => topic.tid)
+  assert.deepEqual(await picked(0), [1, 3])
+
+  await featured.unfeatureTopic(0, 1, 'picks')
+  assert.deepEqual(await picked(0), [3])
+  assert.deepEqual(await featured.getPickedTopics(0, 0, 'gone', ['1']), [])
+})
+
+test('a list being deleted while the lists are read is skipped', async () => {
+  await featured.createList(0, 'Picks')
+  await featured.createList(0, 'Gone')
+  await db.delete('fte:0:list:Gone')
+
+  assert.deepEqual((await featured.getFeaturedTopicsLists(0, 0)).map(list => list.name).sort(), ['News', 'Picks'])
+})
+
+test('names that are translation keys are shown in the reader\'s language', async () => {
+  const translator = stubs['./src/translator']
+  const translate = translator.translate
+  translator.translate = async (text, language) => `${language}:${text}`
+  try {
+    languages.set(1, 'de')
+    const user = {username: '[[global:former-user]]', displayname: '[[global:former-user]]'}
+    const category = {name: '[[category:uncategorized]]'}
+    Topics.add({tid: 1, timestamp: 1000, user, category, post: {user}})
+    Topics.add({tid: 2, timestamp: 2000, user: {username: 'sam', displayname: '[[x:y, z]]'}, category: {name: 'News'}})
+    await featured.createList(0, 'Picks')
+    await featured.featureTopic(0, 1, 'Picks')
+    await featured.featureTopic(0, 2, 'Picks')
+
+    const [named, former] = await featured.getFeaturedTopics(1, 0, 'Picks', 1, 10)
+    assert.equal(former.user.displayname, 'de:[[global:former-user]]')
+    assert.equal(former.post.user.username, 'de:[[global:former-user]]')
+    assert.equal(former.category.name, 'de:[[category:uncategorized]]')
+    // Anything a user could have typed is left alone.
+    assert.equal(named.user.displayname, '[[x:y, z]]')
+    assert.equal(named.category.name, 'News')
+    // Core may share these between topics, so they aren't changed in place.
+    assert.equal(category.name, '[[category:uncategorized]]')
+    assert.equal(user.username, '[[global:former-user]]')
+  } finally {
+    translator.translate = translate
   }
 })

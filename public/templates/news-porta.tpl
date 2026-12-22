@@ -34,7 +34,7 @@
         <div class="messageContent">
           <div class="postedBy">
             <strong>
-              <a href="<!-- IF topics.user.userslug -->{config.relative_path}/user/{topics.user.userslug}<!-- ELSE -->#<!-- ENDIF topics.user.userslug -->" itemprop="author" data-username="{topics.user.username}" data-uid="{topics.user.uid}">{topics.user.username}</a>
+              <a href="<!-- IF topics.user.userslug -->{config.relative_path}/user/{topics.user.userslug}<!-- ELSE -->#<!-- ENDIF topics.user.userslug -->" itemprop="author" data-username="{topics.user.username}" data-uid="{topics.user.uid}">{topics.user.displayname}</a>
             </strong>
 
             <span class="views">({topics.viewcount} {{tx("global:views")}} / {topics.post.votes} {{tx("fte:upvotes")}})</span>
@@ -66,5 +66,6 @@
   <!-- ENDIF !@last -->
 
   <!-- END topics -->
+  <!-- IF !topics.length --><p class="text-muted small mb-0">{{tx("fte:no-topics")}}</p><!-- ENDIF !topics.length -->
 
 </div>

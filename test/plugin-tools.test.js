@@ -1,7 +1,7 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
 
-const {admins, lib} = require('./mocks')
+const {db, Topics, admins, lib} = require('./mocks')
 
 // plugin.js pulls in the routes, feeds and sockets, which need NodeBB modules
 // the mocks don't cover. Only the hooks are tested here, so stand in empty
@@ -31,4 +31,48 @@ test('topic tools give signed in users their own lists, and staff the global one
   assert.deepEqual(await tools(9), ['mark-featured', 'mark-featured-mine'])
 
   admins.clear()
+})
+
+test('a forked topic is auto-featured by its category and tags', async () => {
+  const featured = lib('featured')
+  await featured.createList(0, 'By category')
+  await featured.createList(0, 'By tag')
+  await featured.setAutoFeature(0, 'by-category', [3])
+  await featured.setAutoFeatureTags(0, 'by-tag', ['guide'])
+  Topics.add({tid: 8, cid: 3, tags: ['guide']})
+  Topics.add({tid: 9, cid: 4, tags: []})
+
+  await plugin.topicFork({tid: 8})
+  await plugin.topicFork({tid: 9})
+
+  assert.deepEqual(await db.getSortedSetRange('fte:0:list:By category:tids', 0, -1), ['8'])
+  assert.deepEqual(await db.getSortedSetRange('fte:0:list:By tag:tids', 0, -1), ['8'])
+})
+
+test('profile links are only added for users of this forum', async () => {
+  const links = async uid => (await plugin.userProfileMenu({uid, links: []})).links.length
+
+  assert.equal(await links(4), 2)
+  assert.equal(await links('4'), 2)
+  assert.equal(await links('https://remote.example/users/sam'), 0)
+})
+
+test('News and Unread News can be shown right away when added to the navigation', () => {
+  plugin.addNavs([], (err, items) => {
+    assert.deepEqual(items.map(item => item.route), ['/news', '/featured/news/unread'])
+    assert.ok(items.every(item => item.enabled === undefined))
+  })
+})
+
+test('Unread News is not in the navigation for guests', async () => {
+  const featured = lib('featured')
+  await featured.createDefaultFeaturedList(0)
+  const shown = async (uid) => {
+    const navigation = ['/recent', '/news', '/featured/news/unread'].map(route => ({route}))
+    return (await plugin.hideNewsNav({req: {uid}, templateData: {navigation}})).templateData.navigation.map(item => item.route)
+  }
+
+  assert.deepEqual(await shown(1), ['/recent', '/news', '/featured/news/unread'])
+  assert.deepEqual(await shown(0), ['/recent', '/news'])
+  assert.deepEqual(await shown(-1), ['/recent', '/news'])
 })

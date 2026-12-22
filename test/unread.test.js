@@ -1,7 +1,7 @@
 const {test, beforeEach} = require('node:test')
 const assert = require('node:assert/strict')
 
-const {db, Topics, lib} = require('./mocks')
+const {db, Topics, users, ignored, lib} = require('./mocks')
 const featured = lib('featured')
 
 // The NodeBB modules only the unread page uses, for its own tests.
@@ -29,6 +29,8 @@ beforeEach(() => {
   db.reset()
   Topics.reset()
   read.clear()
+  users.clear()
+  for (const set of Object.values(ignored)) set.clear()
 })
 
 const featureAll = async (list, tids) => {
@@ -98,4 +100,36 @@ test('guests and spiders get no unread page', async () => {
   for (const uid of [0, -1]) {
     assert.equal(await unread.renderUnreadPage({uid, params: {listslug: 'picks'}, query: {}}, res), 'not allowed')
   }
+})
+
+test('ignored topics, topics in ignored categories and those of blocked users are not unread', async () => {
+  Topics.add({tid: 1, timestamp: 1000, cid: 1, uid: 7})
+  Topics.add({tid: 2, timestamp: 2000, cid: 1, uid: 7})
+  Topics.add({tid: 3, timestamp: 3000, cid: 2, uid: 7})
+  Topics.add({tid: 4, timestamp: 4000, cid: 1, uid: 8})
+  await featured.createList(0, 'Picks')
+  for (const tid of [1, 2, 3, 4]) await featured.featureTopic(0, tid, 'Picks')
+  ignored.tids.add('1:2')
+  ignored.cids.add('1:2')
+  ignored.uids.add('1:8')
+
+  let rendered
+  const res = {render: (template, data) => { rendered = data }}
+  await unread.renderUnreadPage({uid: 1, params: {listslug: 'picks'}, query: {}}, res)
+  assert.deepEqual(rendered.topics.map(topic => topic.tid), [1])
+
+  await unread.renderUnreadPage({uid: 2, params: {listslug: 'picks'}, query: {}}, res)
+  assert.equal(rendered.topicCount, 4)
+})
+
+test('a user\'s Blog has an unread page before anything else made the list', async () => {
+  users.add(3)
+  User.getUidByUserslug = async slug => slug === 'sam' ? 3 : null
+  User.getUserField = async () => 'sam'
+
+  let rendered
+  const res = {render: (template, data) => { rendered = data }}
+  await unread.renderUnreadPage({uid: 3, params: {userslug: 'sam', listslug: 'blog'}, query: {}}, res)
+
+  assert.equal(rendered.topicCount, 0)
 })

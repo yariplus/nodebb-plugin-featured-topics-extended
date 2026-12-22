@@ -14,5 +14,7 @@
     <button type="button" class="btn btn-primary fte-topics-sort">{{tx("fte:acp.widget.select-topics")}}</button>
   </div>
 
+  <!-- The picked topics, and the list they were picked from. -->
   <input type="hidden" name="sorted" />
+  <input type="hidden" name="sortedList" />
 </div>

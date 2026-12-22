@@ -8,7 +8,7 @@
 <div class="mb-3">
   <label class="form-label">{{tx("fte:acp.widget.lists")}}</label>
   <div class="d-flex gap-1 fte-list-row">
-    <div class="fte-list-group flex-grow-1" style="min-width:0"></div>
+    <div class="fte-list-group flex-grow-1" style="min-width:0" data-missing="{{tx("fte:acp.widget.list-missing")}}"></div>
     <button type="button" class="btn btn-outline-secondary fte-list-columns" data-bs-toggle="tooltip" title="{{tx("fte:acp.widget.columns-toggle")}}" aria-label="{{tx("fte:acp.widget.columns-toggle")}}" aria-pressed="false"><i class="fa fa-fw fa-table-columns"></i></button>
     <a class="btn btn-outline-secondary" href="{config.relative_path}/featured?edit" target="_blank" data-bs-toggle="tooltip" title="{{tx("fte:acp.edit-lists")}}" aria-label="{{tx("fte:acp.edit-lists")}}"><i class="fa fa-fw fa-pen-to-square"></i></a>
   </div>
@@ -88,7 +88,7 @@
 <!-- The widget's own settings. -->
 <!-- IMPORT admin/widgets/fte-widget-sort.tpl -->
 
-<div class="mb-3">
+<div class="mb-3 fte-widget-max">
   <label class="form-label">{{tx("fte:acp.widget.max-topics")}}</label>
   <input class="form-control" type="number" min="1" max="50" name="max" placeholder="5"/>
 </div>

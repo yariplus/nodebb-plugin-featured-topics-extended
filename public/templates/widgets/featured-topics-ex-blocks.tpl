@@ -1,7 +1,7 @@
 <div data-widget="featuredTopicsExBlocks">
   <div class="row grid" data-fte-items itemscope itemtype="http://www.schema.org/ItemList">
     <!-- BEGIN topics -->
-    <div class="grid-item col-lg-3 col-md-6 col-sm-12 ftx-block-item" data-tid="{topics.tid}">
+    <div class="grid-item ftx-block-item" data-tid="{topics.tid}">
       <meta itemprop="name" content="{topics.title}">
 
       <div class="ftx-block-inner">
@@ -19,7 +19,7 @@
             "></div>
           </a>
           <div class="ftx-block-card-inner">
-            <div class="topic-info" style="color: {topics.category.color};">
+            <div class="topic-info" style="color: {topics.category.color}; text-shadow: {textShadow};">
               <!-- IF topics.category.icon --><i class="fa {topics.category.icon} fa-4x"></i><!-- ENDIF topics.category.icon -->
             </div>
             <span class="badge" style="display:none;">
@@ -29,7 +29,7 @@
             </span>
           </div>
         </div>
-        <div class="ftx-block-title" style="padding-top:110px;">
+        <div class="ftx-block-title" style="padding-top:110px; text-shadow: {textShadow};">
           <a href="{config.relative_path}/topic/{topics.slug}" itemprop="url">
               <h4>{topics.title}</h4>
           </a>
@@ -42,4 +42,5 @@
     </div>
     <!-- END topics -->
   </div>
+  <!-- IF !topics.length --><p class="text-muted small mb-0">{{tx("fte:no-topics")}}</p><!-- ENDIF !topics.length -->
 </div>

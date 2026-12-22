@@ -31,6 +31,7 @@ test('stale auto-feature entries are removed once (#74)', async () => {
 })
 
 test('what deleted lists left behind is removed once', async () => {
+  await featured.createDefaultFeaturedList(0)
   await featured.createList(0, 'Showcase')
   Topics.add({tid: 8, timestamp: 8000})
   await featured.featureTopic(0, 8, 'showcase')
@@ -349,4 +350,48 @@ test('list create locks left by a stop are cleared at startup', async () => {
 
   assert.equal(await db.exists(featured.LOCKS), false)
   await featured.createList(1, 'Picks')
+})
+
+test('a new forum gets its News list at startup', async () => {
+  await compat.migrate()
+
+  assert.equal(await featured.getListNameBySlug(0, 'news'), 'News')
+})
+
+// A list the way versions before 0.13 made it, which didn't check whether its
+// slug was free, or whether it had one.
+const createOldList = async (theirid, list, slug, created) => {
+  await db.sortedSetAdd(`fte:${theirid}:lists`, created, list)
+  await db.sortedSetAdd(`fte:${theirid}:lists:byslug`, 0, `${slug}:${list}`)
+  await db.setObjectField(`fte:${theirid}:lists:slugs`, slug, list)
+  await db.setObject(`fte:${theirid}:list:${list}`, {name: list, topics: 0, slug, created})
+}
+
+test('old lists that share a slug, or have none, each get their own', async () => {
+  await db.sortedSetAdd('users:joindate', 1, 5)
+  for (const theirid of [0, 5]) {
+    await createOldList(theirid, 'My List', 'my-list', 1)
+    await createOldList(theirid, 'my list!', 'my-list', 2)
+    await createOldList(theirid, '!!!', '', 3)
+    await createOldList(theirid, 'Other', 'other', 4)
+  }
+
+  await compat.migrate()
+
+  for (const theirid of [0, 5]) {
+    const slugs = {}
+    for (const name of ['My List', 'my list!', '!!!', 'Other']) {
+      const {slug} = await db.getObject(`fte:${theirid}:list:${name}`)
+      slugs[name] = slug
+      assert.equal(await featured.getListNameBySlug(theirid, slug), name)
+      assert.equal(await db.isSortedSetMember(`fte:${theirid}:lists:byslug`, `${slug}:${name}`), true)
+    }
+    // The list the slug already led to keeps it, so links stay the same.
+    assert.deepEqual(slugs, {'My List': 'my-list-2', 'my list!': 'my-list', '!!!': 'list', Other: 'other'})
+  }
+
+  // Now deleting one leaves the other.
+  await featured.deleteList(0, 'my-list-2')
+  assert.equal(await featured.getListNameBySlug(0, 'my-list'), 'my list!')
+  assert.equal(await db.isSortedSetMember('fte:0:lists', 'My List'), false)
 })

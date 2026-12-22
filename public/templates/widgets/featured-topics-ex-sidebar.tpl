@@ -9,7 +9,7 @@
     <div class="flex-grow-1 text-break">
       <a href="{config.relative_path}/topic/{topics.slug}" class="fw-semibold">{topics.title}</a>
       <div class="small text-muted">
-        {topics.user.username} &middot; <span class="timeago" title="{topics.timestampISO}"></span>
+        {topics.user.displayname} &middot; <span class="timeago" title="{topics.timestampISO}"></span>
         <!-- IF topics.fteVotes --><span class="ms-2">{{topics.fteVotes}}</span><!-- ENDIF topics.fteVotes -->
       </div>
     </div>

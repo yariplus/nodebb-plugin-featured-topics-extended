@@ -26,8 +26,16 @@
     const $columns = panel.find('.fte-list-columns')
     const title = list => $('<div>').html(list.userTitle).text()
 
-    let chosen = String($slugs.val() || '').split(',').map(slug => slug.trim()).filter(slug => lists.some(list => list.slug === slug))
+    const $sorted = panel.find('[name="sorted"]')
+    const $sortedList = panel.find('[name="sortedList"]')
+    const exists = slug => lists.some(list => list.slug === slug)
+
+    // A list that was deleted stays chosen until another one is picked, so
+    // that opening the widget and saving doesn't switch it to a different list.
+    let chosen = String($slugs.val() || '').split(',').map(slug => slug.trim()).filter(Boolean)
     if (!chosen.length && lists.length) chosen = [lists[0].slug]
+    // Selections saved before the list was stored came from the first one.
+    if ($sorted.val() && !$sortedList.val()) $sortedList.val(chosen[0])
     // Widgets saved before the toggle existed: more than one list meant columns.
     let multiple = $multiple.val() === 'on' || chosen.length > 1
 
@@ -60,6 +68,7 @@
       e.stopPropagation()
       const slug = this.dataset.slug
 
+      chosen = chosen.filter(exists)
       if (!multiple) {
         chosen = [slug]
         withBootstrap(bootstrap => bootstrap.Dropdown.getOrCreateInstance($toggle.get(0)).hide())
@@ -90,6 +99,11 @@
       e.preventDefault()
       pick(this.dataset.value)
     })
+    $pick.on('keydown.fte', '.fte-pick-custom input', function (e) {
+      if (e.key !== 'Enter') return
+      e.preventDefault()
+      $pick.find('.fte-pick-custom button').trigger('click')
+    })
     $pick.on('click.fte', '.fte-pick-custom button', function () {
       const value = parseInt($pick.find('.fte-pick-custom input').val(), 10)
       if (value > 0) pick(value)
@@ -105,14 +119,20 @@
 
     function update () {
       // Multiple lists are kept in the same order as the lists page.
-      chosen = lists.map(list => list.slug).filter(slug => chosen.includes(slug))
+      chosen = lists.map(list => list.slug).filter(slug => chosen.includes(slug)).concat(chosen.filter(slug => !exists(slug)))
+      // Topics picked from a list the widget no longer shows are no use.
+      if (!chosen.includes($sortedList.val())) {
+        $sorted.val('')
+        $sortedList.val('')
+      }
       $slugs.val(chosen.join(','))
       $multiple.val(multiple ? 'on' : '')
 
       $menu.find('[data-slug]').each((i, item) => {
         $(item).find('.fa-check').toggleClass('invisible', !chosen.includes(item.dataset.slug))
       })
-      group.find('.fte-list-label').text(lists.filter(list => chosen.includes(list.slug)).map(title).join(', ') || '-')
+      const names = chosen.map(slug => exists(slug) ? title(lists.find(list => list.slug === slug)) : `${group.attr('data-missing')} (${slug})`)
+      group.find('.fte-list-label').text(names.join(', ') || '-')
       $columns.toggleClass('active', multiple).attr('aria-pressed', String(multiple))
       panel.find('.fte-widget-columns').toggleClass('hidden', !multiple)
 
@@ -128,7 +148,10 @@
       const style = panel.find('[name="style"]').val()
       panel.find('.fte-widget-carousel').toggleClass('hidden', style !== 'scout')
       panel.find('.fte-widget-background').toggleClass('hidden', style !== 'blocks' && style !== 'cards')
-      panel.find('.sort-custom').toggleClass('hidden', panel.find('[name="sort"]').val() !== 'custom')
+      const custom = panel.find('[name="sort"]').val() === 'custom'
+      panel.find('.sort-custom').toggleClass('hidden', !custom)
+      // The selection decides how many topics show.
+      panel.find('.fte-widget-max').toggleClass('hidden', custom && !multiple)
     }
 
     panel.on('change.fte', '[name="style"], [name="sort"]', update)
@@ -167,15 +190,17 @@
   const decode = html => new DOMParser().parseFromString(String(html), 'text/html').documentElement.textContent
 
   // Opens the Custom Selection dialog for a widget. It lists every topic in
-  // the widget's first list. Ticked topics are shown, in the order they're
+  // the list the current selection is from, or else the widget's first list. Ticked topics are shown, in the order they're
   // listed here, and the result is saved to the widget's hidden sorted field.
   // Topics picked before are ticked and come first, in their saved order.
   async function resort (panel) {
     const [translator, alerts] = await Promise.all([app.require('translator'), app.require('alerts')])
     const tx = key => translator.translate(`[[${key}]]`)
 
-    const slug = String(panel.find('[name="slugs"]').val() || 'news').split(',')[0]
     const $sorted = panel.find('[name="sorted"]')
+    const $sortedList = panel.find('[name="sortedList"]')
+    const slug = $sortedList.val() || String(panel.find('[name="slugs"]').val() || 'news').split(',')[0]
+    const list = (ajaxify.data.lists || []).find(list => list.slug === slug)
 
     let topics
     try {
@@ -192,9 +217,10 @@
     // With nothing saved yet, start with every topic ticked.
     const ticked = topic => !saved.length || picked.has(String(topic.tid))
 
-    const [help, empty, up, down, drag, title] = await Promise.all([
+    const [help, empty, up, down, drag, title, expired, deleted, deletedTopic, none] = await Promise.all([
       tx('fte:acp.widget.topic-order-help'), tx('fte:no-topics'), tx('fte:move-up'),
       tx('fte:move-down'), tx('fte:drag-to-reorder'), tx('fte:acp.widget.topic-order'),
+      tx('fte:expired'), tx('fte:deleted'), tx('fte:deleted-topic'), tx('fte:acp.widget.topic-order-none'),
     ])
 
     const $list = $('<ul class="list-group fte-sort-featured">')
@@ -204,8 +230,11 @@
         $('<span class="fte-drag text-secondary px-1" style="cursor: grab;" aria-hidden="true">').attr('title', drag).append('<i class="fa fa-fw fa-grip-vertical"></i>'),
         $('<input type="checkbox" class="form-check-input flex-shrink-0 m-0">').attr('id', id).prop('checked', ticked(topic)),
         $('<label class="flex-grow-1 text-break">').attr('for', id).append(
-          $('<span class="fw-semibold">').text(decode(topic.title)),
+          $('<span class="fw-semibold">').text(topic.stub ? deletedTopic : decode(topic.title)),
           ' ',
+          // The widget leaves these out for now, even when they're ticked.
+          topic.deleted ? $('<span class="badge text-bg-danger me-1">').text(deleted) : '',
+          topic.expired ? $('<span class="badge text-bg-secondary me-1">').text(expired) : '',
           $('<small class="text-muted text-nowrap timeago">').attr('title', topic.timestampISO || '')
         ),
         $('<div class="d-flex flex-shrink-0">').append(
@@ -220,14 +249,23 @@
       $list
     )
 
+    // The widgets page may be gone by the time the topics have loaded.
+    if (!panel.get(0).isConnected) return
+
     const dialog = bootbox.confirm({
-      title,
+      title: $('<span>').text(list ? `${title}: ${decode(list.userTitle)}` : title),
       message: $body,
       callback: confirm => {
         if (!confirm) return
         const tids = $list.find('> li').filter((i, li) => $(li).find('input[type="checkbox"]').prop('checked'))
           .map((i, li) => li.getAttribute('data-tid')).get()
+        // Nothing ticked would be an empty widget. Keep the dialog open.
+        if (topics.length && !tids.length) {
+          alerts.error(none)
+          return false
+        }
         $sorted.val(tids.join(','))
+        $sortedList.val(tids.length ? slug : '')
       },
     })
 
@@ -257,11 +295,27 @@
         if (!this.fteReady && panel.find('.fte-list-group').children().length) init(panel)
       })
 
-      $('.widget-area').on('click', '.fte-topics-sort', function () {
-        const panel = $(this).closest('.widget-panel')
-
-        resort(panel)
+      // While the dialog loads, a double click can't open another. This runs out
+      // after 10 seconds, in case the reply never comes.
+      let opening = 0
+      $('.widget-area').on('click', '.fte-topics-sort', async function () {
+        if (opening > Date.now() || $('.fte-sort-featured').length) return
+        opening = Date.now() + 10000
+        try {
+          await resort($(this).closest('.widget-panel'))
+        } finally {
+          opening = 0
+        }
       })
+
+      // Core's "Clone from" copies widgets with cloneNode, which forgets what's
+      // chosen in dropdowns unless the option has the selected attribute. This
+      // listener captures the click, so it runs before core's.
+      $('[component="clone/button"]').each((i, button) => button.addEventListener('click', () => {
+        $('.widget-area [data-widget="featuredTopicsEx"] select').each((i, select) => {
+          Array.from(select.options).forEach(option => option.toggleAttribute('selected', option.selected))
+        })
+      }, true))
     }
   })
 })()

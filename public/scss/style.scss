@@ -199,6 +199,69 @@
   }
 }
 
+// How many topics go in a row depends on how wide the list is, not the window.
+// Otherwise a list in a sidebar or a column would be cut into tiny strips.
+//
+// Each min() gives its width while the list is narrower than the given size,
+// and a negative number above it, so max() picks the right one. Container
+// queries would be easier to read, but the minifier in older NodeBB 4 versions
+// (4.14 at least) breaks them.
+@mixin fte-item-width($widest, $steps...) {
+  $widths: $widest;
+  @each $width, $below in $steps {
+    $widths: $widths, min(#{$width}, calc((#{$below} - 100%) * 999));
+  }
+  width: max(#{$widths});
+}
+
+.fte-scout,
+[data-widget="featuredTopicsExBlocks"],
+[data-widget="featuredTopicsExCards"] {
+  width: 100%;
+}
+
+.fte-scout .fte-scout-item {
+  @include fte-item-width(33.333333%, 50% 520px, 100% 240px);
+}
+
+[data-widget="featuredTopicsExBlocks"] .ftx-block-item {
+  @include fte-item-width(25%, 33.333333% 760px, 50% 560px, 100% 380px);
+}
+
+[data-widget="featuredTopicsExCards"] .fte-card-item {
+  @include fte-item-width(25%, 33.333333% 700px, 50% 560px, 100% 420px);
+}
+
+// Porta's large picture leaves no room for the text beside it in a sidebar.
+// script.js adds fte-narrow to lists that are too narrow for it.
+.fte-theme-porta.fte-narrow {
+  .user-img-container {
+    width: 5rem;
+    height: 5rem;
+    padding: 4px;
+
+    .user-icon { font-size: 2em; }
+    .status { top: 0.25rem; right: 0.25rem; }
+  }
+
+  .leftDate .newsDate { margin-left: -5px; }
+  .leftDate .newsText { margin-left: 0; clear: both; }
+  .messageContent .comments { display: block; float: none; }
+}
+
+// The theme's topic list has columns for counts and the last reply on a wide
+// window, and in a sidebar those would leave a few letters of each title.
+[data-widget="featuredTopicsExList"].fte-narrow .category-item {
+  flex-direction: column !important;
+
+  > div { width: 100%; }
+  .stats.meta, .teaser { display: none !important; }
+
+  // These are what the theme shows on a phone instead.
+  [component="topic/labels"] > div.d-lg-none { display: flex !important; }
+  [component="topic/labels"] > .timeago.d-lg-block { display: none !important; }
+}
+
 .fte-theme-scout {
   ul {
     list-style: none;
