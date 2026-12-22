@@ -46,6 +46,10 @@
   // Glide sets a width as well, as wide as all the slides together.
   width: 0 !important;
   min-width: 100%;
+  // The slides stick out of that, so they can't be cut off or centered here.
+  // Glide's own stylesheet cuts them off, if a forum added it.
+  overflow: visible !important;
+  justify-content: flex-start !important;
   list-style: none;
   backface-visibility: hidden;
   transform-style: preserve-3d;

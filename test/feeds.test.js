@@ -57,9 +57,9 @@ test('a user\'s blog has a feed before anything else made the list, also with ca
 test('a list whose name ends in .rss keeps its page', async () => {
   await featured.createList(3, 'Planet.rss')
   await featured.createList(3, 'Moon')
-  const goesOn = async (listslug) => {
+  const goesOn = async (listslug, uid = 3) => {
     let went = false
-    const req = {uid: 3, params: {userslug: 'sam', listslug}, path: `/user/sam/featured/${listslug}.rss`}
+    const req = {uid, params: {userslug: 'sam', listslug}, path: `/user/sam/featured/${listslug}.rss`}
     const res = {type: () => res, set: () => res, send: () => {}}
     await feeds.userListFeed(req, res, () => { went = true })
     return went
@@ -68,6 +68,12 @@ test('a list whose name ends in .rss keeps its page', async () => {
   assert.equal(await goesOn('planet'), true)
   assert.equal(await goesOn('planet.rss'), false)
   assert.equal(await goesOn('moon'), false)
+
+  // A private list looks the same to other people as one that doesn't exist.
+  await featured.setListPrivate(3, 'moon', true)
+  assert.equal(await goesOn('moon'), false)
+  assert.equal(await goesOn('moon', 0), true)
+  assert.equal(await goesOn('venus', 0), true)
 })
 
 test('a post with a content warning is folded up under it in the feed', async () => {
