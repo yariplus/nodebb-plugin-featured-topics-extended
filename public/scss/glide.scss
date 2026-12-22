@@ -36,8 +36,10 @@
   overflow: hidden;
   // Glide sets the slides' width from the track's. Where the space around it
   // grows with its content (like Harmony's Brand Header), the two would keep
-  // making each other wider.
+  // making each other wider. That leaves it with no width of its own, so in a
+  // flex box it has to ask for all there is.
   contain: inline-size;
+  width: stretch;
 }
 
 .glide__slides {

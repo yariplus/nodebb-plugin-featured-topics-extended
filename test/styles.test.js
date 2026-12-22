@@ -652,12 +652,13 @@ test('a custom template with a mistake in a srcset shows the default style', asy
   const fine = [
     '', '/a.png', '/a.png 480w, /b.png 800w', '/a.png 1x,/b.png 2.5x', ' /a.png .5x , ,/b.png\n1e2x, ', '/a.png 480w 200h',
     'https://example.com/w_100,h_50/a.png 1x, https://example.com/b.png', '/a.png 100w, '.repeat(1000),
+    'https://example.com/1.23.45\u202fPM.png 1024w, /b\u00a01x',
   ]
   for (const srcset of fine) assert.equal(await isShown(srcset), true, srcset)
 
   const mistakes = [
     '/a.png 0w', '/a.png b', '/a.png 480w 2x', '/a.png 480W', '/a.png -1x', '/a.png (1x)', '/a.png 1x /b.png 2x',
-    '/a.png\u00a0/b.png', `/a.png${','.repeat(10)}/b.png`, 'a'.repeat(20001),
+    '/a.png\u00a01x /b.png', '/a.png 1x\u00a0', `/a.png${','.repeat(10)}/b.png`, 'a'.repeat(20001),
   ]
   for (const srcset of mistakes) assert.equal(await isShown(srcset), false, srcset)
 })

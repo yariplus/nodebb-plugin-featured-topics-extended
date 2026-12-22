@@ -78,6 +78,10 @@ function slidesPerView (el) {
   return width >= 700 ? 3 : width >= 480 ? 2 : 1
 }
 
+// Marks a carousel that isn't a flex box or grid, for glide.scss. That can
+// change with the window's width.
+const markBlock = el => $(el).toggleClass('fte-carousel-block', getComputedStyle(el).display === 'block')
+
 const isRtl = () => document.documentElement.getAttribute('data-dir') === 'rtl'
 
 // A carousel's own slides, without the copies Glide adds to go round.
@@ -187,8 +191,7 @@ async function setupLayouts ($root) {
     // A template can have an unfinished carousel, which Glide can't start.
     if (el.fteCarousel || !$(el).find('[data-glide-el="track"] > .glide__slides').length) return
     el.fteCarousel = true
-    // See glide.scss.
-    $(el).toggleClass('fte-carousel-block', getComputedStyle(el).display === 'block')
+    markBlock(el)
     keepInPlace(el)
     mountGlide(el)
   })
@@ -205,6 +208,7 @@ const fteSizes = new ResizeObserver(() => {
   fteResized = setTimeout(async () => {
     markNarrow($(document))
     $(CAROUSELS).each((i, el) => {
+      markBlock(el)
       if (!el.ftePerView || !el.offsetWidth) return
       if (el.ftePerView !== slidesPerView(el)) mountGlide(el, el.fteGlide ? el.fteGlide.index : 0)
       // Glide only fits its slides again itself when the window is resized.
