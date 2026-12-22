@@ -249,7 +249,12 @@ stubs.module = {
   createRequire: () => Object.assign(() => ({
     Parser: class {
       constructor (handlers) { this.handlers = handlers }
-      write (html) { for (const [, slash] of html.matchAll(/<(\/?)[a-z][^>]*>/g)) this.handlers[slash ? 'onclosetag' : 'onopentag']() }
+      write (html) {
+        for (const [tag, slash] of html.matchAll(/<(\/?)[a-z][^>]*>/g)) {
+          for (const [, name, value] of tag.matchAll(/ ([a-z]+)="([^"]*)"/g)) this.handlers.onattribute(name, value)
+          this.handlers[slash ? 'onclosetag' : 'onopentag']()
+        }
+      }
     },
   }), {resolve: id => id}),
 }

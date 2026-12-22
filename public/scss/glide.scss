@@ -12,14 +12,17 @@
 // so where that takes its width from its content (like a card in Brand Header),
 // there'd be no carousel to see. This line of nothing asks for 60rem, and
 // wraps where there's less. It's above the carousel and not in it, since a
-// custom template can lay out its carousel any way it likes.
+// custom template can lay out its carousel any way it likes. A carousel that's
+// just a block gets one too, from script.js, as it can be in another element
+// that takes its width from its content.
 .fte-custom:has(.glide) {
   display: block;
   width: 100%;
 }
 
 .fte-scout:has(.glide)::before,
-.fte-custom:has(.glide)::before {
+.fte-custom:has(.glide)::before,
+.fte-custom .fte-carousel-block::before {
   content: ". . . . . . . . . . . . .";
   display: block;
   height: 0;

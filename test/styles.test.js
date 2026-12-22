@@ -637,6 +637,55 @@ test('a page whose template leaves too many tags open shows the default style', 
   assert.equal(page.sanitized, 0)
 })
 
+test('a custom template with a mistake in a srcset shows the default style', async () => {
+  const req = {app: {renderAsync: async template => template}}
+  const display = {...styles.DEFAULTS, style: 'custom', customTemplate: 'x'}
+  const isShown = async (srcset) => {
+    let html
+    await withRender(() => `<img srcset="${srcset}">`, async (calls) => {
+      html = await styles.render({req, uid: 0, topics: [], display})
+      assert.equal(calls.sanitized.length, html === 'news-porta' ? 0 : 1, srcset)
+    })
+    return html !== 'news-porta'
+  }
+
+  const fine = [
+    '', '/a.png', '/a.png 480w, /b.png 800w', '/a.png 1x,/b.png 2.5x', ' /a.png .5x , ,/b.png\n1e2x, ', '/a.png 480w 200h',
+    'https://example.com/w_100,h_50/a.png 1x, https://example.com/b.png', '/a.png 100w, '.repeat(1000),
+  ]
+  for (const srcset of fine) assert.equal(await isShown(srcset), true, srcset)
+
+  const mistakes = [
+    '/a.png 0w', '/a.png b', '/a.png 480w 2x', '/a.png 480W', '/a.png -1x', '/a.png (1x)', '/a.png 1x /b.png 2x',
+    '/a.png\u00a0/b.png', `/a.png${','.repeat(10)}/b.png`, 'a'.repeat(20001),
+  ]
+  for (const srcset of mistakes) assert.equal(await isShown(srcset), false, srcset)
+})
+
+test('a custom template that takes too long to sanitize shows the default style', async () => {
+  const Posts = require.main.require('./src/posts')
+  const req = {app: {renderAsync: async template => template}}
+  const display = {...styles.DEFAULTS, style: 'custom', customTemplate: 'x'}
+  const render = () => styles.render({req, uid: 0, topics: [], display})
+
+  await withRender(() => '<p>x</p>', async () => {
+    Posts.sanitize = () => { for (;;); }
+    assert.equal(await render(), 'news-porta')
+    // It works again right after, and other errors aren't hidden.
+    Posts.sanitize = html => html
+    assert.equal(await render(), inCustom('<p>x</p>'))
+    Posts.sanitize = () => { throw new Error('broken') }
+    await assert.rejects(render(), {message: 'broken'})
+  })
+})
+
+test('a custom template can\'t hide tags from the check with a CDATA section', async () => {
+  await withRender(() => '<![CDATA[>x', async (calls) => {
+    await styles.render({req: {}, uid: 0, topics: [], display: {...styles.DEFAULTS, style: 'custom', customTemplate: 'x'}})
+    assert.deepEqual(calls.sanitized, ['<!&#91;CDATA[>x'])
+  })
+})
+
 test('a custom template can tell whether the list\'s Carousel setting is on', async () => {
   const req = {app: {renderAsync: async template => template}}
   for (const carousel of [true, false]) {

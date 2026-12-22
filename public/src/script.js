@@ -187,6 +187,8 @@ async function setupLayouts ($root) {
     // A template can have an unfinished carousel, which Glide can't start.
     if (el.fteCarousel || !$(el).find('[data-glide-el="track"] > .glide__slides').length) return
     el.fteCarousel = true
+    // See glide.scss.
+    $(el).toggleClass('fte-carousel-block', getComputedStyle(el).display === 'block')
     keepInPlace(el)
     mountGlide(el)
   })
