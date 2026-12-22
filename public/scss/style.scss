@@ -381,6 +381,13 @@
 
 .fte-w1 { width: 1rem; }
 
+// The buttons go below the list select where there's no room beside it.
+.fte-editor-list-group { flex: 1 1 16rem; width: auto; }
+
+// Another list is loading. It usually takes a moment, so this waits before it
+// shows, to not flicker every time.
+#fte-editor [inert] { opacity: 0.5; transition: opacity 150ms 300ms; }
+
 // The list editor's move buttons only show for Manual lists.
 #fte-editor-topics:not(.fte-manual) .fte-order-col { display: none; }
 

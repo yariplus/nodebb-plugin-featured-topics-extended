@@ -1,18 +1,22 @@
 <div id="fte-editor">
   <div class="row">
     <div class="col-sm-12 col-md-12">
-      <div class="mb-3">
+      <div class="mb-3 fte-editor-list">
         <label class="form-label" for="fte-editor-list-select">{{tx("fte:featured-topic-list")}}</label>
-        <div class="input-group">
-          <select id="fte-editor-list-select" class="form-select fte-editor-list-select" name="slug-select">
-            {{{ each lists }}}
-            <option value="{./slug}" {{{ if @first }}}selected="selected"{{{ end }}}>{./userTitle}</option>
-            {{{ end }}}
-          </select>
-          <a id="fte-editor-list-view" class="btn btn-primary" href="#" data-bs-toggle="tooltip" title="{{tx("fte:view-list")}}" aria-label="{{tx("fte:view-list")}}"><i class="fa fa-fw fa-eye"></i></a>
+        <div class="d-flex flex-wrap gap-2">
+          <div class="input-group flex-nowrap fte-editor-list-group">
+            <select id="fte-editor-list-select" class="form-select fte-editor-list-select" name="slug-select">
+              {{{ each lists }}}
+              <option value="{./slug}" {{{ if @first }}}selected="selected"{{{ end }}}>{./userTitle}</option>
+              {{{ end }}}
+            </select>
+            <a id="fte-editor-list-view" class="btn btn-primary" href="#" data-bs-toggle="tooltip" title="{{tx("fte:view-list")}}" aria-label="{{tx("fte:view-list")}}"><i class="fa fa-fw fa-eye"></i></a>
+          </div>
           {{{ if isSelf }}}
-          <button id="fte-editor-list-add" class="btn btn-success" type="button">{{tx("fte:new-list")}}</button>
-          <button id="fte-editor-list-delete" class="btn btn-danger" type="button">{{tx("fte:delete-list")}}</button>
+          <div class="d-flex gap-2">
+            <button id="fte-editor-list-add" class="btn btn-success" type="button">{{tx("fte:new-list")}}</button>
+            <button id="fte-editor-list-delete" class="btn btn-danger" type="button">{{tx("fte:delete-list")}}</button>
+          </div>
           {{{ end }}}
         </div>
       </div>

@@ -54,6 +54,15 @@ test('a user\'s blog has a feed before anything else made the list, also with ca
   assert.equal(await read(feeds.userListFeed, {params: {userslug: 'nobody'}}), null)
 })
 
+test('a post with a content warning is folded up under it in the feed', async () => {
+  await featured.createDefaultFeaturedList(0)
+  Topics.add({tid: 1, slug: '1', timestamp: 1000, post: {content: 'Ending', contentWarning: 'Spoilers'}})
+  await featured.featureTopic(0, 1, 'news')
+
+  await read(feeds.newsFeed)
+  assert.equal(items[0].description, '<details class="content-warning"><summary>Spoilers</summary>Ending</details>')
+})
+
 test('the text of a deleted first post is not in the feed', async () => {
   await featured.createDefaultFeaturedList(0)
   Topics.add({tid: 1, slug: '1', timestamp: 1000, post: {content: 'Secret', deleted: 1}})
