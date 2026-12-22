@@ -746,7 +746,10 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
     // or about to be, as after a tap.
     $editor.find('#fte-editor-list-view').each((i, el) => {
       const tooltip = bootstrap.Tooltip.getOrCreateInstance(el)
-      $(window).one('action:ajaxify.start', () => tooltip.dispose())
+      $(window).one('action:ajaxify.start', () => {
+        tooltip.disable()
+        tooltip.hide()
+      })
     })
   }
 

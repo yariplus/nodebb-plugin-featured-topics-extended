@@ -243,6 +243,17 @@ const stubs = {
   },
 }
 
+// Finds NodeBB's HTML parser, which is a simple one here: every tag that's
+// opened stays open until it's closed.
+stubs.module = {
+  createRequire: () => Object.assign(() => ({
+    Parser: class {
+      constructor (handlers) { this.handlers = handlers }
+      write (html) { for (const [, slash] of html.matchAll(/<(\/?)[a-z][^>]*>/g)) this.handlers[slash ? 'onclosetag' : 'onopentag']() }
+    },
+  }), {resolve: id => id}),
+}
+
 const main = require.main
 const original = main.require.bind(main)
 main.require = (id) => Object.prototype.hasOwnProperty.call(stubs, id) ? stubs[id] : original(id)

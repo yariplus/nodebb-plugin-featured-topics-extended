@@ -611,12 +611,30 @@ test('a template is compiled in the newer syntax with every block closed', async
 
 test('an old template with an extra end can\'t have many blocks', () => {
   const extra = body => `<!-- END -->${body}`
+  assert.throws(() => styles.checkUserTemplate(extra('<!-- END -->'.repeat(30))), {message: '[[fte:error.custom-template-broken]]'})
 
   assert.doesNotThrow(() => styles.checkUserTemplate(extra('<!-- IF carousel -->x<!-- END -->'.repeat(50) + '<!-- BEGIN topics -->x<!-- END topics -->')))
   for (const block of ['<!-- IF carousel -->x<!-- END -->'.repeat(300), '<!-- BEGIN topics -->x<!-- END topics -->'.repeat(10)]) {
     assert.doesNotThrow(() => styles.checkUserTemplate(block))
     assert.throws(() => styles.checkUserTemplate(extra(block)), {message: '[[fte:error.custom-template-broken]]'})
   }
+})
+
+test('a page whose template leaves too many tags open shows the default style', async () => {
+  const req = {app: {renderAsync: async template => template}}
+  const display = styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}<b>{topics.title}{{{ end }}}<p>open</p>'})
+  const page = html => withRender(() => html, async (calls) => {
+    page.html = await styles.render({req, uid: 0, topics: [], display})
+    page.sanitized = calls.sanitized.length
+  })
+
+  await page('<b>'.repeat(styles.TAG_DEPTH_MAX) + 'x')
+  assert.match(page.html, /^<div class="fte-custom"><b>/)
+  await page('<b>x</b>'.repeat(styles.TAG_DEPTH_MAX * 2))
+  assert.match(page.html, /^<div class="fte-custom"><b>/)
+  await page('<b>'.repeat(styles.TAG_DEPTH_MAX + 1) + 'x')
+  assert.equal(page.html, 'news-porta')
+  assert.equal(page.sanitized, 0)
 })
 
 test('a custom template can tell whether the list\'s Carousel setting is on', async () => {
