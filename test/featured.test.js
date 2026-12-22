@@ -3,6 +3,7 @@ const assert = require('node:assert/strict')
 
 const {db, Topics, admins, users, unreadable, ignored, languages, stubs, lib} = require('./mocks')
 const featured = lib('featured')
+const i18n = lib('i18n')
 
 const keys = () => [...db.dump().keys()].sort()
 
@@ -115,7 +116,7 @@ test('featuring and unfeaturing a topic', async () => {
   Topics.add({tid: 5, timestamp: 1000})
   await featured.createList(1, 'Picks')
 
-  await featured.featureTopic(1, 5, 'Picks')
+  await featured.featureTopic(1, 5, 'picks')
 
   assert.deepEqual(await db.getSortedSetRange('fte:1:list:Picks:tids', 0, -1), ['5'])
   assert.deepEqual(await db.getSortedSetRange('tid:5:featured', 0, -1), ['1:Picks'])
@@ -131,7 +132,7 @@ test('featuring into a list that does not exist throws, but auto-featuring only 
   Topics.add({tid: 5, timestamp: 1000})
 
   await assert.rejects(featured.featureTopic(1, 5, 'nope'), /List nope does not exist/)
-  await featured.featureTopic(1, 5, 'nope', {auto: true})
+  await featured.autoFeatureTopic(1, 5, 'nope')
 
   assert.equal(await db.exists('tid:5:featured'), false)
 })
@@ -756,17 +757,17 @@ test('auto-feature leaves alone topics already on the list or taken off it', asy
   await featured.setListSort(1, 'picks', 'manual')
   const order = () => db.getSortedSetRevRange('fte:1:list:Picks:tids', 0, -1)
 
-  await featured.featureTopic(1, 5, 'picks', {auto: true})
-  await featured.featureTopic(1, 6, 'picks', {auto: true})
+  await featured.autoFeatureTopic(1, 5, 'Picks')
+  await featured.autoFeatureTopic(1, 6, 'Picks')
   assert.deepEqual(await order(), ['6', '5'])
 
   // A tag edit on a topic that is already there doesn't move it to the top.
-  await featured.featureTopic(1, 5, 'picks', {auto: true})
+  await featured.autoFeatureTopic(1, 5, 'Picks')
   assert.deepEqual(await order(), ['6', '5'])
 
   // It also doesn't bring back a topic the owner removed.
   await featured.unfeatureTopic(1, 6, 'picks')
-  await featured.featureTopic(1, 6, 'picks', {auto: true})
+  await featured.autoFeatureTopic(1, 6, 'Picks')
   assert.deepEqual(await order(), ['5'])
   assert.deepEqual(await db.getSortedSetRange('tid:6:featured', 0, -1), [])
 
@@ -782,7 +783,7 @@ test('auto-feature keeps the saved score of a topic already on a list', async ()
   await featured.featureTopic(1, 5, 'picks')
   await db.sortedSetAdd('fte:1:list:Picks:tids', 42, 5)
 
-  await featured.featureTopic(1, 5, 'picks', {auto: true})
+  await featured.autoFeatureTopic(1, 5, 'Picks')
 
   assert.equal(await db.sortedSetScore('fte:1:list:Picks:tids', 5), 42)
 })
@@ -929,7 +930,7 @@ test('a full user list refuses topics added by hand, and auto-feature drops the 
   // Featuring a topic that's already on the list again is fine.
   await featured.featureTopic(1, 5, 'picks')
 
-  await featured.featureTopic(1, max + 2, 'picks', {auto: true})
+  await featured.autoFeatureTopic(1, max + 2, 'Picks')
 
   assert.equal(await db.sortedSetCard('fte:1:list:Picks:tids'), max)
   assert.equal(await db.isSortedSetMember('fte:1:list:Picks:tids', max + 2), true)
@@ -955,7 +956,7 @@ test('the ACP sets the user list topic limit, within bounds', async () => {
     for (let tid = 1; tid <= 4; tid++) Topics.add({tid, timestamp: 1000 + tid})
     for (let tid = 1; tid <= 3; tid++) await featured.featureTopic(1, tid, 'picks')
     await assert.rejects(featured.featureTopic(1, 4, 'picks'), {message: '[[fte:error.list-full, 3]]'})
-    await featured.featureTopic(1, 4, 'picks', {auto: true})
+    await featured.autoFeatureTopic(1, 4, 'Picks')
     assert.deepEqual(await db.getSortedSetRevRange('fte:1:list:Picks:tids', 0, -1), ['4', '3', '2'])
 
     // Lowering it shows only the newest topics until the next add trims the list.
@@ -1084,8 +1085,8 @@ test('a deleted first post is not shown, and no post shows its author\'s IP addr
   Topics.add({tid: 1, timestamp: 1000, post: {content: 'Secret', sourceContent: 'Secret', deleted: 1, ip: '192.0.2.1'}})
   Topics.add({tid: 2, timestamp: 2000, post: {content: 'Hello', deleted: 0, ip: '192.0.2.2'}})
   await featured.createList(0, 'Picks')
-  await featured.featureTopic(0, 1, 'Picks')
-  await featured.featureTopic(0, 2, 'Picks')
+  await featured.featureTopic(0, 1, 'picks')
+  await featured.featureTopic(0, 2, 'picks')
 
   // Admins can still read the post in the topic itself.
   admins.add(9)
@@ -1106,8 +1107,8 @@ test('topics by users the reader blocked are left out of pages, counts and widge
   Topics.add({tid: 1, timestamp: 1000, uid: 7, postcount: 4})
   Topics.add({tid: 2, timestamp: 2000, uid: 8, postcount: 2})
   await featured.createList(0, 'Picks')
-  await featured.featureTopic(0, 1, 'Picks')
-  await featured.featureTopic(0, 2, 'Picks')
+  await featured.featureTopic(0, 1, 'picks')
+  await featured.featureTopic(0, 2, 'picks')
   ignored.uids.add('1:7')
 
   const page = await featured.getFeaturedPage(1, 0, 'Picks', 1, 10)
@@ -1121,7 +1122,7 @@ test('topics by users the reader blocked are left out of pages, counts and widge
 test('a page past the end is the last page where that is asked for', async () => {
   for (let tid = 1; tid <= 5; tid++) Topics.add({tid, timestamp: tid * 1000})
   await featured.createList(0, 'Picks')
-  for (let tid = 1; tid <= 5; tid++) await featured.featureTopic(0, tid, 'Picks')
+  for (let tid = 1; tid <= 5; tid++) await featured.featureTopic(0, tid, 'picks')
 
   const load = async (page, options) => {
     const {page: loaded, topics} = await featured.getFeaturedPage(0, 0, 'Picks', page, 2, options)
@@ -1139,7 +1140,7 @@ test('a page past the end is the last page where that is asked for', async () =>
 test('a widget\'s picked topics are kept in order, without those no longer on the list', async () => {
   for (let tid = 1; tid <= 4; tid++) Topics.add({tid, timestamp: tid * 1000})
   await featured.createList(0, 'Picks')
-  for (const tid of [1, 2, 3]) await featured.featureTopic(0, tid, 'Picks')
+  for (const tid of [1, 2, 3]) await featured.featureTopic(0, tid, 'picks')
   unreadable.add('2')
 
   const picked = async uid => (await featured.getPickedTopics(uid, 0, 'picks', ['2', '4', '1', '3'])).map(topic => topic.tid)
@@ -1166,16 +1167,20 @@ test('names that are translation keys are shown in the reader\'s language', asyn
     languages.set(1, 'de')
     const user = {username: '[[global:former-user]]', displayname: '[[global:former-user]]'}
     const category = {name: '[[category:uncategorized]]'}
-    Topics.add({tid: 1, timestamp: 1000, user, category, post: {user}})
+    Topics.add({tid: 1, timestamp: 1000, user, category, teaser: {user}, post: {user, deleted: 1}})
     Topics.add({tid: 2, timestamp: 2000, user: {username: 'sam', displayname: '[[x:y, z]]'}, category: {name: 'News'}})
     await featured.createList(0, 'Picks')
-    await featured.featureTopic(0, 1, 'Picks')
-    await featured.featureTopic(0, 2, 'Picks')
+    await featured.featureTopic(0, 1, 'picks')
+    await featured.featureTopic(0, 2, 'picks')
 
-    const [named, former] = await featured.getFeaturedTopics(1, 0, 'Picks', 1, 10)
+    const topics = await featured.getFeaturedTopics(1, 0, 'Picks', 1, 10)
+    await i18n.translateNames(topics, await i18n.getLanguage(1))
+    const [named, former] = topics
     assert.equal(former.user.displayname, 'de:[[global:former-user]]')
     assert.equal(former.post.user.username, 'de:[[global:former-user]]')
     assert.equal(former.category.name, 'de:[[category:uncategorized]]')
+    assert.equal(former.teaser.user.displayname, 'de:[[global:former-user]]')
+    assert.equal(former.post.content, 'de:[[topic:post-is-deleted]]')
     // Anything a user could have typed is left alone.
     assert.equal(named.user.displayname, '[[x:y, z]]')
     assert.equal(named.category.name, 'News')
@@ -1185,4 +1190,67 @@ test('names that are translation keys are shown in the reader\'s language', asyn
   } finally {
     translator.translate = translate
   }
+})
+
+test('nothing else NodeBB took from a deleted first post is shown', async () => {
+  const post = {pid: 9, content: 'Secret', uploads: ['files/secret.png'], attachments: ['abc'], deleted: 1}
+  const thumbs = () => [{path: 'files/own.png', url: '/own.png'}, {path: 'files/secret.png', url: '/secret.png'}]
+  Topics.add({tid: 1, timestamp: 1000, thumbs: thumbs(), teaser: {pid: 9, content: 'Secret'}, post})
+  Topics.add({tid: 2, timestamp: 2000, thumbs: thumbs(), teaser: {pid: 9, content: 'Shown'}, post: {...post, content: 'Shown', deleted: 0}})
+  await featured.createList(0, 'Picks')
+  await featured.featureTopic(0, 1, 'picks')
+  await featured.featureTopic(0, 2, 'picks')
+  // The topic's own thumbnails, the way they're saved.
+  const {getTopicField} = Topics
+  Topics.getTopicField = async (tid, field) => field === 'thumbs' ? ['files/own.png'] : await getTopicField(tid, field)
+
+  try {
+    const [shown, hidden] = await featured.getFeaturedTopics(0, 0, 'Picks', 1, 10)
+    assert.deepEqual(hidden.thumbs, thumbs().slice(0, 1))
+    assert.doesNotMatch(JSON.stringify(hidden), /secret/i)
+    assert.equal(shown.thumbs.length, 2)
+    assert.equal(shown.teaser.content, 'Shown')
+  } finally {
+    Topics.getTopicField = getTopicField
+  }
+})
+
+test('only a slug itself finds a list, not something a database might take for one', async () => {
+  await featured.createList(0, 'Picks')
+  await featured.createList(0, '2024')
+
+  for (const slug of [['picks'], {picks: 1}, null, undefined, '', true]) assert.equal(await featured.getListNameBySlug(0, slug), null)
+  assert.equal(await featured.getListNameBySlug(0, 'picks'), 'Picks')
+  assert.equal(await featured.getListNameBySlug(0, 2024), '2024')
+})
+
+test('a list whose slug would change if slugified again works everywhere', async () => {
+  // NodeBB turns İ into an i and a combining dot, and slugifying that again
+  // makes the dot a dash.
+  const slug = 'i\u0307stanbul'
+  Topics.add({tid: 1, timestamp: 1000})
+  Topics.add({tid: 2, timestamp: 2000})
+  await createOldList(0, '\u0130stanbul', slug)
+  await featured.setListSort(0, slug, 'manual')
+
+  await featured.featureTopic(0, 1, slug)
+  await featured.autoFeatureTopic(0, 2, '\u0130stanbul')
+  assert.deepEqual((await featured.getWidgetTopics(0, 0, slug, 5)).map(topic => topic.tid), [2, 1])
+  assert.equal(await featured.moveTopic(0, slug, 2, {offset: 1}), 1)
+  await featured.unfeatureTopic(0, 1, slug)
+  assert.deepEqual(await featured.getFeaturedTids(0, '\u0130stanbul', 0, -1), ['2'])
+  assert.equal(await featured.toListSlug(0, slug), slug)
+  assert.equal(await featured.toListSlug(0, 'My List'), 'my-list')
+})
+
+test('a list left half made when NodeBB stopped can be made again', async () => {
+  for (const [theirid, name, slug] of [[1, 'Blog', 'blog'], [0, 'News', 'news'], [1, 'Picks', 'picks']]) {
+    await db.setObject(`fte:${theirid}:list:${name}`, {name, slug, topics: 0, created: 1})
+    await db.setObjectField(`fte:${theirid}:lists:slugs`, slug, name)
+  }
+
+  assert.deepEqual((await featured.getFeaturedTopicsLists(0, 0)).map(list => list.name), ['News'])
+  assert.deepEqual((await featured.getFeaturedTopicsLists(1, 1)).map(list => list.name), ['Blog'])
+  assert.deepEqual(await featured.createList(1, 'Picks'), {name: 'Picks', slug: 'picks'})
+  await assert.rejects(featured.createList(1, 'picks!'), /list-name-taken/)
 })

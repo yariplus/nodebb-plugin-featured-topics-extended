@@ -65,15 +65,23 @@ function placeListVotes () {
   })
 }
 
+// Scout's carousels and Blocks' grids. A custom template can have its own.
+const CAROUSELS = '.fte-theme-scout > .glide, .fte-custom .glide'
+const GRIDS = '[data-widget="featuredTopicsExBlocks"] .grid, .fte-custom .grid'
+
 // How many slides fit next to each other. Goes by the width of the list, not
 // the window, so it's right in a sidebar too. The widths are the same as in
 // glide.scss.
 function slidesPerView (el) {
-  const width = $(el).closest('.fte-scout').get(0).getBoundingClientRect().width
+  const {width} = ($(el).closest('.fte-scout').get(0) || el).getBoundingClientRect()
   return width >= 700 ? 3 : width >= 480 ? 2 : 1
 }
 
-// Scout's carousel. Stored on its element so more slides can be added later.
+// A carousel's own slides, without the copies Glide adds to go round.
+const slidesOf = el => $(el).find('.glide__slide').not('.glide__slide--clone')
+
+// Starts a carousel. It's stored on its element so more slides can be added
+// later. The element gets an fte:slide event whenever other slides show.
 async function mountGlide (el, startAt = 0) {
   const Glide = await app.require('glide')
   if (el.fteGlide) el.fteGlide.destroy()
@@ -81,10 +89,24 @@ async function mountGlide (el, startAt = 0) {
   // A carousel goes round by repeating its slides, so if they all fit at once
   // the same topics would show more than once. Those just stay in place.
   const perView = slidesPerView(el)
-  const still = $(el).find('.glide__slide').length <= perView
+  const still = slidesOf(el).length <= perView
   $(el).toggleClass('fte-carousel-still', still)
   el.ftePerView = perView
-  el.fteGlide = still ? null : new Glide(el, {type: 'carousel', gap: 0, perView, startAt}).mount()
+  el.fteGlide = null
+
+  if (!still) {
+    const rtl = document.documentElement.getAttribute('data-dir') === 'rtl'
+    // In a right-to-left language NodeBB's stylesheet puts the arrow for the
+    // previous topic on the right, but Glide always takes < as the left one.
+    $(el).find('.glide__arrow--prev').attr('data-glide-dir', rtl ? '>' : '<')
+    $(el).find('.glide__arrow--next').attr('data-glide-dir', rtl ? '<' : '>')
+
+    // Glide's own arrow keys work wherever the user is typing, so they're off.
+    const glide = new Glide(el, {type: 'carousel', gap: 0, perView, startAt, direction: rtl ? 'rtl' : 'ltr', keyboard: false})
+    glide.on('run.after', () => $(el).trigger('fte:slide'))
+    el.fteGlide = glide.mount()
+  }
+  $(el).trigger('fte:slide')
 }
 
 // Porta and the theme's topic list need a different layout in a narrow place
@@ -105,27 +127,55 @@ async function setupLayouts ($root) {
 
   const Masonry = await app.require('masonry')
 
-  $root.find('[data-widget="featuredTopicsExBlocks"] .grid').each((i, el) => {
+  $root.find(GRIDS).each((i, el) => {
     if (!Masonry.data(el)) new Masonry(el)
   })
-  $root.find('.fte-theme-scout > .glide').each((i, el) => {
-    if (el.fteCarousel) return
+  $root.find(CAROUSELS).each((i, el) => {
+    // A template can have an unfinished carousel, which Glide can't start.
+    if (el.fteCarousel || !$(el).find('[data-glide-el="track"] > .glide__slides').length) return
     el.fteCarousel = true
     mountGlide(el)
   })
+
+  watchSizes($root)
 }
 
-// Start a carousel again when a different number of slides fits.
+// Fits the lists to their new size. Their width changes with the window, and
+// when the theme's sidebar opens or closes. A Blocks topic gets taller once
+// its pictures load, and would cover the one below it.
 let fteResized
-$(window).on('resize', () => {
+const fteSizes = new ResizeObserver(() => {
   clearTimeout(fteResized)
-  fteResized = setTimeout(() => {
+  fteResized = setTimeout(async () => {
     markNarrow($(document))
-    $('.fte-theme-scout > .glide').each((i, el) => {
-      if (el.ftePerView && el.ftePerView !== slidesPerView(el)) mountGlide(el, el.fteGlide ? el.fteGlide.index : 0)
+    $(CAROUSELS).each((i, el) => {
+      if (el.ftePerView && el.offsetWidth && el.ftePerView !== slidesPerView(el)) mountGlide(el, el.fteGlide ? el.fteGlide.index : 0)
     })
-  }, 200)
+
+    const Masonry = await app.require('masonry')
+    $(GRIDS).each((i, el) => {
+      const masonry = Masonry.data(el)
+      if (masonry) masonry.layout()
+    })
+  }, 100)
 })
+
+function watchSizes ($root) {
+  $root.find('.fte-theme-porta, [data-widget="featuredTopicsExList"]').add($root.find(CAROUSELS))
+    .add($root.find(GRIDS)).add($root.find(GRIDS).children())
+    .each((i, el) => fteSizes.observe(el))
+}
+
+// Which topic an item in a list is for.
+const tidOf = el => el.getAttribute('data-tid') || el.getAttribute('tid')
+
+// Leaves out the items of topics that are in $existing already. A topic added
+// to the list in the meantime moves the others on, so the last topics of one
+// page can be the first ones of the next.
+function withoutRepeats ($added, $existing) {
+  const tids = new Set($existing.toArray().map(tidOf).filter(Boolean))
+  return $added.filter((i, el) => !tids.has(tidOf(el)))
+}
 
 // Adds the next page's items to a style's container and lets any JS layout
 // know about them.
@@ -139,17 +189,18 @@ async function appendItems ($items, $newItems) {
   const $newCarousel = $newItems.filter('.fte-theme-scout').children('.glide')
   if ($carousel.length && $newCarousel.length) {
     const el = $carousel.get(0)
+    const $slides = withoutRepeats($newCarousel.find('.glide__slides').children(), slidesOf(el))
     const index = el.fteGlide ? el.fteGlide.index : 0
     if (el.fteGlide) {
       el.fteGlide.destroy()
       el.fteGlide = null
     }
-    $carousel.find('.glide__slides').append($newCarousel.find('.glide__slides').children())
+    $carousel.find('.glide__slides').append($slides)
     if (el.ftePerView) await mountGlide(el, index)
     return
   }
 
-  const $added = $newItems.children()
+  const $added = withoutRepeats($newItems.children(), $items.children())
   $items.append($added)
 
   // Blocks: Masonry positions items absolutely, so it has to lay out the new
@@ -168,8 +219,20 @@ function setupInfiniteScroll () {
   const marker = document.querySelector('[component="fte/infinite"]')
   if (!marker || !marker.dataset.next || !window.IntersectionObserver) return
 
+  const $page = $(marker).parent()
   let loading = false
   let failed = false
+  let visible = false
+
+  // More slides don't move the marker, so a carousel would load every page as
+  // soon as it's in view. It only needs the next one when it's near its end.
+  function needsMore () {
+    const el = $page.find('.fte-theme-scout[data-fte-items] > .glide').get(0)
+    if (!el) return true
+    // It isn't ready yet, and sends an fte:slide event when it is.
+    if (!el.ftePerView) return false
+    return !el.fteGlide || el.fteGlide.index + el.ftePerView * 2 >= slidesOf(el).length
+  }
 
   async function loadNext () {
     if (loading) return
@@ -187,27 +250,34 @@ function setupInfiniteScroll () {
       if (!res.ok) throw new Error(res.statusText)
       const data = await res.json()
       if (typeof data.featuredTemplate !== 'string') throw new Error('No featuredTemplate in the response.')
-      nextpage = data.nextpage
+      // The list got shorter in the meantime and no longer has that page, so
+      // the server sent its last page instead, which is here already.
+      const gone = String(data.page) !== marker.dataset.next
+      nextpage = gone ? '' : data.nextpage
 
-      // Add the new topics to the page, whatever the style. Styles mark
-      // where topics go with data-fte-items, and Category uses the theme's
-      // topic list. Anything else goes before the marker.
-      const items = '[data-fte-items], [component="category"]'
-      const $new = $('<div>').html(data.featuredTemplate)
-      const $newItems = $new.find(items).first()
-      const $items = $(marker).parent().find(items).first()
-      inserted = true
-      if ($newItems.length && $items.length) {
-        await appendItems($items, $newItems)
-        // Category's voting buttons sit outside the list until placeListVotes moves them.
-        $(marker).parent().find('[component="fte/list-votes"]').first().append($new.find('[component="fte/list-votes"]').children())
-      } else {
-        $(marker).before($new.children())
+      if (!gone) {
+        // Add the new topics to the page, whatever the style. Styles mark
+        // where topics go with data-fte-items, and Category uses the theme's
+        // topic list. Anything else goes before the marker.
+        const items = '[data-fte-items], [data-fte-list] [component="category"]'
+        const $new = $('<div>').html(data.featuredTemplate)
+        const $newItems = $new.find(items).first()
+        const $items = $page.find(items).first()
+        inserted = true
+        if ($newItems.length && $items.length) {
+          // Category's voting buttons sit outside the list until placeListVotes
+          // moves them. Topics that are here already have theirs.
+          const $votes = withoutRepeats($new.find('[data-fte-list] [component="fte/list-votes"]').children(), $items.children())
+          await appendItems($items, $newItems)
+          $page.find('[data-fte-list] [component="fte/list-votes"]').first().append($votes)
+        } else {
+          $(marker).before($new.children())
+        }
+        $page.find('.timeago').timeago()
+        placeListVotes()
+        // Widgets between the new topics can have layouts of their own.
+        await setupLayouts($page)
       }
-      $(marker).parent().find('.timeago').timeago()
-      placeListVotes()
-      // Widgets between the new topics can have layouts of their own.
-      await setupLayouts($(marker).parent())
     } catch (err) {
       console.error('[fte] Could not load the next page.', err)
       return loadFailed(!inserted)
@@ -274,18 +344,21 @@ function setupInfiniteScroll () {
   }
 
   const observer = new IntersectionObserver((entries) => {
-    if (entries.some(entry => entry.isIntersecting)) loadNext()
+    visible = entries[entries.length - 1].isIntersecting
+    if (visible && needsMore()) loadNext()
   }, {rootMargin: '400px'})
+  $page.on('fte:slide', () => { if (visible && needsMore()) loadNext() })
 
   observer.observe(marker)
 }
 
-// Core leaves dialogs open when the user goes back to another page.
-$(window).on('action:ajaxify.start', () => {
-  $('#featured-topics-ex-modal').modal('hide')
-})
+// Counts the pages the user has been to, to notice when they left one while
+// something for it was still loading.
+let ftePage = 0
+$(window).on('action:ajaxify.start', () => { ftePage++ })
 
 $(window).on('action:ajaxify.end', async () => {
+  fteSizes.disconnect()
   placeListVotes()
   setupInfiniteScroll()
 
@@ -303,8 +376,9 @@ $(window).on('action:ajaxify.end', async () => {
   // Set from the click until the modal shows. The modal only exists after a
   // socket call and some translation, so without this a quick double click
   // could get past the check below and open two modals.
-  // It holds a timer that clears it after 10 seconds, in case a callback
-  // never fires and the button would otherwise stay stuck until a reload.
+  // It holds a timer that clears it after 10 seconds, in case the reply never
+  // comes and the button would otherwise stay stuck until a reload. A reply
+  // after that is ignored, since the user may have clicked again.
   let openingModal = null
 
   function doneOpening () {
@@ -319,11 +393,13 @@ $(window).on('action:ajaxify.end', async () => {
     // Remember which topic this is for, in case the user moves on to another
     // page before the dialog shows.
     const {tid, title} = ajaxify.data
+    const page = ftePage
     if (!tid) return
 
-    openingModal = setTimeout(doneOpening, 10000)
+    const opening = openingModal = setTimeout(doneOpening, 10000)
 
     socket.emit('plugins.FeaturedTopicsExtended.getFeaturedTopicsLists', {theirid}, (err, lists) => {
+      if (openingModal !== opening) return
       if (err) {
         doneOpening()
         return alerts.error(err.message)
@@ -333,31 +409,32 @@ $(window).on('action:ajaxify.end', async () => {
         return alerts.error('[[fte:no-lists]]')
       }
 
-      // The user already left the topic.
-      if (ajaxify.data.tid !== tid) return doneOpening()
-
-      openModal({theirid, lists, tid, title})
+      openModal({theirid, lists, tid, title, page})
     })
   }
 
-  function openModal ({theirid, lists, tid, title}) {
+  function openModal ({theirid, lists, tid, title, page}) {
     app.loadJQueryUI(async () => {
       try {
-        const translator = await app.require('translator')
+        const [translator, dialogs] = await Promise.all([app.require('translator'), app.require('fte-dialogs')])
         // Bootbox doesn't translate, so translate the text ourselves first.
         const [dialogTitle, cancelLabel, addLabel] = await Promise.all([
           translator.compile('fte:featuring-topic', title),
           '[[global:cancel]]',
           '[[fte:add-topic]]',
         ].map(text => translator.translate(text)))
+        const message = await app.parseAndTranslate('modals/fte-listselect', { lists, title })
 
-        Bootbox.dialog({
+        // The user already left the topic.
+        if (ftePage !== page) return
+
+        dialogs.closeOnLeave(Bootbox.dialog({
           // The open check looks for this id. Bootbox removes the element when
           // the modal closes, so the id disappears with it.
           id: 'featured-topics-ex-modal',
           size: 'large',
           title: dialogTitle,
-          message: await app.parseAndTranslate('modals/fte-listselect', { lists, title }),
+          message,
           show: true,
           onEscape: true,
           buttons: {
@@ -382,7 +459,7 @@ $(window).on('action:ajaxify.end', async () => {
               }
             }
           }
-        })
+        }))
       } finally {
         doneOpening()
       }

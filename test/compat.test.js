@@ -137,7 +137,7 @@ test('a custom template moves onto the lists as the admin wrote it, rendered san
   try {
     const topics = [{tid: 1, title: 'A', fteVotes: '<b>votes</b>', post: {content: ''}}]
     const html = await styles.render({req: {}, uid: 0, topics, display: await featured.getListDisplay(0, 'News')})
-    assert.equal(html, '<b>A</b>')
+    assert.equal(html, '<div class="fte-custom"><b>A</b></div>')
     assert.equal(given.topics[0].fteVotes, '', 'votes are off, so no buttons')
   } finally {
     benchpress.runtime = runtime
@@ -394,4 +394,21 @@ test('old lists that share a slug, or have none, each get their own', async () =
   await featured.deleteList(0, 'my-list-2')
   assert.equal(await featured.getListNameBySlug(0, 'my-list'), 'my list!')
   assert.equal(await db.isSortedSetMember('fte:0:lists', 'My List'), false)
+})
+
+test('after that, auto-feature adds topics to the list that chose the category', async () => {
+  Topics.add({tid: 5, timestamp: 5000})
+  await createOldList(0, 'My List', 'my-list', 1)
+  await createOldList(0, 'my list!', 'my-list', 2)
+  await createOldList(0, '!!!', '', 3)
+  for (const list of ['My List', '!!!']) {
+    await db.sortedSetAdd('fte:autofeature:3', 0, `0:${list}`)
+    await db.sortedSetAdd(`fte:0:list:${list}:autofeature`, 0, 3)
+  }
+  await compat.migrate()
+
+  for (const member of await featured.getAutoFeatureLists(3, [])) await featured.autoFeatureTopic(0, 5, member.slice(2))
+
+  const on = async list => (await db.getSortedSetRange(`fte:0:list:${list}:tids`, 0, -1)).length
+  assert.deepEqual([await on('My List'), await on('my list!'), await on('!!!')], [1, 0, 1])
 })

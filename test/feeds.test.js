@@ -39,7 +39,7 @@ test('a feed has the newest topics first, whatever order its list is in', async 
   await featured.createDefaultFeaturedList(0)
   for (let tid = 1; tid <= 25; tid++) {
     Topics.add({tid, slug: String(tid), timestamp: tid * 1000, upvotes: 30 - tid})
-    await featured.featureTopic(0, tid, 'News')
+    await featured.featureTopic(0, tid, 'news')
   }
   const newest = Array.from({length: 20}, (_, i) => String(25 - i))
 
@@ -57,7 +57,7 @@ test('a user\'s blog has a feed before anything else made the list, also with ca
 test('the text of a deleted first post is not in the feed', async () => {
   await featured.createDefaultFeaturedList(0)
   Topics.add({tid: 1, slug: '1', timestamp: 1000, post: {content: 'Secret', deleted: 1}})
-  await featured.featureTopic(0, 1, 'News')
+  await featured.featureTopic(0, 1, 'news')
 
   await read(feeds.newsFeed)
   assert.doesNotMatch(JSON.stringify(items), /Secret/)

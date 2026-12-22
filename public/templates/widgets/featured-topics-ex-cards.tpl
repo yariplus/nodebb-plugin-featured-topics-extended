@@ -1,7 +1,7 @@
 <div data-widget="featuredTopicsExCards" class="featuredTopicsExCards">
-  <div class="row" data-fte-items itemscope itemtype="http://www.schema.org/ItemList">
+  <div class="row"{{{ if isPage }}} data-fte-items{{{ end }}} itemscope itemtype="http://www.schema.org/ItemList">
   <!-- BEGIN topics -->
-    <li class="fte-card-item category-item" data-cid="{topics.category.cid}" style="text-shadow:{textShadow};">
+    <li class="fte-card-item category-item" data-tid="{topics.tid}" data-cid="{topics.category.cid}" style="text-shadow:{textShadow};">
       <meta itemprop="name" content="{topics.category.name}">
 
       <a style="color: {topics.category.color};" href="{config.relative_path}/topic/{topics.slug}" itemprop="url">

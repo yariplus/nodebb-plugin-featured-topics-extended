@@ -41,7 +41,7 @@
   <label class="form-label">{{tx("fte:display-excerpt")}}</label>
   <div class="dropdown fte-pick">
     <input type="hidden" name="excerpt"/>
-    <button class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+    <button class="btn btn-outline-secondary w-100 d-flex align-items-center justify-content-between text-start dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
       <span class="fte-pick-label text-truncate"></span>
       <span class="caret"></span>
     </button>

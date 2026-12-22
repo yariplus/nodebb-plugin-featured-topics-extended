@@ -219,6 +219,7 @@ const stubs = {
     // A short form of NodeBB's tag cleaning: lower case, trimmed.
     cleanUpTag: (tag, maxLength) => String(tag || '').trim().toLowerCase().slice(0, maxLength || 15),
   },
+  './src/languages': {getFull: language => ({language})},
   './src/pagination': {
     // Every page, without the separators NodeBB adds in a long row.
     create: (page, pageCount) => ({pages: Array.from({length: pageCount}, (_, i) => ({page: i + 1, active: i + 1 === page}))}),

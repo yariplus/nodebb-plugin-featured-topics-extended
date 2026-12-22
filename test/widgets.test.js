@@ -8,7 +8,6 @@ const main = require.main
 const mocked = main.require
 const pageStubs = {
   rss: function () {},
-  './src/translator': {translate: async text => text},
   './src/pagination': {create: () => ({})},
   './src/controllers/404': {handle404: () => '404'},
   './src/controllers/accounts/helpers': {},
@@ -45,8 +44,8 @@ test('a custom topic order keeps ActivityPub topics, whose tids are UUIDs', asyn
   const uuid = 'c2a8b4e1-4f7a-4c1d-9e3f-4a5b6c7d8e9f'
   Topics.add({tid: uuid, timestamp: 1000})
   Topics.add({tid: 7, timestamp: 1000})
-  await featured.featureTopic(0, uuid, 'News')
-  await featured.featureTopic(0, 7, 'News')
+  await featured.featureTopic(0, uuid, 'news')
+  await featured.featureTopic(0, 7, 'news')
 
   assert.deepEqual(await showAll({slugs: 'news', sort: 'custom', sorted: `${uuid}, 7`}), [[uuid, '7']])
 })
@@ -77,8 +76,8 @@ test('a selection belongs to the list it was picked from', async () => {
   for (let tid = 1; tid <= 4; tid++) Topics.add({tid, timestamp: tid * 1000})
   await featured.createList(0, 'First')
   await featured.createList(0, 'Second')
-  for (const tid of [1, 2]) await featured.featureTopic(0, tid, 'First')
-  for (const tid of [3, 4]) await featured.featureTopic(0, tid, 'Second')
+  for (const tid of [1, 2]) await featured.featureTopic(0, tid, 'first')
+  for (const tid of [3, 4]) await featured.featureTopic(0, tid, 'second')
 
   const custom = {sort: 'custom', sorted: '3'}
   assert.deepEqual(await showAll({...custom, slugs: 'first,second', sortedList: 'second'}), [['2', '1'], ['3']])
@@ -92,7 +91,7 @@ test('Max Topics below one is the default of five', async () => {
   await featured.createList(0, 'Many')
   for (let tid = 11; tid <= 18; tid++) {
     Topics.add({tid, timestamp: tid * 1000})
-    await featured.featureTopic(0, tid, 'Many')
+    await featured.featureTopic(0, tid, 'many')
   }
 
   for (const [max, count] of [['-3', 5], ['0', 5], ['', 5], ['3', 3], ['100', 8]]) {

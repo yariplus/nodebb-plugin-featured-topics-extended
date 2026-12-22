@@ -1,4 +1,4 @@
-<div class="fte-theme-porta" data-fte-items>
+<div class="fte-theme-porta"{{{ if isPage }}} data-fte-items{{{ end }}}>
   <!-- BEGIN topics -->
   <div class="topic section sectionMain recentNews" tid="{topics.tid}">
     <div class="posts">

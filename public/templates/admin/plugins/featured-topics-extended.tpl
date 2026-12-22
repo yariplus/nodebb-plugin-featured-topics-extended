@@ -3,7 +3,7 @@
 
 	<div class="row m-0">
 		<div id="spy-container" class="col-12 col-md-8 px-0 mb-4" tabindex="0">
-			<form role="form" id="fte-admin-page">
+			<form role="form" id="fte-admin-page" autocomplete="off">
 				<div class="mb-4">
 					<h5 class="fw-bold tracking-tight settings-header">{{tx("fte:acp.lists")}}</h5>
 

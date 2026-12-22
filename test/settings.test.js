@@ -78,3 +78,11 @@ test('only the primary process moves legacy settings, and every process follows 
     pubsub.on = on
   }
 })
+
+test('legacy settings that aren\'t an object are only removed', async () => {
+  for (const json of ['null', '3', 'not json']) {
+    await save({_: json, v: '1'})
+    await settings.setup()
+    assert.equal(await db.getObjectField(`settings:${HASH}`, '_'), null)
+  }
+})

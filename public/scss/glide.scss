@@ -62,10 +62,6 @@
   user-select: none;
 }
 
-.glide--rtl {
-  direction: rtl;
-}
-
 .glide__arrow {
   position: absolute;
   display: block;
@@ -85,10 +81,6 @@
   line-height: 1;
 }
 
-.glide__arrow:focus {
-  outline: none;
-}
-
 .glide__arrow:hover {
   border-color: white;
 }
@@ -98,6 +90,11 @@
 }
 .glide__arrow--next {
   right: 15px;
+}
+// In a right-to-left language NodeBB swaps the sides above, so the pictures of
+// the arrows have to be turned around too.
+[data-dir="rtl"] .glide__arrow svg {
+  transform: scaleX(-1);
 }
 
 // All the slides fit, so there's nothing to slide to. See mountGlide in script.js.

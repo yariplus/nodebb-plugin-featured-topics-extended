@@ -3,6 +3,24 @@
   const STYLES = ['porta', 'scout', 'category', 'compact', 'blocks', 'cards']
   const imageUrl = style => `${config.relative_path}/assets/plugins/nodebb-plugin-featured-topics-extended/images/style-${style}.png`
 
+  // Counts the pages the admin has been to, to notice when they left one while
+  // a dialog for it was still loading.
+  let page = 0
+  $(window).on('action:ajaxify.start', () => { page++ })
+
+  // While a dialog loads, a double click can't open another. This runs out
+  // after 10 seconds, in case the reply never comes.
+  let opening = 0
+  async function openOnce (open) {
+    if (opening > Date.now() || $('.bootbox').length) return
+    opening = Date.now() + 10000
+    try {
+      await open()
+    } finally {
+      opening = 0
+    }
+  }
+
   // Sets up a Featured Topics widget panel: a Global Lists dropdown (stored in
   // the hidden slugs field), buttons for columns, the list editor and a style
   // preview, and shows only the fields the chosen style uses.
@@ -54,6 +72,11 @@
     $('<div class="dropdown">').append($toggle, $menu).appendTo(group)
 
     const withBootstrap = fn => require(['bootstrap'], fn)
+    // The focus goes back to the button, since what had it is hidden now.
+    const closeMenu = $toggle => withBootstrap(bootstrap => {
+      bootstrap.Dropdown.getOrCreateInstance($toggle.get(0)).hide()
+      $toggle.trigger('focus')
+    })
     // Hover only: by default a tooltip also shows while its button has focus,
     // and a clicked button keeps focus (the preview's gets it back when its
     // dialog closes), so the tooltip stayed up until something else was clicked.
@@ -71,7 +94,7 @@
       chosen = chosen.filter(exists)
       if (!multiple) {
         chosen = [slug]
-        withBootstrap(bootstrap => bootstrap.Dropdown.getOrCreateInstance($toggle.get(0)).hide())
+        closeMenu($toggle)
       } else if (chosen.includes(slug)) {
         if (chosen.length > 1) chosen = chosen.filter(s => s !== slug)
       } else {
@@ -87,12 +110,12 @@
       update()
     })
 
-    panel.find('.fte-list-preview').on('click.fte', () => preview(panel, effectiveStyles(), multiple))
+    panel.find('.fte-list-preview').on('click.fte', () => openOnce(() => preview(effectiveStyles(), multiple)))
 
     const $pick = panel.find('.fte-pick')
     const pick = value => {
       $pick.find('[name="excerpt"]').val(value)
-      withBootstrap(bootstrap => bootstrap.Dropdown.getOrCreateInstance($pick.find('.dropdown-toggle').get(0)).hide())
+      closeMenu($pick.find('.dropdown-toggle'))
       update()
     }
     $pick.on('click.fte', '[data-value]', function (e) {
@@ -106,7 +129,8 @@
     })
     $pick.on('click.fte', '.fte-pick-custom button', function () {
       const value = parseInt($pick.find('.fte-pick-custom input').val(), 10)
-      if (value > 0) pick(value)
+      if (!(value > 0)) return $pick.find('.fte-pick-custom input').get(0).reportValidity()
+      pick(value)
       $pick.find('.fte-pick-custom input').val('')
     })
 
@@ -159,8 +183,9 @@
   }
 
   // Shows an example of each style the widget uses, as columns if it has them.
-  async function preview (panel, styles, multiple) {
-    const translator = await app.require('translator')
+  async function preview (styles, multiple) {
+    const here = page
+    const [translator, dialogs] = await Promise.all([app.require('translator'), app.require('fte-dialogs')])
     const known = styles.filter(style => STYLES.includes(style))
 
     const $body = $('<div class="d-flex flex-column align-items-center gap-3">')
@@ -174,15 +199,19 @@
     }
     if (!known.length) $body.append($('<p class="mb-0">').text(await translator.translate('[[fte:acp.widget.preview-custom]]')))
 
+    const title = await translator.translate('[[fte:acp.widget.preview]]')
+    if (page !== here) return
+
     // The previews are small screenshots, about 520px wide at most, so the
     // dialog fits them instead of leaving them in a corner of a large one.
     const dialog = bootbox.dialog({
-      title: await translator.translate('[[fte:acp.widget.preview]]'),
+      title,
       message: $body,
       onEscape: true,
       backdrop: true,
     })
     dialog.find('.modal-dialog').css('max-width', '600px')
+    dialogs.closeOnLeave(dialog)
   }
 
   // Titles come from the server HTML-escaped. DOMParser decodes them without
@@ -190,11 +219,13 @@
   const decode = html => new DOMParser().parseFromString(String(html), 'text/html').documentElement.textContent
 
   // Opens the Custom Selection dialog for a widget. It lists every topic in
-  // the list the current selection is from, or else the widget's first list. Ticked topics are shown, in the order they're
-  // listed here, and the result is saved to the widget's hidden sorted field.
+  // the list the current selection is from, or else the widget's first list.
+  // Ticked topics are shown, in the order they're listed here, and the result
+  // is saved to the widget's hidden sorted field.
   // Topics picked before are ticked and come first, in their saved order.
   async function resort (panel) {
-    const [translator, alerts] = await Promise.all([app.require('translator'), app.require('alerts')])
+    const here = page
+    const [translator, alerts, dialogs] = await Promise.all([app.require('translator'), app.require('alerts'), app.require('fte-dialogs')])
     const tx = key => translator.translate(`[[${key}]]`)
 
     const $sorted = panel.find('[name="sorted"]')
@@ -250,7 +281,7 @@
     )
 
     // The widgets page may be gone by the time the topics have loaded.
-    if (!panel.get(0).isConnected) return
+    if (page !== here) return
 
     const dialog = bootbox.confirm({
       title: $('<span>').text(list ? `${title}: ${decode(list.userTitle)}` : title),
@@ -268,6 +299,8 @@
         $sortedList.val(tids.length ? slug : '')
       },
     })
+
+    dialogs.closeOnLeave(dialog)
 
     // The arrows work on touch screens and with the keyboard, where dragging doesn't.
     $list.on('click', '.fte-sort-up, .fte-sort-down', function () {
@@ -295,17 +328,8 @@
         if (!this.fteReady && panel.find('.fte-list-group').children().length) init(panel)
       })
 
-      // While the dialog loads, a double click can't open another. This runs out
-      // after 10 seconds, in case the reply never comes.
-      let opening = 0
-      $('.widget-area').on('click', '.fte-topics-sort', async function () {
-        if (opening > Date.now() || $('.fte-sort-featured').length) return
-        opening = Date.now() + 10000
-        try {
-          await resort($(this).closest('.widget-panel'))
-        } finally {
-          opening = 0
-        }
+      $('.widget-area').on('click', '.fte-topics-sort', function () {
+        openOnce(() => resort($(this).closest('.widget-panel')))
       })
 
       // Core's "Clone from" copies widgets with cloneNode, which forgets what's

@@ -96,6 +96,9 @@ test('a widget shows its global list\'s custom template at Default, and has no C
   assert.equal(styles.forWidget({...list, customTemplate: '{../constructor}'}, {}).style, 'porta')
 })
 
+// What a custom template's output is wrapped in.
+const inCustom = html => `<div class="fte-custom">${html}</div>`
+
 // Spies on Benchpress and the sanitizer for a custom template's render.
 const withRender = async (render, fn) => {
   const benchpress = require.main.require('benchpressjs')
@@ -119,7 +122,7 @@ test('a global list\'s custom template is given only the allowed values and sani
     const display = {...styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}{topics.title}{{{ end }}}', customTrusted: '1'})}
     const html = await styles.render({req: {}, uid: 1, topics, display, data: {extra: 'x'}})
 
-    assert.equal(html, '<p>Hi</p>', 'a stored customTrusted is ignored')
+    assert.equal(html, inCustom('<p>Hi</p>'), 'a stored customTrusted is ignored')
     assert.equal(calls.sanitized.length, 1)
     const {data} = calls.rendered[0]
     assert.deepEqual(data.topics, [{tid: 1, title: 'A', user: {username: 'u'}, post: {pid: 3, content: '<p>c</p>'}, fteVotes: ''}])
@@ -156,7 +159,7 @@ test('a custom template places the Content Between widgets as they are, only out
     const widgets = {contentbetween: [{html: '<script>ad()</script>'}, {html: '<p class="w">Two</p>'}]}
     const html = await styles.render({req: {}, uid: 0, topics: [], display, data: {widgets}})
 
-    assert.equal(html, `<div><script>ad()</script></div><a title="">x</a><p><p class="w">Two</p> fte-between-${'0'.repeat(32)}-0</p>`)
+    assert.equal(html, inCustom(`<div><script>ad()</script></div><a title="">x</a><p><p class="w">Two</p> fte-between-${'0'.repeat(32)}-0</p>`))
     assert.doesNotMatch(calls.sanitized[0], /<script>|class="w"/, 'the widgets are not given to the template')
   })
 })
@@ -192,9 +195,9 @@ test('a custom template places each topic\'s voting buttons as they are, only ou
       const html = await styles.render({req: {}, uid: 1, topics: topics(), display})
 
       assert.deepEqual(shown, [true])
-      assert.equal(html,
+      assert.equal(html, inCustom(
         '<p>A <span component="fte/votes" data-tid="1"><button component="fte/vote" data-delta="1"></button></span></p><a title="">x</a>' +
-        '<p>B <span component="fte/votes" data-tid="2"><button component="fte/vote" data-delta="1"></button></span></p><a title="">x</a>')
+        '<p>B <span component="fte/votes" data-tid="2"><button component="fte/vote" data-delta="1"></button></span></p><a title="">x</a>'))
       assert.doesNotMatch(calls.sanitized[0], /component=/, 'the buttons are not given to the sanitizer')
     })
 
@@ -204,7 +207,7 @@ test('a custom template places each topic\'s voting buttons as they are, only ou
       const html = await styles.render({req: {}, uid: 1, topics: topics(), display})
 
       assert.deepEqual(shown, [true, false])
-      assert.equal(html, '<p>A </p><a title="">x</a><p>B </p><a title="">x</a>')
+      assert.equal(html, inCustom('<p>A </p><a title="">x</a><p>B </p><a title="">x</a>'))
       assert.deepEqual(calls.rendered[0].data.topics.map(topic => topic.fteVotes), ['', ''])
     })
   })
@@ -229,7 +232,7 @@ test('a topic cannot put in voting buttons or widgets by writing a marker', asyn
 
       assert.match(markers[0], /^fte-votes-[0-9a-f]{32}-0$/)
       assert.ok(!guess.includes(markers[0]))
-      assert.equal(html, `<p>${guess}</p><span component="fte/votes" data-tid="1"><button component="fte/vote" data-delta="1"></button></span>`)
+      assert.equal(html, inCustom(`<p>${guess}</p><span component="fte/votes" data-tid="1"><button component="fte/vote" data-delta="1"></button></span>`))
     })
   })
 })
@@ -503,7 +506,7 @@ test('a custom template\'s text is not translated', async () => {
     const display = styles.getDisplay({style: 'custom', customTemplate: '{{{ each topics }}}{topics.title}{{{ end }}}<p>tx</p>'})
     const html = await styles.render({req: {}, uid: 0, topics: [], display})
 
-    assert.equal(html, '<p>&lsqb;&lsqb;global:home&rsqb;&rsqb; and &lsqb;&lsqb;fte:x, y&rsqb;&rsqb;</p>')
+    assert.equal(html, inCustom('<p>&lsqb;&lsqb;global:home&rsqb;&rsqb; and &lsqb;&lsqb;fte:x, y&rsqb;&rsqb;</p>'))
   })
 })
 
@@ -534,4 +537,26 @@ test('a category background image is kept only when safe, without changing the c
   assert.doesNotMatch(rendered[0].topics[0].category.backgroundImage, /[()'";\s]/)
   assert.equal(rendered[0].topics[1].category.backgroundImage, '/assets/uploads/category/a.png')
   assert.equal(shared.backgroundImage, 'https://remote.example/a.png);position:fixed', 'the shared category is copied, not changed')
+})
+
+test('a style is rendered in the page\'s language, with [[...]] in posts kept as text', async () => {
+  const User = require.main.require('./src/user')
+  const {getSettings} = User
+  User.getSettings = async uid => ({userLang: uid === 1 ? 'pl' : 'en-GB'})
+  const rendered = []
+  const req = query => ({query, app: {renderAsync: async (template, data) => { rendered.push(data); return '' }}})
+  const show = async (uid, query) => {
+    const topics = [{tid: 1, title: 'A', post: {pid: 1, content: 'See [[global:home]] <b>x</b>'}}]
+    await styles.render({req: req(query), uid, topics, display: styles.DEFAULTS})
+    return rendered.pop()
+  }
+  try {
+    // ?lang=, or a guest's language when the forum detects it, comes in the query.
+    assert.equal((await show(0, {lang: 'de'}))._i18n.language, 'de')
+    assert.equal((await show(1, {}))._i18n.language, 'pl')
+    assert.equal((await show(0, {}))._i18n.language, 'en-GB')
+    assert.equal((await show(0, {})).topics[0].post.content, 'See &lsqb;&lsqb;global:home&rsqb;&rsqb; <b>x</b>')
+  } finally {
+    User.getSettings = getSettings
+  }
 })

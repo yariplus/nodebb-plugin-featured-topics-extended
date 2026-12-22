@@ -1,4 +1,4 @@
-<div data-widget="featuredTopicsExList">
+<div data-widget="featuredTopicsExList"{{{ if isPage }}} data-fte-list{{{ end }}}>
   <div class="category">
   <!-- IMPORT partials/topics_list.tpl -->
   </div>

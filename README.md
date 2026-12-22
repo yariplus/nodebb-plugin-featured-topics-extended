@@ -26,7 +26,7 @@ Every other Global List gets its own page too, at `/featured/<list>`, in the lis
 
 ##### Who Can See a Global List
 
-In the list editor, each Global List can be made visible to everyone, to signed in users only, or to admins and global moderators only. Anyone else gets a 404 on its pages, feed and unread page, and won't see it on `/featured` or in widgets. If someone can't see any of a widget's lists, the widget is hidden for them entirely.
+In the list editor, each Global List can be made visible to everyone, to signed in users only, or to admins and global moderators only. Anyone else can't open its pages, feed or unread page, and won't see it on `/featured` or in widgets. If someone can't see any of a widget's lists, the widget is hidden for them entirely.
 
 The ACP settings page can also restrict the `/featured` pages, the individual list pages and the Global Lists' unread pages to admins and global moderators. Anyone else is told they don't have access, and guests are asked to log in. Widgets and the news page still follow their own settings.
 
@@ -51,11 +51,11 @@ The `/user/<user>/featured` page shows all of a user's lists in the same way as 
 
 ##### Private Lists
 
-Users can make any of their lists private from the list's page, except Blog, which is always public. Only the user and admins can see a private list. Everyone else gets a 404 on its page, RSS feed and unread page, and it won't show up for them on `/user/<user>/featured`. New lists start out public. Global Lists have a separate setting, covered above.
+Users can make any of their lists private from the list's page, except Blog, which is always public. Only the user and admins can see a private list. Nobody else can open its page, RSS feed or unread page, and it won't show up for them on `/user/<user>/featured`. New lists start out public. Global Lists have a separate setting, covered above.
 
 ##### Auto-featuring
 
-Each list can feature topics automatically. You set this up on the list's page. New topics in the chosen categories get featured, including ones forked from another topic, and so do topics with any of the chosen tags, whether the tag was there from the start or added later by editing the topic. Topics from before you chose a category or tag aren't added, and neither are topics moved into a chosen category or made by merging others. This works for both User Lists and Global Lists.
+Each list can feature topics automatically. You set this up on the list's page. New topics in the chosen categories get featured, including ones forked from another topic, and so do topics with any of the chosen tags, whether the tag was there from the start or added later by editing the topic. Topics from before you chose a category or tag aren't added (unless their tags are edited later), and neither are topics moved into a chosen category or made by merging others. This works for both User Lists and Global Lists.
 
 ##### Expiring Topics
 
@@ -71,7 +71,7 @@ Each list has an unread page for signed-in users, listing the list's topics they
 
 #### RSS Feeds
 
-The news page, blog pages and user lists each have an RSS feed of their 20 latest topics: `/news.rss`, `/user/<user>/blog.rss` and `/user/<user>/featured/<list>.rss`. Pages link to their feed so feed readers can find it. The feeds follow NodeBB's own setting for disabling RSS, and the news feed is hidden from guests when the news page is.
+The news page, blog pages and user lists each have an RSS feed of their 20 latest topics: `/news.rss`, `/user/<user>/blog.rss` and `/user/<user>/featured/<list>.rss`. Pages link to their feed so feed readers can find it. Feeds are in the forum's default language. The feeds follow NodeBB's own setting for disabling RSS, and the news feed is hidden from guests when the news page is.
 
 #### Widgets
 

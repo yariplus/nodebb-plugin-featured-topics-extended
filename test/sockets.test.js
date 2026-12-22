@@ -197,6 +197,23 @@ test('auto-feature on a list that does not exist is refused and writes nothing',
   assert.deepEqual(keys(), before)
 })
 
+test('changing auto-feature keeps what someone else changed in the meantime', async () => {
+  globalMods.add(5)
+  for (const cid of [3, 4, 5, 6]) categories.add(cid)
+  await featured.createList(0, 'Picks')
+  await featured.setAutoFeature(0, 'picks', [3, 5])
+  await featured.setAutoFeatureTags(0, 'picks', ['news', 'guide'])
+
+  // Both editors showed 3 and 4. Since then someone unticked 4 and ticked 5.
+  // This one unticks 3 and ticks 6.
+  assert.deepEqual(await sockets.setAutoFeature({uid: 5}, {theirid: 0, slug: 'picks', autoFeature: '4,6', was: '3,4'}), ['5', '6'])
+  assert.deepEqual(await featured.getAutoFeature(0, 'picks'), ['5', '6'])
+
+  // Someone added guide after the editor showed only news.
+  assert.deepEqual(await sockets.setAutoFeatureTags({uid: 5}, {theirid: 0, slug: 'picks', tags: 'Tips', was: 'news'}), ['guide', 'tips'])
+  assert.deepEqual((await featured.getAutoFeatureTags(0, 'picks')).sort(), ['guide', 'tips'])
+})
+
 test('auto-feature tags are capped', async () => {
   await withBlog()
   const tags = n => Array.from({length: n}, (_, i) => `tag${i}`).join(',')

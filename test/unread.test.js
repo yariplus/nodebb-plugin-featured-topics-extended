@@ -34,7 +34,7 @@ beforeEach(() => {
 })
 
 const featureAll = async (list, tids) => {
-  for (const tid of tids) await featured.featureTopic(1, tid, list)
+  for (const tid of tids) await featured.featureTopic(1, tid, list.toLowerCase())
 }
 
 test('the unread page checks the most recently active topics, in the list order', async () => {
@@ -94,7 +94,7 @@ test('the unread page of a long oldest first list shows a new topic at its end',
 test('guests and spiders get no unread page', async () => {
   Topics.add({tid: 1, timestamp: 1000})
   await featured.createList(0, 'Picks')
-  await featured.featureTopic(0, 1, 'Picks')
+  await featured.featureTopic(0, 1, 'picks')
 
   const res = {render: () => assert.fail('rendered the page')}
   for (const uid of [0, -1]) {
@@ -108,7 +108,7 @@ test('ignored topics, topics in ignored categories and those of blocked users ar
   Topics.add({tid: 3, timestamp: 3000, cid: 2, uid: 7})
   Topics.add({tid: 4, timestamp: 4000, cid: 1, uid: 8})
   await featured.createList(0, 'Picks')
-  for (const tid of [1, 2, 3, 4]) await featured.featureTopic(0, tid, 'Picks')
+  for (const tid of [1, 2, 3, 4]) await featured.featureTopic(0, tid, 'picks')
   ignored.tids.add('1:2')
   ignored.cids.add('1:2')
   ignored.uids.add('1:8')
