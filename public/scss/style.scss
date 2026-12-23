@@ -454,6 +454,12 @@
       white-space: nowrap;
       overflow: hidden;
 
+      // Some skins have their own color for headings, which can't be read on
+      // every category's background.
+      .h4 {
+        color: inherit;
+      }
+
       .description {
         width: 100%;
         text-overflow: ellipsis;
@@ -501,6 +507,11 @@
 // Featured Topics widget columns. Each list goes in its own card, in its own style.
 .fte-columns .fte-column-body > :not(.fte-compact) {
   padding: 0.5rem;
+}
+
+// A custom template's wrapper needs a box here, for the padding.
+.fte-columns .fte-custom {
+  display: block;
 }
 
 .fte-columns .fte-compact .list-group-item {

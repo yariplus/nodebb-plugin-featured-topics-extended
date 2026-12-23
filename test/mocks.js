@@ -195,7 +195,7 @@ const stubs = {
     isUUID: value => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value),
   },
   './src/slugify': value => String(value).toLowerCase().trim()
-    .replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''),
+    .replace(/[^\w\s@.-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''),
   './src/database': db,
   './src/topics': Topics,
   './src/categories': Categories,
@@ -212,7 +212,11 @@ const stubs = {
     evaluate: template => Object.assign(() => '', {template}),
     runtime: (helpers, data, fn) => fn(helpers, data),
   },
-  './src/posts': {sanitize: html => html},
+  './src/posts': {
+    sanitize: html => html,
+    // Only the topics' first posts exist here.
+    getPostsFields: async pids => pids.map(pid => [...topics.values()].map(topic => topic.post).find(post => post && post.pid === pid) || {}),
+  },
   './src/translator': {
     translate: async text => text,
     compile: (...parts) => `[[${parts.join(', ')}]]`,

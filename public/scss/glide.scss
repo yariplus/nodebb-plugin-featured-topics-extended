@@ -8,21 +8,30 @@
   box-sizing: inherit;
 }
 
-// The track below doesn't count towards the width of what the carousel is in,
-// so where that takes its width from its content (like a card in Brand Header),
-// there'd be no carousel to see. This line of nothing asks for 60rem, and
-// wraps where there's less. It's above the carousel and not in it, since a
-// custom template can lay out its carousel any way it likes. A carousel that's
-// just a block gets one too, from script.js, as it can be in another element
-// that takes its width from its content.
+.glide__track {
+  overflow: hidden;
+}
+
+// Keeps what's next to the carousel in a custom template above or below it when
+// the widget is in a flex box or grid, like Harmony's Brand Header.
 .fte-custom:has(.glide) {
   display: block;
   width: 100%;
 }
 
-.fte-scout:has(.glide)::before,
-.fte-custom:has(.glide)::before,
-.fte-custom .fte-carousel-block::before {
+// The track takes all the space there is in a flex box too. A template can
+// give it another width with any class, like Bootstrap's col-8, since :where
+// doesn't count.
+:where(.glide__track) {
+  width: stretch;
+}
+
+// Glide sets the slides' width from the track's. Where the space around the
+// carousel grows with its content (like Harmony's Brand Header), the two would
+// keep making each other wider, so the slides don't count towards the track's
+// width. This line of nothing does instead. It asks for 60rem, and wraps where
+// there's less.
+.glide__track::before {
   content: ". . . . . . . . . . . . .";
   display: block;
   height: 0;
@@ -32,34 +41,29 @@
   word-spacing: 5rem;
 }
 
-.glide__track {
-  overflow: hidden;
-  // Glide sets the slides' width from the track's. Where the space around it
-  // grows with its content (like Harmony's Brand Header), the two would keep
-  // making each other wider.
-  contain: inline-size;
-}
-
-// That leaves the track with no width of its own, so in a flex box it has to
-// ask for all there is. A template can give it another width with any class,
-// like Bootstrap's col-8, since :where doesn't count.
-:where(.glide__track) {
-  width: stretch;
-}
-
 .glide__slides {
   position: relative;
-  width: 100%;
+  // Glide sets a width as well, as wide as all the slides together.
+  width: 0 !important;
+  min-width: 100%;
+  // The slides stick out of that, so they can't be cut off here. Glide's own
+  // stylesheet does that, if a forum added it.
+  overflow: visible !important;
   list-style: none;
   backface-visibility: hidden;
   transform-style: preserve-3d;
   touch-action: pan-Y;
-  overflow: hidden;
   padding: 0;
   white-space: nowrap;
   display: flex;
   flex-wrap: nowrap;
   will-change: transform;
+}
+
+// Glide counts from the start, so a template can only center its slides if they
+// all fit and stay in place.
+.glide:not(.fte-carousel-still) .glide__slides {
+  justify-content: flex-start !important;
 }
 
 .glide__slides--dragging {
