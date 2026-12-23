@@ -88,26 +88,32 @@ test('NodeBB\'s admin search only finds the settings page, not the widget forms'
   assert.ok(templates.includes('partials/widgets/fte-widget.tpl'))
 })
 
-test('the widget form doesn\'t break the ACP when NodeBB isn\'t rebuilt after an update', async () => {
-  let built = []
+test('until NodeBB is rebuilt after an update, the ACP keeps the settings of saved widgets', async () => {
+  let built = true
   const app = {
     renderAsync: async (template) => {
-      if (!built.includes(template)) throw new Error(`Failed to lookup view "${template}"`)
+      if (!built) throw new Error(`Failed to lookup view "${template}"`)
       return `<form>${template}</form>`
     },
   }
   const real = main.require
   main.require = id => id === './src/webserver' ? {app} : real(id)
   const other = {widget: 'html'}
-  const forms = async () => (await plugin.getWidgets([other])).map(({widget, content}) => [widget, content])
 
   try {
-    built = ['admin/widgets/fte-widget.tpl', 'admin/partials/widgets/fte-widget.tpl']
-    assert.deepEqual(await forms(), [['html', undefined], ['featuredTopicsEx', '<form>admin/partials/widgets/fte-widget.tpl</form>']])
-    built = ['admin/widgets/fte-widget.tpl']
-    assert.deepEqual(await forms(), [['html', undefined], ['featuredTopicsEx', '<form>admin/widgets/fte-widget.tpl</form>']])
-    built = []
-    assert.deepEqual(await forms(), [['html', undefined]])
+    let widgets = await plugin.getWidgets([other])
+    assert.deepEqual(widgets.map(({widget}) => widget), ['html', 'featuredTopicsEx'])
+    assert.equal(widgets[1].content, '<form>admin/partials/widgets/fte-widget.tpl</form>')
+
+    built = false
+    widgets = await plugin.getWidgets([other])
+    assert.deepEqual(widgets.map(({widget}) => widget), ['html', 'featuredTopicsEx'])
+
+    // Every field of the form has to be there, or the ACP would save it as blank.
+    const names = html => [...html.matchAll(/ name="([^"]+)"/g)].map(match => match[1]).sort()
+    const folder = path.join(__dirname, '../public/templates/admin/partials/widgets')
+    const form = fs.readdirSync(folder).map(file => fs.readFileSync(path.join(folder, file), 'utf8')).join('')
+    assert.deepEqual(names(widgets[1].content), names(form))
   } finally {
     main.require = real
   }
