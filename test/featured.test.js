@@ -1313,6 +1313,10 @@ test('control characters are left out of names and descriptions, and find no lis
   assert.equal(await featured.getListNameBySlug(1, 'my-picks\u0000'), null)
   await assert.rejects(featured.createList(1, '\u0000 '), /list-name-empty/)
   assert.equal(await featured.setListDescription(1, 'my-picks', ' One\u0000\n two '), 'One two')
+  // The start of an HTML comment is split.
+  assert.equal(await featured.setListDescription(1, 'my-picks', 'See <!--here-->'), 'See <! --here-->')
+  await featured.createList(1, '<!-- Draft')
+  assert.equal(await featured.getListNameBySlug(1, 'draft'), '<! -- Draft')
 })
 
 test('a list whose slug would change if slugified again works everywhere', async () => {
