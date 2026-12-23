@@ -46,10 +46,9 @@
   // Glide sets a width as well, as wide as all the slides together.
   width: 0 !important;
   min-width: 100%;
-  // The slides stick out of that, so they can't be cut off or centered here.
-  // Glide's own stylesheet cuts them off, if a forum added it.
+  // The slides stick out of that, so they can't be cut off here. Glide's own
+  // stylesheet does that, if a forum added it.
   overflow: visible !important;
-  justify-content: flex-start !important;
   list-style: none;
   backface-visibility: hidden;
   transform-style: preserve-3d;
@@ -59,6 +58,12 @@
   display: flex;
   flex-wrap: nowrap;
   will-change: transform;
+}
+
+// Glide counts from the start, so a template can only center its slides if they
+// all fit and stay in place.
+.glide:not(.fte-carousel-still) .glide__slides {
+  justify-content: flex-start !important;
 }
 
 .glide__slides--dragging {
