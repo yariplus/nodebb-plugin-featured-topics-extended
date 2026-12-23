@@ -87,3 +87,28 @@ test('NodeBB\'s admin search only finds the settings page, not the widget forms'
   assert.deepEqual(templates.filter(file => !file.startsWith('partials/')), ['plugins/featured-topics-extended.tpl'])
   assert.ok(templates.includes('partials/widgets/fte-widget.tpl'))
 })
+
+test('the widget form doesn\'t break the ACP when NodeBB isn\'t rebuilt after an update', async () => {
+  let built = []
+  const app = {
+    renderAsync: async (template) => {
+      if (!built.includes(template)) throw new Error(`Failed to lookup view "${template}"`)
+      return `<form>${template}</form>`
+    },
+  }
+  const real = main.require
+  main.require = id => id === './src/webserver' ? {app} : real(id)
+  const other = {widget: 'html'}
+  const forms = async () => (await plugin.getWidgets([other])).map(({widget, content}) => [widget, content])
+
+  try {
+    built = ['admin/widgets/fte-widget.tpl', 'admin/partials/widgets/fte-widget.tpl']
+    assert.deepEqual(await forms(), [['html', undefined], ['featuredTopicsEx', '<form>admin/partials/widgets/fte-widget.tpl</form>']])
+    built = ['admin/widgets/fte-widget.tpl']
+    assert.deepEqual(await forms(), [['html', undefined], ['featuredTopicsEx', '<form>admin/widgets/fte-widget.tpl</form>']])
+    built = []
+    assert.deepEqual(await forms(), [['html', undefined]])
+  } finally {
+    main.require = real
+  }
+})
