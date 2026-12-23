@@ -1,5 +1,7 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
+const fs = require('fs')
+const path = require('path')
 
 const {db, Topics, admins, lib} = require('./mocks')
 
@@ -75,4 +77,44 @@ test('Unread News is not in the navigation for guests', async () => {
   assert.deepEqual(await shown(1), ['/recent', '/news', '/featured/news/unread'])
   assert.deepEqual(await shown(0), ['/recent', '/news'])
   assert.deepEqual(await shown(-1), ['/recent', '/news'])
+})
+
+test('NodeBB\'s admin search only finds the settings page, not the widget forms', () => {
+  const root = path.join(__dirname, '../public/templates')
+  const templates = fs.readdirSync(path.join(root, 'admin'), {recursive: true}).filter(file => file.endsWith('.tpl')).map(file => file.split(path.sep).join('/'))
+
+  // It takes every admin template that isn't in a partials folder for a page.
+  assert.deepEqual(templates.filter(file => !file.startsWith('partials/')), ['plugins/featured-topics-extended.tpl'])
+  assert.ok(templates.includes('partials/widgets/fte-widget.tpl'))
+})
+
+test('until NodeBB is rebuilt after an update, the ACP keeps the settings of saved widgets', async () => {
+  let built = true
+  const app = {
+    renderAsync: async (template) => {
+      if (!built) throw new Error(`Failed to lookup view "${template}"`)
+      return `<form>${template}</form>`
+    },
+  }
+  const real = main.require
+  main.require = id => id === './src/webserver' ? {app} : real(id)
+  const other = {widget: 'html'}
+
+  try {
+    let widgets = await plugin.getWidgets([other])
+    assert.deepEqual(widgets.map(({widget}) => widget), ['html', 'featuredTopicsEx'])
+    assert.equal(widgets[1].content, '<form>admin/partials/widgets/fte-widget.tpl</form>')
+
+    built = false
+    widgets = await plugin.getWidgets([other])
+    assert.deepEqual(widgets.map(({widget}) => widget), ['html', 'featuredTopicsEx'])
+
+    // Every field of the form has to be there, or the ACP would save it as blank.
+    const names = html => [...html.matchAll(/ name="([^"]+)"/g)].map(match => match[1]).sort()
+    const folder = path.join(__dirname, '../public/templates/admin/partials/widgets')
+    const form = fs.readdirSync(folder).map(file => fs.readFileSync(path.join(folder, file), 'utf8')).join('')
+    assert.deepEqual(names(widgets[1].content), names(form))
+  } finally {
+    main.require = real
+  }
 })

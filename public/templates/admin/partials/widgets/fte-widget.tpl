@@ -86,7 +86,7 @@
 </div>
 
 <!-- The widget's own settings. -->
-<!-- IMPORT admin/widgets/fte-widget-sort.tpl -->
+<!-- IMPORT admin/partials/widgets/fte-widget-sort.tpl -->
 
 <div class="mb-3 fte-widget-max">
   <label class="form-label">{{tx("fte:acp.widget.max-topics")}}</label>

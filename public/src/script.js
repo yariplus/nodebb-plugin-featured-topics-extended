@@ -71,10 +71,11 @@ const CAROUSELS = '.fte-theme-scout > .glide, .fte-custom .glide'
 const GRIDS = '[data-widget="featuredTopicsExBlocks"] .grid, .fte-custom .grid'
 
 // How many slides fit next to each other. Goes by the width of the list, not
-// the window, so it's right in a sidebar too. The widths are the same as in
-// glide.scss.
+// the window, so it's right in a sidebar too. A custom template can make the
+// slides narrower than its carousel, so there it goes by the slides. The widths
+// are the same as in glide.scss.
 function slidesPerView (el) {
-  const {width} = ($(el).closest('.fte-scout').get(0) || el).getBoundingClientRect()
+  const {width} = ($(el).closest('.fte-scout').get(0) || $(el).find('.glide__slides').get(0) || el).getBoundingClientRect()
   return width >= 700 ? 3 : width >= 480 ? 2 : 1
 }
 
