@@ -1,5 +1,7 @@
 const {test} = require('node:test')
 const assert = require('node:assert/strict')
+const fs = require('fs')
+const path = require('path')
 
 const {db, Topics, admins, lib} = require('./mocks')
 
@@ -75,4 +77,13 @@ test('Unread News is not in the navigation for guests', async () => {
   assert.deepEqual(await shown(1), ['/recent', '/news', '/featured/news/unread'])
   assert.deepEqual(await shown(0), ['/recent', '/news'])
   assert.deepEqual(await shown(-1), ['/recent', '/news'])
+})
+
+test('NodeBB\'s admin search only finds the settings page, not the widget forms', () => {
+  const root = path.join(__dirname, '../public/templates')
+  const templates = fs.readdirSync(path.join(root, 'admin'), {recursive: true}).filter(file => file.endsWith('.tpl')).map(file => file.split(path.sep).join('/'))
+
+  // It takes every admin template that isn't in a partials folder for a page.
+  assert.deepEqual(templates.filter(file => !file.startsWith('partials/')), ['plugins/featured-topics-extended.tpl'])
+  assert.ok(templates.includes('partials/widgets/fte-widget.tpl'))
 })
