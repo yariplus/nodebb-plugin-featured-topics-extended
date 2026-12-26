@@ -136,3 +136,8 @@ test('the page with the global lists opens when there are none to show', async (
   assert.deepEqual([page.template, page.data.lists], ['fte-lists', []])
   assert.equal((await open(controllers.renderAdminLists, {uid: 1})).data.lists.length, 1)
 })
+
+test('the settings page has a heading', async () => {
+  const {data} = await open(controllers.renderAdmin)
+  assert.equal(data.title, 'Featured Topics Extended')
+})

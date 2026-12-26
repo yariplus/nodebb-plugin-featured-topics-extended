@@ -37,11 +37,11 @@
               <a href="<!-- IF topics.user.userslug -->{config.relative_path}/user/{topics.user.userslug}<!-- ELSE -->#<!-- ENDIF topics.user.userslug -->" itemprop="author" data-username="{topics.user.username}" data-uid="{topics.user.uid}">{topics.user.displayname}</a>
             </strong>
 
-            <span class="views">({topics.viewcount} {{tx("global:views")}} / {topics.post.votes} {{tx("fte:upvotes")}})</span>
+            <span class="views">({{{ if (topics.viewcount == "1") }}}{{tx("fte:one-view")}}{{{ else }}}{topics.viewcount} {{tx("global:views")}}{{{ end }}} / {{{ if (topics.post.votes == "1") }}}{{tx("fte:one-upvote")}}{{{ else }}}{topics.post.votes} {{tx("fte:upvotes")}}{{{ end }}})</span>
             <!-- IF topics.fteVotes --><span class="ms-2">{{topics.fteVotes}}</span><!-- ENDIF topics.fteVotes -->
             <span class="comments">
               <div class="new"></div>
-              <a href="{config.relative_path}/topic/{topics.slug}">{{tx("fte:replies", topics.replies)}} <i class="fa fa-comment"></i></a>
+              <a href="{config.relative_path}/topic/{topics.slug}">{{{ if (topics.replies == "1") }}}{{tx("fte:one-reply")}}{{{ else }}}{{tx("fte:replies", topics.replies)}}{{{ end }}} <i class="fa fa-comment"></i></a>
             </span>
           </div>
           <div class="content newsText">{{topics.post.content}}</div>
