@@ -259,6 +259,8 @@
 
   .leftDate .newsDate { margin-left: -5px; }
   .leftDate .newsText { margin-left: 0; clear: both; }
+  // Between the date and the picture, names would be split in the middle.
+  .postedBy { clear: both; }
   .messageContent .comments { display: block; float: none; }
 }
 
