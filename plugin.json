@@ -47,6 +47,7 @@
   },
   "modules": {
     "fte-dialogs.js": "./public/src/dialogs.js",
+    "fte-dates.js": "./public/src/dates.js",
     "glide.js": "./modules/glide.min.js",
     "masonry.js": "./modules/masonry.pkgd.min.js",
     "../admin/plugins/featured-topics-extended.js": "./public/src/featured-topics-extended-admin.js",

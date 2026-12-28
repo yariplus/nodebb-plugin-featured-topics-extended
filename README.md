@@ -35,7 +35,8 @@ The ACP settings page can also restrict the `/featured` pages, the individual li
 Each list controls how its page looks, from the Display section of the list manager. This also applies to the news page (which shows the `News` list) and to each user's blog and list pages.
 
 - **Style:** `Porta`, `Scout` (which can also be shown as a carousel), `Category` (the theme's own topic list), `Compact`, `Blocks`, `Cards` or `Custom`.
-- **Pagination:** page numbers, previous and next only, infinite scroll (more topics load as you reach the bottom), or none. Unless it's none, you also pick how many topics go on a page.
+- **Pagination:** page numbers, previous and next only, infinite scroll (more topics load as you reach the bottom), or none.
+- **Topics per page:** up to 100. With no pagination, the list shows this many topics and has no links to the rest.
 - **Max post characters:** how many characters of each post to show (only the text counts), or no limit.
 - **Voting buttons:** see below.
 

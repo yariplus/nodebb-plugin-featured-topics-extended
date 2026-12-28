@@ -22,7 +22,7 @@
     <!-- IF topics.expired --><span class="badge text-bg-secondary ms-1">{{tx("fte:expired")}}</span><!-- ENDIF topics.expired -->
   </td>
   <td class="fte-m16">{topics.category.name}</td>
-  <td class="fte-m16">{topics.date.full}</td>
+  <td class="fte-m16" data-fte-date="full" data-time="{topics.timestampISO}">{topics.date.full}</td>
   <td class="fte-w1" <!-- IF !isSelf -->style="display:none;"<!-- ENDIF !isSelf -->><button type="button" class="fte-remove btn btn-link btn-sm p-0 lh-1 text-danger" title="{{tx("fte:remove-topic")}}" aria-label="{{tx("fte:remove-topic")}}"><i class="fa fa-fw fa-close"></i></button></td>
 </tr>
 <!-- END topics -->

@@ -1,4 +1,4 @@
-define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categoryFilter', 'bootstrap', 'fte-dialogs'], function (alerts, bootbox, translator, api, categoryFilter, bootstrap, dialogs) {
+define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categoryFilter', 'bootstrap', 'fte-dialogs', 'fte-dates'], function (alerts, bootbox, translator, api, categoryFilter, bootstrap, dialogs, dates) {
   // Counts the pages the user has been to, to notice when they left one while
   // a dialog for it was still loading.
   let page = 0
@@ -322,6 +322,7 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       const index = $row.index()
 
       $rows.html(html)
+      dates.localize($rows)
       if (!button) return
 
       const $all = $rows.children('tr')
@@ -430,10 +431,9 @@ define('forum/fte-featured', ['alerts', 'bootbox', 'translator', 'api', 'categor
       $editor.find('#fte-display-template').val((display && display.customTemplate) || '')
     }
 
-    const showDisplayFields = ({style, paginator}) => {
+    const showDisplayFields = ({style}) => {
       $editor.find('#fte-editor-display .fte-display-carousel').toggleClass('d-none', !['scout', 'custom'].includes(style))
       $editor.find('#fte-editor-display .fte-display-custom').toggleClass('d-none', style !== 'custom')
-      $editor.find('#fte-editor-display .fte-display-per-page').toggleClass('d-none', paginator === 'none')
     }
 
     // The number dropdowns (topics per page, max post characters) show their

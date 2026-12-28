@@ -214,9 +214,10 @@
     dialogs.closeOnLeave(dialog)
   }
 
-  // Titles come from the server HTML-escaped. DOMParser decodes them without
-  // running anything, so they can go into the page with .text().
-  const decode = html => new DOMParser().parseFromString(String(html), 'text/html').documentElement.textContent
+  // List names come from the server HTML-escaped, and so do topic titles on
+  // older NodeBB. Only entities are decoded, since a title can have text in it
+  // that looks like a tag. The result goes into the page with .text().
+  const decode = html => utils.decodeHTMLEntities(String(html))
 
   // Opens the Custom Selection dialog for a widget. It lists every topic in
   // the list the current selection is from, or else the widget's first list.
