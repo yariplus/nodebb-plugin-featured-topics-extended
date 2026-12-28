@@ -790,3 +790,37 @@ test('a style is rendered in the page\'s language, with [[...]] in posts kept as
     User.getSettings = getSettings
   }
 })
+
+test('the Category style gets the theme\'s settings and the reader\'s language', async () => {
+  const shown = {}
+  const req = {app: {renderAsync: async (template, data) => { shown[template] = data; return '' }}}
+  const res = {locals: {config: {theme: {mobileTopicTeasers: true}, userLang: 'xx', relative_path: '/wrong'}}}
+  const render = style => styles.render({req, res, uid: 0, topics: [], display: {...styles.DEFAULTS, style}})
+
+  await render('category')
+  const {config} = shown['widgets/featured-topics-ex-list']
+  assert.deepEqual(config.theme, {mobileTopicTeasers: true})
+  assert.equal(config.userLang, 'en-GB')
+  assert.notEqual(config.relative_path, '/wrong')
+
+  // The other styles only use the path.
+  await render('porta')
+  assert.deepEqual(Object.keys(shown['news-porta'].config), ['relative_path'])
+})
+
+test('styles are told when the reputation system is off', async () => {
+  const meta = require.main.require('./src/meta')
+  let shown
+  const req = {app: {renderAsync: async (template, data) => { shown = data; return '' }}}
+  const render = () => styles.render({req, uid: 0, topics: [], display: {...styles.DEFAULTS, style: 'category'}})
+
+  meta.config['reputation:disabled'] = 1
+  try {
+    await render()
+    assert.equal(shown['reputation:disabled'], 1)
+  } finally {
+    delete meta.config['reputation:disabled']
+  }
+  await render()
+  assert(!shown['reputation:disabled'])
+})

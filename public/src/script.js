@@ -51,6 +51,13 @@ function updateVotes ($box, {votes, upvote, downvote}) {
   $box.find('[data-delta="-1"]').toggleClass('text-primary', !!downvote).toggleClass('text-muted', !downvote).attr('aria-pressed', String(!!downvote))
 }
 
+// Some styles write dates on the server, see dates.js.
+async function localizeDates ($root) {
+  if (!$root.find('[data-fte-date]').length) return
+  const {localize} = await app.require('fte-dates')
+  localize($root)
+}
+
 // The List widget uses the theme's topic list, which has nowhere to put the
 // voting buttons, so move each one into its topic's row. In a widget, the
 // components have fte/ in front of their name (see renameComponents in styles.js).
@@ -350,6 +357,7 @@ function setupInfiniteScroll () {
         tids.forEach(tid => shown.add(tid))
         $page.find('.timeago').timeago()
         placeListVotes()
+        localizeDates($page)
         // Widgets between the new topics can have layouts of their own.
         await setupLayouts($page)
       }
@@ -435,6 +443,7 @@ $(window).on('action:ajaxify.start', () => { ftePage++ })
 $(window).on('action:ajaxify.end', async () => {
   fteSizes.disconnect()
   placeListVotes()
+  localizeDates($(document))
   setupInfiniteScroll()
 
   setupLayouts($(document))

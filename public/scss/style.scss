@@ -279,7 +279,12 @@
   flex-direction: column !important;
 
   > div { width: 100%; }
-  .stats.meta, .teaser { display: none !important; }
+  .stats.meta { display: none !important; }
+
+  // On a phone the theme decides, as it can have a setting for it.
+  @media (min-width: 768px) {
+    .teaser { display: none !important; }
+  }
 
   // These are what the theme shows on a phone instead.
   [component$="topic/labels"] > div.d-lg-none { display: flex !important; }

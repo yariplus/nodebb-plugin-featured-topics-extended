@@ -6,14 +6,14 @@
 
         <div class="subHeading">
           <div class="newsPosted">
-            <a href="{config.relative_path}/topic/{topics.slug}">{topics.date.start}</a>
+            <a href="{config.relative_path}/topic/{topics.slug}" data-fte-date="start" data-time="{topics.timestampISO}">{topics.date.start}</a>
           </div>
           <a href="{config.relative_path}/topic/{topics.slug}" class="newsTitle">{topics.title}</a>
         </div>
 
         <div class="newsDate">
-          <div class="newsMonth">{topics.date.month}</div>
-          <div class="newsDay">{topics.date.date}</div>
+          <div class="newsMonth" data-fte-date="month" data-time="{topics.timestampISO}">{topics.date.month}</div>
+          <div class="newsDay" data-fte-date="day" data-time="{topics.timestampISO}">{topics.date.date}</div>
         </div>
 
         <div class="user-img-container">
@@ -37,7 +37,7 @@
               <a href="<!-- IF topics.user.userslug -->{config.relative_path}/user/{topics.user.userslug}<!-- ELSE -->#<!-- ENDIF topics.user.userslug -->" itemprop="author" data-username="{topics.user.username}" data-uid="{topics.user.uid}">{topics.user.displayname}</a>
             </strong>
 
-            <span class="views">({{{ if (topics.viewcount == "1") }}}{{tx("fte:one-view")}}{{{ else }}}{topics.viewcount} {{tx("global:views")}}{{{ end }}} / {{{ if (topics.post.votes == "1") }}}{{tx("fte:one-upvote")}}{{{ else }}}{topics.post.votes} {{tx("fte:upvotes")}}{{{ end }}})</span>
+            <span class="views">({{{ if (topics.viewcount == "1") }}}{{tx("fte:one-view")}}{{{ else }}}{topics.viewcount} {{tx("global:views")}}{{{ end }}}{{{ if !reputation:disabled }}} / {{{ if (topics.post.upvotes == "1") }}}{{tx("fte:one-upvote")}}{{{ else }}}{topics.post.upvotes} {{tx("fte:upvotes")}}{{{ end }}}{{{ end }}})</span>
             <!-- IF topics.fteVotes --><span class="ms-2">{{topics.fteVotes}}</span><!-- ENDIF topics.fteVotes -->
             <span class="comments">
               <div class="new"></div>
