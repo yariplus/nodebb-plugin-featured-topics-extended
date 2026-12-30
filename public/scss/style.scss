@@ -144,12 +144,13 @@
 
   @media only screen and (min-width : 992px) {
 
+    // Any further out and Harmony's sidebar covers the edge of the date.
     .recentNews .leftDate .newsDate {
-      margin-left: -45px;
+      margin-left: -40px;
     }
 
     .recentNews .leftDate .newsText {
-      margin-left: 25px;
+      margin-left: 30px;
     }
   }
 

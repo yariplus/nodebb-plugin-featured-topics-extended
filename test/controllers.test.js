@@ -115,14 +115,15 @@ test('infinite scroll can leave topics out of a page', async () => {
   assert.deepEqual([data.page, data.nextpage], [2, 3])
 })
 
-test('feeds are closed in maintenance mode, and come before the pages', async () => {
+test('feeds make the checks NodeBB makes before its pages, and come before the pages', async () => {
   const added = []
-  const middleware = {maintenanceMode: () => {}, exposeUid: () => {}, canViewUsers: () => {}}
+  const checks = ['applyBlacklist', 'authenticateRequest', 'redirectToHomeIfBanned', 'maintenanceMode', 'pluginHooks', 'registrationComplete']
+  const middleware = Object.fromEntries([...checks, 'exposeUid', 'canViewUsers'].map(name => [name, () => {}]))
   await routes.setup({router: {get: (path, ...handlers) => added.push({path, handlers})}, middleware})
 
   const feeds = added.filter(route => route.path.endsWith('.rss'))
   assert.equal(feeds.length, 3)
-  feeds.forEach(({path, handlers}) => assert.equal(handlers[0], middleware.maintenanceMode, path))
+  feeds.forEach(({path, handlers}) => assert.deepEqual(handlers[0], checks.map(name => middleware[name]), path))
   assert.equal(added.findIndex(route => !route.path.endsWith('.rss')), 3)
 })
 
