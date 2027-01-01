@@ -235,10 +235,16 @@ const tidOf = el => el.getAttribute('data-tid') || el.getAttribute('tid')
 
 // Leaves out the items of topics that are in $existing already. A topic added
 // to the list in the meantime moves the others on, so the last topics of one
-// page can be the first ones of the next.
+// page can be the first ones of the next. The widgets between topics aren't for
+// any topic, and go with the one before them.
 function withoutRepeats ($added, $existing) {
   const tids = new Set($existing.toArray().map(tidOf).filter(Boolean))
-  return $added.filter((i, el) => !tids.has(tidOf(el)))
+  let repeated = false
+  return $added.filter((i, el) => {
+    const tid = tidOf(el)
+    if (tid) repeated = tids.has(tid)
+    return !repeated
+  })
 }
 
 // Adds the next page's items to a style's container and lets any JS layout

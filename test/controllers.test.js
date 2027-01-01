@@ -115,6 +115,22 @@ test('infinite scroll can leave topics out of a page', async () => {
   assert.deepEqual([data.page, data.nextpage], [2, 3])
 })
 
+// The style puts Content Between widgets after the page's last topic then (#188).
+test('a style knows whether infinite scroll adds more topics after the page', async () => {
+  await withNews(4)
+  const moreTopics = async (paginator, page) => {
+    await featured.setListDisplay(0, 'news', {perPage: 2, paginator})
+    let data
+    const renderAsync = async (template, values) => { data = values; return '' }
+    await controllers.renderNewsPage({uid: 0, params: {page}, query: {}, originalUrl: '/news', path: '/', app: {renderAsync}}, {locals: {}, render () {}}, () => {})
+    return data.moreTopics
+  }
+
+  assert.equal(await moreTopics('infinite', '1'), true)
+  assert.equal(await moreTopics('infinite', '2'), false)
+  assert.equal(await moreTopics('full', '1'), false)
+})
+
 test('feeds make the checks NodeBB makes before its pages, and come before the pages', async () => {
   const added = []
   const checks = ['applyBlacklist', 'authenticateRequest', 'redirectToHomeIfBanned', 'maintenanceMode', 'pluginHooks', 'registrationComplete']

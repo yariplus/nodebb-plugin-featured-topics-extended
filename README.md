@@ -56,7 +56,7 @@ Users can make any of their lists private from the list's page, except Blog, whi
 
 ##### Auto-featuring
 
-Each list can feature topics automatically. You set this up on the list's page. New topics in the chosen categories get featured, including ones forked from another topic, and so do topics with any of the chosen tags, whether the tag was there from the start or added later by editing the topic. Topics from before you chose a category or tag aren't added (unless their tags are edited later), and neither are topics moved into a chosen category or made by merging others. This works for both User Lists and Global Lists.
+Each list can feature topics automatically. You set this up on the list's page. New topics in the chosen categories get featured, including ones forked from another topic, and so do topics with any of the chosen tags, whether the tag was there from the start or added later by editing the topic. Topics from before you chose a category or tag aren't added (unless their tags are edited later), and neither are topics moved into a chosen category or made by merging others. When an admin renames a tag in the ACP, the lists that use it change to the new name. This works for both User Lists and Global Lists.
 
 ##### Expiring Topics
 
