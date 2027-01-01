@@ -236,6 +236,48 @@ test('auto-feature lists are found by category or tag, once each', async () => {
   assert.deepEqual(await featured.getAutoFeatureLists(0, ['guide', 'release']), ['1:Picks'])
 })
 
+test('lists keep auto-featuring a tag an admin renames (#189)', async () => {
+  await featured.createList(1, 'Picks')
+  await featured.createList(0, 'News')
+  await featured.setAutoFeatureTags(1, 'picks', ['release'])
+  await featured.setAutoFeatureTags(0, 'news', ['guide', 'release'])
+
+  const renamed = []
+  Topics.renameTags = async data => {
+    if (data[0].value === 'broken') throw new Error('broken')
+    renamed.push(...data)
+  }
+
+  try {
+    featured.followTagRenames()
+    const wrapped = Topics.renameTags
+    featured.followTagRenames()
+    assert.equal(Topics.renameTags, wrapped, 'wrapped once')
+
+    // Nothing to rename to, as for NodeBB.
+    await Topics.renameTags([{value: 'release', newName: ' '}, {value: 'release', newName: 'Release'}])
+    assert.deepEqual((await featured.getAutoFeatureLists(0, ['release'])).sort(), ['0:News', '1:Picks'])
+
+    // Cleaned up as NodeBB does, and renamed twice.
+    await Topics.renameTags([{value: 'release', newName: 'draft'}, {value: 'draft', newName: ' Releases'}])
+    assert.equal(renamed.length, 4)
+    assert.deepEqual(await featured.getAutoFeatureLists(0, ['release', 'draft']), [])
+    assert.deepEqual((await featured.getAutoFeatureLists(0, ['releases'])).sort(), ['0:News', '1:Picks'])
+    assert.deepEqual((await featured.getAutoFeatureTags(0, 'news')).sort(), ['guide', 'releases'])
+
+    // Into a tag the list has already.
+    await Topics.renameTags([{value: 'guide', newName: 'releases'}])
+    assert.deepEqual(await featured.getAutoFeatureTags(0, 'news'), ['releases'])
+    assert.deepEqual((await featured.getAutoFeatureLists(0, ['releases'])).sort(), ['0:News', '1:Picks'])
+
+    // What was renamed before an error stays renamed.
+    await assert.rejects(Topics.renameTags([{value: 'releases', newName: 'news'}, {value: 'broken', newName: 'x'}]), /broken/)
+    assert.deepEqual(await featured.getAutoFeatureTags(1, 'picks'), ['news'])
+  } finally {
+    delete Topics.renameTags
+  }
+})
+
 test('deleting a list removes everything it stored (#75)', async () => {
   await featured.createDefaultFeaturedList(1)
   const before = keys()

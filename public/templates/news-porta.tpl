@@ -58,12 +58,12 @@
     </div>
   </div>
 
-  <!-- IF !@last -->
+  {{{ if (@last && !moreTopics) }}}{{{ else }}}
   <div data-widget-area="contentbetween">
     {{{each widgets.contentbetween}}}
     {{widgets.contentbetween.html}}
     {{{end}}}</div>
-  <!-- ENDIF !@last -->
+  {{{ end }}}
 
   <!-- END topics -->
   <!-- IF !topics.length --><p class="text-muted small mb-0">{{tx("fte:no-topics")}}</p><!-- ENDIF !topics.length -->
